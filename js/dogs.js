@@ -286,10 +286,10 @@ function offerDog() {
   const breed = BREEDS[(Math.random() * BREEDS.length) | 0];
   const same = free.filter(i => R[i].breed === breed);
   const idx = same.length ? same[(Math.random() * same.length) | 0] : (free.length ? free[(Math.random() * free.length) | 0] : -1);
-  if (idx < 0) { say('Priya', 'Everyone is already out on a walk today! Check back soon.', { portrait: '?????', tag: 'Shelter' }); return; }
+  if (idx < 0) { say('Priya', 'Everyone is already out on a walk today! Check back soon.', { portrait: '🧑‍⚕️', tag: 'Shelter' }); return; }
   const rs = R[idx], bio = BIO[rs.breed][hashStr(rs.name) % BIO[rs.breed].length];
   say('Priya', `Today's volunteer buddy is ${rs.name}, a ${BREED_NAME[rs.breed]}! ${bio[0].toUpperCase() + bio.slice(1)}. Keep the leash loose, let them sniff, and walk about ${GOAL_M} m (or ${GOAL_S / 60} minutes) before you bring them back.`, {
-    portrait: '?????', tag: 'Shelter', choices: [{ label: `Take ${rs.name}'s leash`, fn: () => startWalk(rs.breed, rs.coat, rs.name, idx) }, { label: 'Maybe later' }],
+    portrait: '🧑‍⚕️', tag: 'Shelter', choices: [{ label: `Take ${rs.name}'s leash`, fn: () => startWalk(rs.breed, rs.coat, rs.name, idx) }, { label: 'Maybe later' }],
   });
 }
 function startWalk(breed, coat, name, srcIdx) {

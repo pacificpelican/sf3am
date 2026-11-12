@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 export const ROOM = { w: 24, d: 38, wallH: 4.2, stageZ: -12, doorZ: 19, floor: { x: 0, z: -1, w: 14, d: 13 } };
 const PAL = [0x8a3cff, 0xff8a2b, 0x9ad94a, 0x4fc3ff, 0xff3cac];
+const FLOOR_GLOW = [0x4a1fb8, 0x2a4ab0, 0x8a2a80];
 const CELL = 8, PX = 32;
 
 function canvasTex(w, h, filter = THREE.LinearFilter) {
@@ -36,7 +37,7 @@ export function buildClubRoom(models) {
   };
 
   // ---- floor & walls (walls face inward so the dollhouse camera sees through them from outside)
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x120a22, roughness: 0.42, metalness: 0.25, emissive: 0x0a0418, emissiveIntensity: 1 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x2a1a48, roughness: 0.55, metalness: 0.1, emissive: 0x1a0c36, emissiveIntensity: 1 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(R.w, R.d), floorMat); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x1b0f32, roughness: 0.85, emissive: 0x1a0c33, emissiveIntensity: 0.9 });
   const wall = (w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat); return add(m, x, y, z, ry); };
@@ -164,9 +165,9 @@ export function buildClubRoom(models) {
   // ---- static coloured lights handed to the interiors rig + a dark club mood; the beat is shown by pulsing wall/floor glow
   const lights = [
     { x: -6, z: -1, y: 4.4, color: 0x8a3cff, intensity: 38, distance: 18 }, { x: 6, z: -1, y: 4.4, color: 0xff8a2b, intensity: 34, distance: 18 },
-    { x: 0, z: -13, y: 3.8, color: 0xff3cac, intensity: 30, distance: 14 }, { x: 0, z: 10, y: 3.6, color: 0x4fc3ff, intensity: 20, distance: 14 },
+    { x: 0, z: -13, y: 3.8, color: 0xff3cac, intensity: 30, distance: 14 }, { x: 0, z: 13.5, y: 3.4, color: 0xb58cff, intensity: 30, distance: 16 },
   ];
-  const mood = { bg: 0x07030f, fogNear: 38, fogFar: 110, hemiSky: 0xa88ae0, hemiGround: 0x3a2060, hemiI: 1.05, dirColor: 0xd9c9f5, dirI: 0.55 };
+  const mood = { bg: 0x07030f, fogNear: 38, fogFar: 110, hemiSky: 0xa88ae0, hemiGround: 0x3a2060, hemiI: 1.55, dirColor: 0xd9c9f5, dirI: 0.9 };
 
   // ---- per-frame show --------------------------------------------------------------------------------------------
   const col = new THREE.Color(), tmpC = new THREE.Color();
@@ -181,7 +182,7 @@ export function buildClubRoom(models) {
       // trim colours cycle slowly through the palette
       for (let i = 0; i < trimMats.length; i++) trimMats[i].color.setHex(PAL[(i + S.beatN) % 5]).multiplyScalar(0.55 + S.pulse * 0.6 + (S.phase === 'drop' ? 0.3 : 0));
       const gl = S.on ? 0.1 + 0.28 * S.pulse * act + S.flash * 0.5 : 0.04;
-      wallMat.emissive.setHex(PAL[S.beatN % 5]).multiplyScalar(gl * 0.5); floorMat.emissive.setHex(PAL[(S.beatN + 2) % 5]).multiplyScalar(gl * 0.12);
+      wallMat.emissive.setHex(PAL[S.beatN % 5]).multiplyScalar(gl * 0.5); floorMat.emissive.setHex(FLOOR_GLOW[S.beatN % 3]).multiplyScalar(0.22 + gl * 0.3);
       ball.rotation.y += dt * (0.5 + act); ball.material.emissiveIntensity = 0.4 + S.pulse * 1.2;
       // lasers / cones sweep faster as the crowd heats up
       const sp = 0.6 + act * 1.6 + (S.phase === 'build' ? S.buildProg * 2 : 0);

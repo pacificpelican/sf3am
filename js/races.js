@@ -148,6 +148,43 @@ function addRider(v, kind, seed, color) {
   } catch { /* rider is optional */ }
 }
 
+// Rivals are scripted along the route, so hide them from traffic's player-vs-vehicle collision (it would pin the player's car in place).
+function detachFromTraffic(v) {
+  const list = G.mods.traffic?.vehicles;
+  if (!list || v.own) return;
+  const i = list.indexOf(v);
+  if (i >= 0) { list[i] = list[list.length - 1]; list.pop(); }
+}
+
+// NPC traffic that would block the racing line is quietly removed (the traffic module respawns it elsewhere).
+function clearCorridor(R, minDist) {
+  const T = G.mods.traffic, list = T && T.vehicles; if (!list) return;
+  const r = R.route, P = G.player.pos, lim = r.hw + 3.5;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const v = list[i];
+    if (!v || !v.obj || v.race || v.keep || v.hasPlayer || v.kind === 'streetcar' || v === R.veh) continue;
+    const x = v.obj.position.x, z = v.obj.position.z;
+    if (minDist && (x - P.x) * (x - P.x) + (z - P.z) * (z - P.z) < minDist * minDist) continue;
+    let hit = !minDist && (x - P.x) * (x - P.x) + (z - P.z) * (z - P.z) < 400;
+    for (let k = -4; k <= 44 && !hit; k += 2) {
+      const j = wrapIdx(r, R.U + k), dx = r.X[j] - x, dz = r.Z[j] - z;
+      if (dx * dx + dz * dz < lim * lim) hit = true;
+    }
+    if (hit) { try { T.remove(v); } catch { /* ignore */ } }
+  }
+}
+
+function bumpPlayer(R) {
+  const pv = R.veh, o = pv.obj;
+  for (const rv of R.rivals) {
+    const q = rv.v.obj, dx = o.position.x - q.position.x, dz = o.position.z - q.position.z, rr = 2.7, d2 = dx * dx + dz * dz;
+    if (d2 >= rr * rr) continue;
+    const d = Math.sqrt(d2) || 0.01, push = (rr - d) * 0.5;
+    o.position.x += dx / d * push; o.position.z += dz / d * push;
+    if (Math.abs(pv.speed) > 6) { pv.speed *= 0.985; if (R.bumpT <= 0) { R.bumpT = 0.8; G.audio?.tone?.(120, 0.12, 'square', 0.08); } }
+  }
+}
+
 function removeRaceVehicle(v) {
   if (!v) return;
   try {
@@ -192,7 +229,7 @@ function setup(def, route, ret, opts) {
   const P = G.player, w = G.world;
   if (P.vehicle) P.dismount(true);
   const kind = def.vehicle || 'racer', laps = Math.max(1, def.laps || 1), L = route.len, D = L * laps;
-  const R = { id: def.id, def, route, kind, ret, laps, L, D, st: 'countdown', cd: 3.9, t: 0, U: 0, sP: 0, sRank: 0, lat: 0, rivals: [], nitro: 1, depleted: false, hudT: 0, reactT: 3, crowdT: 8, tauntT: 12, holdT: 0, offT: 0, cp: 0, finishedAt: 0, graceT: 0, opts, endT: 0, jumpHit: 0, news: false };
+  const R = { id: def.id, def, route, kind, ret, laps, L, D, st: 'countdown', cd: 3.9, t: 0, U: 0, sP: 0, sRank: 0, lat: 0, rivals: [], nitro: 1, depleted: false, hudT: 0, reactT: 3, crowdT: 8, tauntT: 12, holdT: 0, offT: 0, cp: 0, finishedAt: 0, graceT: 0, opts, endT: 0, jumpHit: 0, news: false, bumpT: 0, clearT: 0 };
   const lapCp = Math.max(2, Math.round(L / (def.cpEvery || 120)));
   R.spacing = L / lapCp; R.ncp = lapCp * laps; R.lapCp = lapCp;
   R.cpS = new Float32Array(R.ncp); R.cpX = new Float32Array(R.ncp); R.cpZ = new Float32Array(R.ncp);
@@ -214,6 +251,7 @@ function setup(def, route, ret, opts) {
   veh.speed = 0; veh.noControl = true;
   R.veh = veh; R.vBase = { boost: veh.def.boost };
   R.U = route.closed ? Math.round(ps.s / route.step) : 0;
+  clearCorridor(R, 0);
   input.cam.yaw = ps.h; input.cam.pitch = 0.3; input.cam.dist = Math.max(input.cam.dist, kind === 'horse' ? 7 : 11);
 
   // rivals
@@ -224,6 +262,7 @@ function setup(def, route, ret, opts) {
     const rk = rd.vehicle || kind;
     const v = makeRaceVehicle(rk, sl2.x, sl2.z, sl2.h, { color: rd.color, coat: rd.coat, tag: 'rival' + i });
     if (!v) return;
+    detachFromTraffic(v);
     addRider(v, rk, hashStr(rd.name || 'r' + i), rd.color);
     const skill = clamp(rd.skill ?? 0.7, 0.3, 1);
     const top = v.def.maxSpeed * (0.7 + 0.3 * skill);
@@ -311,6 +350,8 @@ export function update(dt) {
     passCheckpoints(R);
     computeRank(R);
     placeRivals(R, dt, true);
+    R.bumpT -= dt; bumpPlayer(R);
+    R.clearT -= dt; if (R.clearT <= 0) { R.clearT = 0.4; clearCorridor(R, 24); }
     ambience(R, dt);
     // hold ',' to abandon
     if (input.held.stop && G.player.vehicle) { R.holdT += dt; if (R.holdT > 1.7) { abandon('hold'); return; } } else R.holdT = Math.max(0, R.holdT - dt * 2);

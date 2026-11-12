@@ -117,7 +117,7 @@
     { "id": "gossip", "lines": [[0, "did you hear about the thing near {place}"], [1, "no?? what thing"], [0, "someone said they saw a robotaxi wait for a seagull"], [1, "that's the most san francisco thing i've ever heard"]] },
     { "id": "weather", "lines": [[0, "the fog's wild today"], [1, "it's inside my coat. how"], [0, "it has plans for all of us"], [1, "plans involving socks, I fear"]] },
     { "id": "late", "lines": [[0, "omg i'm late i'm so sorry"], [1, "it's fine, i'm also late"], [0, "should we both be late together?"], [1, "yes. let's be late in unison."]] },
-    { "id": "night", "lines": [[0, "are you going to the club tonight"], [1, "foundation? maybe after {time}"], [0, "i heard the DJs are on a roll"], [1, "i'll bring earplugs and a good attitude"]] },
+    { "id": "night", "lines": [[0, "are you going to the club tonight"], [1, "foundation? maybe after midnight"], [0, "i heard the DJs are on a roll"], [1, "i'll bring earplugs and a good attitude"]] },
     { "id": "race", "lines": [[0, "someone told me there's an underground race at the marina"], [1, "light blue flares, right?"], [0, "yep. you in?"], [1, "i have a hatchback, so... no. but i'll cheer."]] },
     { "id": "pet", "lines": [[0, "my neighbor's dog just stole a sandwich"], [1, "was it a good sandwich"], [0, "tragically, yes"], [1, "respect to the dog"]] },
     { "id": "interest", "lines": [[0, "got into {interest} again. send help"], [1, "no, send more. i'm in"], [0, "this is how it starts"], [1, "this is how it ends. beautifully."]] },

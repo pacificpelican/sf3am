@@ -74,7 +74,7 @@ function startPosition() {
   G.clock.hour = 9.5; G.clock.day = 1;
   if (player.vehicle) player.dismount(true);
   player.teleport(sp.x, sp.z, sp.heading || 0);
-  input.cam.yaw = sp.heading || 0; input.cam.pitch = 0.42; input.cam.dist = 9;
+  input.cam.yaw = sp.heading || 0; input.cam.pitch = 0.55; input.cam.dist = 9;
 }
 
 bus.on('dialogue:line', ({ name, text }) => {

@@ -103,8 +103,8 @@ export function renderMap(root, api) {
     if (!cv.isConnected) return;
     if (!cw) fit();
     if (follow) { view.cx = G.player.pos.x; view.cz = G.player.pos.z; }
-    view.cx = clamp(view.cx, b.minX + cw / 2 / view.k * 0.4, b.maxX - cw / 2 / view.k * 0.4);
-    view.cz = clamp(view.cz, b.minZ + chh / 2 / view.k * 0.4, b.maxZ - chh / 2 / view.k * 0.4);
+    view.cx = clamp(view.cx, b.minX + cw / 2 / view.k, b.maxX - cw / 2 / view.k);
+    view.cz = clamp(view.cz, b.minZ + chh / 2 / view.k, b.maxZ - chh / 2 / view.k);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#1c2750'; ctx.fillRect(0, 0, cw, chh);
     const sx = (view.cx - b.minX - cw / 2 / view.k) * offScale, sy = (view.cz - b.minZ - chh / 2 / view.k) * offScale;

@@ -625,6 +625,7 @@ body.dj-mode #controller,body.dj-mode #prompt{display:none!important}
 #dj-ui .dj-drop:disabled{opacity:.5}
 #dj-ui .dj-x{background:rgba(255,255,255,.12);min-height:30px;padding:0 10px}
 @keyframes djhot{from{box-shadow:0 0 6px #ffb454}to{box-shadow:0 0 24px #ff8a2b}}
+@media (max-height:640px){#dj-ui{padding:6px 8px;max-height:58vh}#dj-ui button{min-height:30px}#dj-ui .dj-drop{min-height:42px;font-size:16px}#dj-ui input[type=range]{height:26px}#dj-ui section{padding:4px 6px}#dj-ui .dj-feed{margin:3px 0}}
 @media (max-width:760px){#dj-ui{padding:8px}#dj-ui .dj-grid{grid-template-columns:1fr 1fr}#dj-ui .keysec{grid-column:1/-1}#dj-ui .dj-drop{grid-column:1/-1}}`;
   document.head.appendChild(s);
 }

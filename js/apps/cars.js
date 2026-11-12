@@ -1,6 +1,6 @@
 // Car Rental app: rent cars/bikes/horses, call a Robotaxi, pick a destination. Falls back to its own rental vehicles if traffic.js lacks rentCar.
 import { G, el, esc, money, bus } from '../core.js';
-import { toast } from '../ui.js';
+import { toast, closeDialogue } from '../ui.js';
 import { closePhone } from '../phoneshell.js';
 import { allPois, poiIcon } from './map.js';
 
@@ -35,7 +35,7 @@ function removeOwn() {
 
 function spawnOwn(kind) {
   const P = G.player, h = P.heading, w = G.world;
-  let x = P.pos.x + Math.sin(h) * 4.2 - Math.cos(h) * 1.8, z = P.pos.z + Math.cos(h) * 4.2 + Math.sin(h) * 1.8;
+  let x = P.pos.x + Math.sin(h) * 3 - Math.cos(h) * 1.2, z = P.pos.z + Math.cos(h) * 3 + Math.sin(h) * 1.2;
   if (w.isWater(x, z)) { x = P.pos.x - Math.sin(h) * 3; z = P.pos.z - Math.cos(h) * 3; }
   const c = w.collide(x, z, 1.5); x = c.x; z = c.z;
   const obj = kind === 'horse' ? G.models.makeAnimal('horse', { coat: ['bay', 'chestnut', 'grey', 'palomino'][Math.floor(Math.random() * 4)] }) : G.models.makeVehicle(kind, { plate: 'RENT' + kind.slice(0, 2).toUpperCase() });
@@ -69,7 +69,7 @@ function rent(r) {
       const A = G.mods.animals;
       if (A?.spawnHorse) {
         const h = G.player.heading, p = G.player.pos;
-        const hr = A.spawnHorse(p.x + Math.sin(h) * 4, p.z + Math.cos(h) * 4, { coat: 'bay', rentable: true });
+        const hr = A.spawnHorse(p.x + Math.sin(h) * 2.4, p.z + Math.cos(h) * 2.4, { coat: 'bay', rentable: true, heading: h });
         ok = !!hr;
       } else { removeOwn(); ok = spawnOwn('horse'); }
     } else if (G.mods.traffic?.rentCar) {
@@ -107,7 +107,7 @@ export const pending = () => pendingDest;
 bus.on('player:board', veh => {
   if (!pendingDest || !veh || veh.kind !== 'robotaxi') return;
   const d = pendingDest; pendingDest = null;
-  setTimeout(() => { if (G.player.vehicle === veh) { G.mods.traffic?.robotaxiTo?.(d); toast(`🚕 Heading to ${d.name || 'your destination'}.`); } }, 900);
+  setTimeout(() => { if (G.player.vehicle === veh) { closeDialogue(); G.mods.traffic?.robotaxiTo?.(d); } }, 900);
 });
 
 export function renderCars(root, api) {

@@ -212,7 +212,7 @@ export function updateCamera(dt) {
   const inside = G.mode === 'inside';
   c.max = inside ? 14 : (mounted ? 70 : 90); c.min = mounted ? 5 : 2.2;
   const dist = clamp(c.dist, c.min, c.max);
-  const pitch = inside ? clamp(c.pitch, 0.35, 1.3) : c.pitch;
+  const pitch = inside ? clamp(c.pitch, 0.7, 1.3) : c.pitch;
   const th = mounted ? 1.4 : 1.5;
   if (!camTarget) { camTarget = new THREE.Vector3(); camPos = new THREE.Vector3(); }
   _tmp.set(P.pos.x, P.pos.y + th, P.pos.z);

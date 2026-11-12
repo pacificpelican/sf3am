@@ -374,7 +374,7 @@ export function bump(x, z, r, speed = 0) {
 
 // ------------------------------------------------------------------------------------------------ spawn management
 function targetCount() {
-  const hr = G.clock.hour; let base = 82;
+  const hr = G.clock.hour; let base = 92;
   if (hr >= 1 && hr < 5.5) base *= 0.28; else if (G.clock.isNight()) base *= 0.55; else if (hr < 7) base *= 0.6;
   if (G.weather && G.weather.rain > 0.5) base *= 0.75;
   return Math.round(base * scale);

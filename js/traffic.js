@@ -248,7 +248,7 @@ function removeVeh(v) {
 function addBoardable(v, label, passenger, seat) {
   v.enterable = true;
   v.interact = G.interact.add({
-    id: 'veh:' + v.id, pos: v.obj.position, r: v.kind === 'streetcar' ? 9 : 4.2, label, talkLabel: passenger ? 'Ride' : 'Get in', actLabel: passenger ? 'Ride' : 'Get in',
+    id: 'veh:' + v.id, pos: v.obj.position, r: v.kind === 'streetcar' ? 9 : 8, label, talkLabel: passenger ? 'Ride' : 'Get in', actLabel: passenger ? 'Ride' : 'Get in',
     talk: () => boardVeh(v, passenger, seat), act: () => boardVeh(v, passenger, seat),
     active: () => !v.dead && !G.player.vehicle && G.mode !== 'inside' && !G.uiBusy() && (v.kind !== 'robotaxi' || v.state === 'wait'),
   });
@@ -676,7 +676,7 @@ function updateStreetcar(v, dt, d2) {
   } else {
     // next stop in the direction of travel
     let sx = dir > 0 ? s.x1 : s.x0, isEnd = true;
-    for (const st of s.stops) { const ahead = (st - s.x) * dir; if (ahead > 4 && ahead < (sx - s.x) * dir && st !== s.lastStop) { sx = st; isEnd = false; } }
+    for (const st of s.stops) { const ahead = (st - s.x) * dir; if (ahead > -0.4 && ahead < (sx - s.x) * dir && st !== s.lastStop) { sx = st; isEnd = false; } }
     const dist = (sx - s.x) * dir;
     const brakeD = v.speed * v.speed / (2 * 1.1) + 2;
     if (dist < brakeD) target = Math.max(0.5, Math.sqrt(2 * 1.1 * Math.max(0, dist)));

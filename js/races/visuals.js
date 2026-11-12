@@ -5,13 +5,29 @@ import { sampleRoute } from './route.js';
 
 const BLUE = 0x7fdcff;
 let shared = null;
+
+// soft gradient textures: 'r' = radial glow, 'v' = vertical fade (bright at the bottom)
+function gradTex(kind) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  if (kind === 'r') {
+    const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  } else {
+    const gr = x.createLinearGradient(0, 64, 0, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 function mats() {
   if (shared) return shared;
   const g = {
     pole: new THREE.CylinderGeometry(0.07, 0.11, 1.5, 6).translate(0, 0.75, 0),
-    lamp: new THREE.SphereGeometry(0.26, 10, 8),
-    halo: new THREE.SphereGeometry(0.9, 10, 8),
-    cone: new THREE.ConeGeometry(0.5, 3.4, 10, 1, true).translate(0, 1.7, 0),
+    lamp: new THREE.SphereGeometry(0.2, 12, 8),
+    shaft: new THREE.CylinderGeometry(0.07, 0.3, 6, 10, 1, true).translate(0, 3.2, 0),
     arch: new THREE.TorusGeometry(1, 0.075, 6, 28, Math.PI),
     beam: new THREE.CylinderGeometry(1.1, 1.1, 80, 14, 1, true).translate(0, 40, 0),
     post: new THREE.CylinderGeometry(0.07, 0.07, 1.25, 6).translate(0, 0.62, 0),
@@ -21,8 +37,10 @@ function mats() {
   const add = (c, o, blend = THREE.AdditiveBlending) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: blend, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const m = {
     pole: new THREE.MeshStandardMaterial({ color: 0x2b3a5a, roughness: 0.6, emissive: 0x2d7fc0, emissiveIntensity: 0.55 }),
-    lamp: new THREE.MeshBasicMaterial({ color: 0xd8f6ff, toneMapped: false, fog: false }),
-    halo: add(0x4aa8ff, 0.34, THREE.NormalBlending), cone: add(0x4aa8ff, 0.2, THREE.NormalBlending),
+    lamp: new THREE.MeshBasicMaterial({ color: 0xe8fbff, toneMapped: false, fog: false }),
+    shaft: new THREE.MeshBasicMaterial({ map: gradTex('v'), color: 0x8fdcff, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }),
+    pool: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    glow: new THREE.PointsMaterial({ map: gradTex('r'), color: 0xa6e6ff, size: 3.6, sizeAttenuation: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
     arch: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true, opacity: 0.9 }),
     beam: add(BLUE, 0.22),
     post: new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.7 }),
@@ -56,19 +74,42 @@ export function buildVisuals(route, o) {
   const spacing = o.flareEvery || 14, L = route.len;
   const nPost = route.closed ? Math.floor(L / spacing) : Math.floor(L / spacing) + 1;
   const total = nPost * 2;
-  const poles = inst(g.pole, m.pole, total), lamps = inst(g.lamp, m.lamp, total), halos = inst(g.halo, m.halo, total), cones = inst(g.cone, m.cone, total);
+  const poles = inst(g.pole, m.pole, total), lamps = inst(g.lamp, m.lamp, total), shafts = inst(g.shaft, m.shaft, total);
+  const glowPos = new Float32Array(total * 3);
   let k = 0;
   for (let i = 0; i < nPost; i++) {
     sampleRoute(route, i * (L / (route.closed ? nPost : Math.max(1, nPost - 1))), _s);
     for (const side of [-1, 1]) {
       const px = _s.x + -_s.tz * hw * side, pz = _s.z + _s.tx * hw * side, py = W.groundAt(px, pz);
       _o.position.set(px, py, pz); _o.rotation.set(0, 0, 0); _o.scale.set(1, 1, 1); _o.updateMatrix(); poles.setMatrixAt(k, _o.matrix);
-      _o.position.set(px, py + 1.62, pz); _o.updateMatrix(); lamps.setMatrixAt(k, _o.matrix); halos.setMatrixAt(k, _o.matrix);
-      _o.position.set(px, py + 1.6, pz); _o.updateMatrix(); cones.setMatrixAt(k, _o.matrix);
+      _o.position.set(px, py + 1.6, pz); _o.updateMatrix(); lamps.setMatrixAt(k, _o.matrix);
+      _o.position.set(px, py + 1.4, pz); _o.updateMatrix(); shafts.setMatrixAt(k, _o.matrix);
+      glowPos[k * 3] = px; glowPos[k * 3 + 1] = py + 1.62; glowPos[k * 3 + 2] = pz;
       k++;
     }
   }
-  grp.add(poles, lamps, halos, cones);
+  const glowGeo = new THREE.BufferGeometry(); glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
+  const glow = new THREE.Points(glowGeo, m.glow); glow.frustumCulled = false; glow.renderOrder = 4;
+  shafts.renderOrder = 3;
+
+  // glowing light-blue edge ribbons that hug the terrain (one per side); vertex colours fade to black (additive) at the edges
+  const segN = route.closed ? route.n : route.n - 1, rv = [], rc = [], ri = [];
+  for (const side of [-1, 1]) {
+    const base = rv.length / 3, e = hw - 0.6;
+    for (let i = 0; i <= segN; i++) {
+      const j = i % route.n, tx = route.TX[j], tz = route.TZ[j];
+      for (const off of [-1, 0, 1]) {
+        const px = route.X[j] + -tz * (e * side + off), pz = route.Z[j] + tx * (e * side + off);
+        rv.push(px, W.groundAt(px, pz) + 0.2, pz);
+        if (off) rc.push(0, 0, 0); else rc.push(0.16, 0.5, 1);
+      }
+      if (i < segN) { const a = base + i * 3; ri.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a + 1, a + 2, a + 4, a + 2, a + 5, a + 4); }
+    }
+  }
+  const ribGeo = new THREE.BufferGeometry();
+  ribGeo.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3)); ribGeo.setAttribute('color', new THREE.Float32BufferAttribute(rc, 3)); ribGeo.setIndex(ri);
+  const ribbons = new THREE.Mesh(ribGeo, m.pool); ribbons.frustumCulled = false; ribbons.renderOrder = 1;
+  grp.add(poles, lamps, ribbons, shafts, glow);
 
   // checkpoint arches (one lap's worth, repeated by position for later laps)
   const arches = inst(g.arch, m.arch, o.cpPos.length);
@@ -123,12 +164,12 @@ export function buildVisuals(route, o) {
       beam.visible = !!pos; if (pos) beam.position.set(pos.x, W.groundAt(pos.x, pos.z), pos.z);
     },
     update(t) {
-      m.halo.opacity = 0.3 + 0.08 * Math.sin(t * 5); m.cone.opacity = 0.17 + 0.05 * Math.sin(t * 4 + 1);
+      m.pool.opacity = 0.75 + 0.15 * Math.sin(t * 4); m.shaft.opacity = 0.36 + 0.06 * Math.sin(t * 4 + 1); m.glow.size = 3.6 + 0.35 * Math.sin(t * 5);
       m.beam.opacity = 0.18 + 0.07 * Math.sin(t * 3);
     },
     dispose() {
       grp.parent && grp.parent.remove(grp);
-      for (const c of grp.children) if (c.isInstancedMesh) c.dispose();
+      for (const c of grp.children) { if (c.isInstancedMesh) c.dispose(); else if (c.isPoints || c.isMesh) c.geometry.dispose(); }
     },
   };
   return api;
