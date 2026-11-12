@@ -124,3 +124,7 @@ export function updateHud(dt) {
 }
 
 export function setBadge(name) { $('#userbadge').textContent = name || 'Player 1'; }
+
+// close button and backdrop tap
+$('#modal-x').addEventListener('click', closeModal);
+$('#modal-root').addEventListener('pointerdown', e => { if (e.target.id === 'modal-root') closeModal(); });
