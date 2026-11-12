@@ -20,6 +20,8 @@ php -S localhost:8000        # PHP available: accounts, server saves, AI proxy (
 Open `http://localhost:8000/`. At startup the game probes `api/probe.php`; if PHP is absent it falls back to browser storage
 (IndexedDB/localStorage) and local accounts. Settings → Debug shows the PHP status, storage driver, session storage and AI tier.
 
+**Static mode (no PHP):** any static server works — `npx serve`, `python -m http.server`, or Vite (`npx vite dev`; [`vite.config.mjs`](vite.config.mjs) aliases `three` to the vendored copy because Vite ignores the page's import map). In static mode the Debug tab shows *PHP Unavailable (static host)* and *Browser (localStorage/IndexedDB)*, and the game can still reach a local Ollama directly from the browser if it allows the origin (set `OLLAMA_ORIGINS`).
+
 ### Configuration
 - `config.php` holds defaults; put overrides in `config.local.php` (git-ignored; see `config.local.example.php`) — database (`sqlite` default, `mysql`/MariaDB supported, flat-file fallback when `pdo_sqlite` is missing) and the AI tiers.
 - AI NPC engine tiers: local **Ollama** → cloud LLM (OpenAI-compatible) → deterministic fallback dialogue. With no AI configured everything still works.

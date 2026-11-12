@@ -3,4 +3,5 @@ data_store/
 tmp_sessions/
 .sessions/
 node_modules/
+.vite/
 *.log
