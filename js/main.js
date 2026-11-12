@@ -77,8 +77,8 @@ function startPosition() {
   input.cam.yaw = sp.heading || 0; input.cam.pitch = 0.55; input.cam.dist = 9;
 }
 
-bus.on('dialogue:line', ({ name, text }) => {
-  const log = G.state.log; log.push({ who: name, text, t: Date.now() }); if (log.length > 400) log.splice(0, log.length - 400);
+bus.on('dialogue:line', ({ name, text, ai }) => {
+  const log = G.state.log; log.push({ who: name, text, ai: !!ai, t: Date.now() }); if (log.length > 400) log.splice(0, log.length - 400);
 });
 bus.on('account:changed', () => { setBadge(storage.user || 'Player 1'); if (G.started && storage.user) G.state.player.name = storage.user; });
 

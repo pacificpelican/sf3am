@@ -61,14 +61,14 @@ export function converse(rec, text) {
 
 async function reply(rec, text, ctl) {
   const d = rec.def, low = text.toLowerCase();
-  let out = null;
+  let out = null, viaAi = false;
   if (d.topics) for (const k in d.topics) if (new RegExp(k, 'i').test(low)) { const v = d.topics[k]; out = Array.isArray(v) ? pick(v) : v; break; }
   if (!out && ai.available) {
     ctl.set('…', [{ label: '…', keep: true, fn: () => {} }]);
     rec.hist.push({ role: 'user', content: text });
     const sys = `You are ${d.name}, ${d.title || 'a local'} in San Francisco. ${d.persona || ''} Reply in character in at most 2 short sentences (35 words), no emojis, no stage directions. It is ${Math.floor(G.clock.hour)}:00 on day ${G.clock.day}.`;
     const r = await ai.chat({ system: sys, messages: rec.hist.slice(-6), max_tokens: 70 });
-    if (r && r.text) { out = r.text.replace(/^["']|["']$/g, ''); rec.hist.push({ role: 'assistant', content: out }); }
+    if (r && r.text) { out = r.text.replace(/^["']|["']$/g, ''); viaAi = true; rec.hist.push({ role: 'assistant', content: out }); }
   }
   if (!out) {
     if (/hello|hi\b|hey/.test(low)) out = pick(['Hey, welcome in.', 'Hello! Look around, take your time.', 'Well hi there.']);
@@ -76,5 +76,5 @@ async function reply(rec, text, ctl) {
     else if (/weather|rain|fog/.test(low)) out = G.weather && G.weather.rain > 0.3 ? 'Wet one. Perfect for staying in.' : 'Fog comes and goes. That\'s the deal with this city.';
     else out = pick(d.lines || GENERIC);
   }
-  ctl.set(out, menuFor(rec));
+  ctl.set(out, menuFor(rec), { ai: viaAi });
 }

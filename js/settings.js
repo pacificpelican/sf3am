@@ -75,7 +75,7 @@ G.exportPrintable = exportPrintable;
 export function exportConversations() {
   const log = (G.state && G.state.log) || [];
   if (!log.length) return toast('No conversations to export yet.');
-  exportPrintable({ title: 'Conversation Log', kind: 'conversation', sections: [{ h: 'Transcript', html: log.map(l => `<div class="line"><b>${esc(l.who)}:</b> ${esc(l.text)}</div>`).join('') }] });
+  exportPrintable({ title: 'Conversation Log', kind: 'conversation', sections: [{ h: 'Transcript', html: log.map(l => `<div class="line"><b>${esc(l.who)}:</b> ${esc(l.text)}${l.ai ? ' <span style="font:9px Consolas,monospace;color:#999">AI</span>' : ''}</div>`).join('') }] });
 }
 function statRows() {
   const s = G.state, st = s.stats || {};

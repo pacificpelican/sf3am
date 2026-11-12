@@ -24,12 +24,13 @@ export function say(name, text, opts = {}) {
   const ctl = {
     opts,
     set(t, choices, extra = {}) {
-      Object.assign(opts, extra);
+      const { ai: isAi, ...rest } = extra; // `ai` marks this one line as AI-generated; it is not sticky
+      Object.assign(opts, rest);
       root.innerHTML = '';
       const who = el('div', { class: 'who' }, el('span', { class: 'portrait' }, opts.portrait || '🙂'),
         el('span', {}, name), opts.tag ? el('span', { class: 'tag' }, opts.tag) : null);
-      root.append(who, el('div', { class: 'txt' }, t));
-      bus.emit('dialogue:line', { name, text: t });
+      root.append(who, el('div', { class: 'txt' }, t, isAi ? el('span', { class: 'ai-tag', title: 'AI-generated' }, 'AI') : null));
+      bus.emit('dialogue:line', { name, text: t, ai: !!isAi });
       const ch = el('div', { class: 'choices' });
       (choices || [{ label: 'Bye', fn: null }]).forEach(c => {
         ch.append(el('button', { onclick: ev => { ev.stopPropagation(); if (c.keep !== true) ctl.close(); c.fn && c.fn(ctl); } }, c.label));
@@ -37,9 +38,10 @@ export function say(name, text, opts = {}) {
       root.append(ch);
       if (opts.free) {
         const inp = el('input', { placeholder: 'Say something…', maxlength: 140 });
-        const go = () => { const v = inp.value.trim(); if (!v) return; inp.value = ''; opts.free(v, ctl); };
+        const go = () => { const v = inp.value.trim(); if (!v) return; inp.value = ''; ctl.refocus = true; opts.free(v, ctl); inp.focus({ preventScroll: true }); };
         inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); });
         root.append(el('div', { class: 'free' }, inp, el('button', { class: 'btn small', onclick: go }, 'Send')));
+        if (ctl.refocus) inp.focus({ preventScroll: true }); // keep typing after each reply re-renders the box
       }
     },
     close() {

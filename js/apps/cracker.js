@@ -191,7 +191,7 @@ function bubbles(box, msgs, npc) {
   let last = null;
   for (const m of msgs) {
     if (m.from !== last) { box.append(el('div', { class: 'fine', style: `margin:6px 4px 0;text-align:${m.from === left ? 'left' : 'right'}` }, m.from)); last = m.from; }
-    box.append(el('div', { class: 'msg ' + (m.from === left ? 'l' : 'r') }, m.text));
+    box.append(el('div', { class: 'msg ' + (m.from === left ? 'l' : 'r') }, m.text, m.ai ? el('span', { class: 'ai-tag', title: 'AI-generated' }, 'AI') : null));
   }
 }
 

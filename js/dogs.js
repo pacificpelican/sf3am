@@ -277,7 +277,7 @@ async function priyaAI(ctl, text, hist, menu) {
     const r = await ai.chat({ system: 'You are Priya, a warm, practical volunteer coordinator at the Hayes Green Dog Shelter in San Francisco. Reply in 1-2 short sentences (max 35 words), no emojis, no stage directions.', messages: hist.slice(-6), max_tokens: 70 });
     if (r && r.text) { out = r.text.replace(/^["']|["']$/g, ''); hist.push({ role: 'assistant', content: out }); }
   }
-  ctl.set(out || fb, menu());
+  ctl.set(out || fb, menu(), { ai: !!out });
 }
 
 function offerDog() {

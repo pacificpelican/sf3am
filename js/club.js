@@ -192,7 +192,7 @@ async function aiReply(d, ctl, userText, hist, menu) {
     const r = await ai.chat({ system: sys, messages: hist.slice(-6), max_tokens: 70 });
     if (r && r.text) { text = r.text.replace(/^["']|["']$/g, ''); hist.push({ role: 'assistant', content: text }); }
   }
-  ctl.set(text || fallback(), menu(ctl));
+  ctl.set(text || fallback(), menu(ctl), { ai: !!text });
 }
 
 function beginSetFlow(d) {

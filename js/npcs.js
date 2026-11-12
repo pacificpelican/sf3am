@@ -874,11 +874,11 @@ async function freeChat(n, text, ctl) {
   }
   const reply = fb || pick(DLG.unknown || ['Hm.']);
   n.convo.push({ role: 'assistant', content: reply });
-  showMenu(n, ctl, reply, true);
+  showMenu(n, ctl, reply);
 }
 
-function showMenu(n, ctl, text, withFree) {
-  ctl.set(text, buildChoices(n, ctl), { free: (t, c) => freeChat(n, t, c) });
+function showMenu(n, ctl, text, isAi) {
+  ctl.set(text, buildChoices(n, ctl), { free: (t, c) => freeChat(n, t, c), ai: !!isAi });
 }
 
 function buildChoices(n, ctl) {
