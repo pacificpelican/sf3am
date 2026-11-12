@@ -92,9 +92,21 @@ function newAnimal(kind, x, z, o = {}) {
 
 function addPetInteract(a, label) {
   a.interact = G.interact.add({
-    id: 'pet:' + a.id, pos: a.pos, r: 2.4, label, talkLabel: 'Pet', actLabel: 'Pet', talk: () => pet(a), act: () => pet(a),
+    id: 'pet:' + a.id, pos: a.pos, r: 2.4, label, talkLabel: 'Praise', actLabel: 'Pet', talk: () => praise(a), act: () => pet(a),
     active: () => !a.dead && G.mode !== 'inside',
   });
+}
+
+const PRAISE_DOG = ['Good dog!', 'Who\'s a good boy? You are!', 'Such a good dog!', 'Look at you, so clever!', 'Best dog in the neighborhood!'];
+const PRAISE_CAT = ['Good kitty!', 'Aren\'t you elegant.', 'Very dignified. Very good.', 'Pretty kitty!'];
+function praise(a) {
+  a.petT = 2;
+  const p = G.player.pos; a.heading = Math.atan2(p.x - a.pos.x, p.z - a.pos.z);
+  if (a.obj.userData.setPose) a.obj.userData.setPose('idle');
+  G.state.flags.animals_praised = (G.state.flags.animals_praised || 0) + 1;
+  const nm = a.name || a.kind, cat = a.kind === 'cat';
+  if (G.audio) { G.audio.tone(cat ? 520 : 660, 0.12, 'triangle', 0.07); setTimeout(() => G.audio.tone(cat ? 620 : 880, 0.14, 'triangle', 0.07), 110); }
+  toast(`"${pick(cat ? PRAISE_CAT : PRAISE_DOG)}" ${nm} ${cat ? 'blinks slowly. 😸' : 'perks up and wags. 🐕'}`);
 }
 
 function pet(a) {
