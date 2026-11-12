@@ -76,8 +76,8 @@
     "stop": ["The rain has eased. A rainbow may be in the cards.", "Skies are clearing over {district}.", "Sun peeks out between the clouds."]
   },
   "welcome": {
-    "from": "SF3AM",
-    "text": "Welcome to San Francisco! Tap Map to find places, News for the day's headlines, and Car Rental for rides. Chat with locals, press / to talk, and keep an eye out for race challengers. Have fun!"
+    "from": "SF City Hall",
+    "text": "Welcome to San Francisco! Tap Map to find places, News for the day's headlines, and Car Rental for rides. Chat with locals (press /) — if a conversation goes well, they might swap numbers and show up right here in Messages. Keep an eye out for race challengers. Have fun!"
   },
   "daily": {
     "count": 5

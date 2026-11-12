@@ -8,6 +8,7 @@ import { renderMap, allPois as _allPois } from './apps/map.js';
 import { renderCars, updateCars, callRobotaxi } from './apps/cars.js';
 import { renderNews, pushNews, ensureDaily, unread, onNewsClose } from './apps/news.js';
 import { initCracker, updateCracker, renderCracker, setOn, isOn, openProfile as _openProfile, lookup } from './apps/cracker.js';
+import { renderMessages, unreadCount as unreadMsgs, init as initMessages, update as updateMessages } from './apps/messages.js';
 
 export const setWaypoint = _setWp;
 export const clearWaypoint = _clrWp;
@@ -20,21 +21,14 @@ export const notify = pushNews;
 /** Robotaxi to a destination {x,z,name}: calls one (or re-routes the one you are riding). */
 export const taxiTo = dest => callRobotaxi(dest);
 
-const MS = () => (G.state.flags.apps_messages ||= []);
-const unreadMsgs = () => MS().filter(m => !m.read).length;
-export function pushMessage(m) {
-  const list = MS();
-  list.unshift({ id: Date.now() + Math.random(), from: m.from || 'Unknown', text: m.text || '', day: G.clock.day, hour: G.clock.hour, read: false });
-  if (list.length > 40) list.length = 40;
-  if (m.toast !== false) toast(`💬 ${m.from || 'New message'}`);
-}
+export { pushMessage, addContact, isContact, isBlocked, canOfferContact } from './apps/messages.js';
 
 let mapStop = null, hookedStart = false;
 
 export async function init() {
   if (!G.data.news || !G.data.news.headlines) { try { const r = await fetch('data/news.json'); if (r.ok) G.data.news = await r.json(); } catch { /* optional */ } }
   injectCss();
-  initWaypoint(); initCracker();
+  initWaypoint(); initCracker(); initMessages();
 
   registerApp({ id: 'cars', name: 'Car Rental', icon: '🚗', color: '#4b2188', render: renderCars });
   registerApp({ id: 'map', name: 'Map', icon: '🗺', color: '#2f6d8f', render: (root, api) => { mapStop = renderMap(root, api) || null; }, onClose() { if (mapStop) { mapStop(); mapStop = null; } } });
@@ -47,25 +41,8 @@ export async function init() {
   bus.on('news', n => { if (n && !n.fromApps) { pushNews(n); if (!n.silent) toast(`📰 ${n.title}`); } });
   bus.on('newday', () => { ensureDaily(); });
   bus.on('state:loaded', () => { syncWaypoint(); setOn(isOn()); ensureDaily(); });
-  bus.on('game:start', ({ cont }) => {
-    ensureDaily();
-    if (!cont && !MS().some(m => m.welcome)) {
-      const w = G.data.news?.welcome || { from: 'SF3AM', text: 'Welcome to San Francisco!' };
-      MS().unshift({ id: 1, welcome: true, from: w.from, text: w.text, day: 1, hour: G.clock.hour, read: false });
-      setTimeout(() => toast('💬 New message: ' + w.from), 3500);
-    }
-  });
+  bus.on('game:start', () => { ensureDaily(); });
   hookedStart = true;
-}
-
-function renderMessages(root, api) {
-  root.append(el('h3', { style: 'margin:4px 0;color:var(--amber)' }, '💬 Messages'));
-  const list = MS();
-  if (!list.length) root.append(el('p', { class: 'fine' }, 'No messages yet.'));
-  for (const m of list) root.append(el('div', { class: 'card', style: m.read ? '' : 'border-color:var(--orange)' },
-    el('div', { class: 'row sp' }, el('b', {}, m.from), el('span', { class: 'fine', style: 'margin:0' }, `D${m.day} ${clockStr(m.hour)}`)),
-    el('div', { class: 'msg l', style: 'max-width:100%;margin:6px 0 0' }, m.text)));
-  for (const m of list) m.read = true;
 }
 
 function renderCamera(root) {
@@ -79,6 +56,7 @@ export function update(dt) {
   updateWaypoint(dt);
   updateCracker(dt);
   updateCars(dt);
+  updateMessages(dt);
 }
 
 function injectCss() {

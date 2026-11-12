@@ -878,7 +878,40 @@ async function freeChat(n, text, ctl) {
 }
 
 function showMenu(n, ctl, text, isAi) {
-  ctl.set(text, buildChoices(n, ctl), { free: (t, c) => freeChat(n, t, c), ai: !!isAi });
+  n.chatTurns = (n.chatTurns || 0) + 1;
+  const offer = maybeOfferNumber(n);
+  let choices = buildChoices(n, ctl), msg = text;
+  if (offer) {
+    msg = `${text} ${offer}`;
+    choices = [
+      { label: '📱 Swap numbers', keep: true, fn: (c) => { const ok = acceptNumber(n); showMenu(n, c, ok ? 'Done — you\'re in my phone now. Text me anytime.' : 'Hm, my phone is acting up. Another time!'); } },
+      { label: 'Not now', keep: true, fn: (c) => showMenu(n, c, 'No worries, maybe next time.') },
+      ...choices,
+    ];
+  }
+  ctl.set(msg, choices, { free: (t, c) => freeChat(n, t, c), ai: !!isAi });
+}
+
+// After a long chat, some people offer to swap numbers; they then show up in the Messages app.
+const OFFER_LINES = [
+  'This has been fun — want to swap numbers?',
+  'You\'re easy to talk to. Give me your number and we can keep in touch?',
+  'We should stay in touch. Swap numbers?',
+  'Hey, let\'s trade numbers. I\'ll tell you when something good is happening.',
+];
+function maybeOfferNumber(n) {
+  const apps = G.mods && G.mods.apps;
+  if (!apps || !apps.canOfferContact || !n.profile || n.role === 'karen') return null;
+  if ((n.chatTurns || 0) < 5 || (n.offerTries || 0) >= 2) return null;
+  if (!apps.canOfferContact(n.id)) return null;
+  if (rnd() > 0.6) return null;
+  n.offerTries = (n.offerTries || 0) + 1; n.chatTurns = 0;
+  return pick(OFFER_LINES);
+}
+function acceptNumber(n) {
+  const apps = G.mods && G.mods.apps;
+  if (!apps || !apps.addContact) return false;
+  return !!apps.addContact(contactInfo(n), { greet: true });
 }
 
 function buildChoices(n, ctl) {
@@ -936,6 +969,68 @@ export function talk(n) {
     onClose: () => { n.lock = false; if (n.state === 'talk') { n.state = (n.kind === 'post' || n.fixed) ? 'stand' : (n.prevState && n.prevState !== 'talk' ? n.prevState : 'walk'); n.pose = 'stand'; applyPose(n); n.timer = 2; n.q.length = 0; } },
   });
   return ctl;
+}
+
+// ------------------------------------------------------------------------------------------------ player <-> NPC text messages
+/** Small serialisable snapshot of an NPC, stored with a Messages contact so replies work even after the NPC despawns. */
+export function contactInfo(n) {
+  const p = n.profile || {};
+  return {
+    id: n.id, name: n.name, title: n.title || 'local', employer: p.employer || '', age: p.age || 30,
+    interests: (p.interests || []).slice(0, 4), mood: p.mood || 'fine', traits: (n.personality && n.personality.traits) || [],
+    style: (n.personality && n.personality.style) || 'casual', raceId: n.raceId || null, district: n.district || '',
+    topics: (n.def && n.def.topics) || null, lines: (n.def && n.def.lines) || n.lines || null,
+  };
+}
+function pseudoNpc(info) {
+  const live = byIdMap.get(info.id);
+  if (live) return live;
+  return {
+    id: info.id, name: info.name, title: info.title, district: info.district, pos: { x: 0, z: 0 }, state: 'walk', role: null,
+    profile: { employer: info.employer, age: info.age, interests: info.interests || [], mood: info.mood },
+    personality: { traits: info.traits || [], style: info.style }, raceId: info.raceId, lines: info.lines,
+    def: info.topics || info.lines ? { topics: info.topics, lines: info.lines } : null, convo: [],
+  };
+}
+function smsPersona(info) {
+  const wr = G.weather && G.weather.rain > 0.4 ? 'rainy' : 'foggy-clear';
+  return `You are ${info.name}, a ${info.age}-year-old ${String(info.title).toLowerCase()}${info.employer ? ' (' + info.employer + ')' : ''} in a stylised San Francisco in the video game SF3AM, texting with a new friend (the player). ` +
+    `Personality: ${(info.traits || []).join(', ') || 'friendly'}; you speak ${info.style || 'casually'}. Interests: ${(info.interests || []).join(', ')}. Mood: ${info.mood}. It is ${clockStr(G.clock.hour)}, ${wr}. ` +
+    (info.raceId ? `You love street racing and may hint at a race (${info.raceId}). ` : '') +
+    'Reply as a short casual text message: one or two sentences, under 25 words, no emojis, no markdown, never mention being an AI. Do not make firm plans to meet in person; keep it chatty.';
+}
+const cleanText = (t) => String(t).replace(/^["']|["']$/g, '').replace(/\s+/g, ' ').trim().slice(0, 240);
+const SMS_FALLBACK = ['haha, fair enough', 'ok ok i hear you', 'tell me more', 'lol yes', 'where are you right now?', 'ha! this city, honestly', 'hold on, a pigeon just stole my lunch', 'same. same.', 'let me think on that', 'you should come by sometime'];
+
+/** textReply(info, history[{me,text}], userText) -> {text, ai} — AI when available, otherwise personality/topic fallbacks. */
+export async function textReply(info, history, userText) {
+  if (ai.available) {
+    const msgs = (history || []).slice(-8).map(m => ({ role: m.me ? 'user' : 'assistant', content: m.text }));
+    if (!msgs.length || msgs[msgs.length - 1].role !== 'user') msgs.push({ role: 'user', content: userText });
+    const res = await ai.chat({ system: smsPersona(info), messages: msgs, max_tokens: 60 });
+    if (res && res.text) return { text: cleanText(res.text), ai: true };
+  }
+  const n = pseudoNpc(info);
+  let t = null; try { t = topicReply(n, userText); } catch { t = null; }
+  return { text: t || pick(SMS_FALLBACK), ai: false };
+}
+
+/** textOpener(info) -> {text, ai}: an unprompted text from this contact about what they're up to. */
+export async function textOpener(info) {
+  if (ai.available && rnd() < 0.6) {
+    const res = await ai.chat({ system: smsPersona(info), messages: [{ role: 'user', content: '(Text the player first about what you are up to right now, or a plan. One short sentence.)' }], max_tokens: 50 });
+    if (res && res.text) return { text: cleanText(res.text), ai: true };
+  }
+  const n = pseudoNpc(info);
+  const f = fmtFor(n), pool = [];
+  const act = (DLG.textActivity && DLG.textActivity[n.state] || (DLG.textActivity && DLG.textActivity.walk)) || [];
+  act.forEach(a => pool.push(fill(a, { fmt: f })));
+  const jl = DLG.jobLines && DLG.jobLines[info.title]; if (jl) pool.push(...jl);
+  if (info.interests && info.interests.length) pool.push(`been thinking about ${pick(info.interests)} all day. random, i know`);
+  if (info.raceId) pool.push(`race night soon. find me around ${info.district || 'town'} if you're brave`);
+  if (info.lines) pool.push(pick(info.lines));
+  pool.push('hey, you around today?', 'fog is wild right now');
+  return { text: cleanText(pick(pool)), ai: false };
 }
 
 // ------------------------------------------------------------------------------------------------ texts
