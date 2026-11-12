@@ -1,0 +1,579 @@
+<?php
+// SF3AM backend bootstrap: shared by every endpoint under api/. Always emits JSON.
+
+declare(strict_types=1);
+
+define('SF3AM_ROOT', dirname(__DIR__));
+
+ini_set('display_errors', '0');
+ini_set('html_errors', '0');
+ini_set('log_errors', '1');
+error_reporting(E_ALL);
+ob_start();
+
+// ---------------------------------------------------------------- JSON output
+
+function json_out(array $data, int $status = 200): never
+{
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    if (!headers_sent()) {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+    }
+    echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) ?: '{"ok":false,"error":"Encoding error"}';
+    exit;
+}
+
+function json_fail(string $error, int $status = 400, array $extra = []): never
+{
+    json_out(['ok' => false, 'error' => $error] + $extra, $status);
+}
+
+set_error_handler(static function (int $no, string $str, string $file, int $line): bool {
+    error_log("SF3AM php[$no]: $str in $file:$line");
+    return true; // never let PHP print warnings/notices
+});
+
+set_exception_handler(static function (Throwable $e): void {
+    error_log('SF3AM uncaught: ' . get_class($e) . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+    json_fail('Server error', 500);
+});
+
+register_shutdown_function(static function (): void {
+    $err = error_get_last();
+    if ($err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
+        json_fail('Server error', 500);
+    }
+});
+
+// ---------------------------------------------------------------- config / paths
+
+function cfg(): array
+{
+    static $cfg = null;
+    if ($cfg === null) {
+        try {
+            $c = require SF3AM_ROOT . '/config.php';
+            $cfg = is_array($c) ? $c : [];
+        } catch (Throwable $e) {
+            error_log('SF3AM config error: ' . $e->getMessage());
+            $cfg = [];
+        }
+    }
+    return $cfg;
+}
+
+function resolve_path(string $p): string
+{
+    if ($p === '') {
+        return $p;
+    }
+    $abs = $p[0] === '/' || $p[0] === '\\' || preg_match('/^[A-Za-z]:[\\\\\/]/', $p);
+    return $abs ? $p : SF3AM_ROOT . DIRECTORY_SEPARATOR . $p;
+}
+
+// Creates a 0700 directory and writes a deny-all .htaccess into it.
+function ensure_private_dir(string $dir): bool
+{
+    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+        return false;
+    }
+    $ht = $dir . DIRECTORY_SEPARATOR . '.htaccess';
+    if (!is_file($ht)) {
+        @file_put_contents($ht, "Require all denied\n<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n");
+    }
+    return is_writable($dir);
+}
+
+function store_dir(): ?string
+{
+    static $dir = false;
+    if ($dir === false) {
+        $d = resolve_path((string)(cfg()['store_dir'] ?? 'data_store'));
+        $dir = ensure_private_dir($d) ? $d : null;
+        if ($dir !== null) {
+            ini_set('error_log', $dir . DIRECTORY_SEPARATOR . 'error.log');
+        }
+    }
+    return $dir;
+}
+
+// ---------------------------------------------------------------- request helpers
+
+function require_method(string ...$methods): void
+{
+    $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    if (!in_array($m, $methods, true)) {
+        header('Allow: ' . implode(', ', $methods));
+        json_fail('Method not allowed', 405);
+    }
+}
+
+// Returns the decoded JSON body (assoc array by default). Fails the request on bad/oversized input.
+function read_json_body(int $maxBytes = 1048576, bool $assoc = true): mixed
+{
+    $len = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+    if ($len > $maxBytes) {
+        json_fail('Request too large', 413);
+    }
+    $raw = (string)file_get_contents('php://input', false, null, 0, $maxBytes + 1);
+    if (strlen($raw) > $maxBytes) {
+        json_fail('Request too large', 413);
+    }
+    if (trim($raw) === '') {
+        return $assoc ? [] : new stdClass();
+    }
+    $data = json_decode($raw, $assoc, 64);
+    if (json_last_error() !== JSON_ERROR_NONE || (!is_array($data) && !is_object($data))) {
+        json_fail('Invalid JSON body', 400);
+    }
+    return $data;
+}
+
+function client_ip(): string
+{
+    return (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+}
+
+// Counts an event in a sliding window; returns hits including this one (0 if storage unavailable).
+function rate_hit(string $key, int $windowSeconds): int
+{
+    $base = store_dir();
+    if ($base === null) {
+        return 0;
+    }
+    $dir = $base . DIRECTORY_SEPARATOR . 'rl';
+    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+        return 0;
+    }
+    if (random_int(1, 100) === 1) {
+        foreach (glob($dir . DIRECTORY_SEPARATOR . '*.json') ?: [] as $f) {
+            if (@filemtime($f) < time() - 7200) {
+                @unlink($f);
+            }
+        }
+    }
+    $fh = @fopen($dir . DIRECTORY_SEPARATOR . sha1($key) . '.json', 'c+');
+    if (!$fh) {
+        return 0;
+    }
+    flock($fh, LOCK_EX);
+    $hits = json_decode((string)stream_get_contents($fh), true);
+    $now = time();
+    $hits = array_values(array_filter(is_array($hits) ? $hits : [], static fn($t) => is_int($t) && $t > $now - $windowSeconds));
+    $hits[] = $now;
+    ftruncate($fh, 0);
+    rewind($fh);
+    fwrite($fh, json_encode($hits));
+    fflush($fh);
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    return count($hits);
+}
+
+// ---------------------------------------------------------------- HTTP client (curl, else streams)
+
+// Returns [status, body] or null on transport failure.
+function http_request(string $method, string $url, array $headers = [], ?string $body = null, float $timeout = 8.0): ?array
+{
+    if (!preg_match('#^https?://#i', $url)) {
+        return null;
+    }
+    $https = stripos($url, 'https://') === 0;
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        $opts = [
+            CURLOPT_CUSTOMREQUEST     => $method,
+            CURLOPT_RETURNTRANSFER    => true,
+            CURLOPT_HTTPHEADER        => $headers,
+            CURLOPT_TIMEOUT_MS        => (int)($timeout * 1000),
+            CURLOPT_CONNECTTIMEOUT_MS => (int)(min($timeout, 3.0) * 1000),
+            CURLOPT_FOLLOWLOCATION    => false,
+        ];
+        if ($body !== null) {
+            $opts[CURLOPT_POSTFIELDS] = $body;
+        }
+        curl_setopt_array($ch, $opts);
+        $res = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        return $res === false ? null : [$status, (string)$res];
+    }
+    if ($https && !extension_loaded('openssl')) {
+        return null;
+    }
+    // Streams ignore connect timeouts on some platforms: probe the socket quickly first.
+    $parts = parse_url($url);
+    $host = $parts['host'] ?? '';
+    if ($host === 'localhost') {
+        $host = '127.0.0.1';
+        $url = preg_replace('#//localhost#i', '//127.0.0.1', $url, 1);
+    }
+    $port = $parts['port'] ?? ($https ? 443 : 80);
+    $sock = @fsockopen(($https ? 'ssl://' : '') . $host, (int)$port, $en, $es, min($timeout, 1.5));
+    if (!$sock) {
+        return null;
+    }
+    fclose($sock);
+    $ctx = stream_context_create(['http' => [
+        'method'          => $method,
+        'header'          => implode("\r\n", $headers),
+        'content'         => $body ?? '',
+        'timeout'         => $timeout,
+        'ignore_errors'   => true,
+        'follow_location' => 0,
+    ]]);
+    $res = @file_get_contents($url, false, $ctx);
+    if ($res === false) {
+        return null;
+    }
+    $status = 0;
+    if (!empty($http_response_header[0]) && preg_match('#\s(\d{3})\b#', $http_response_header[0], $m)) {
+        $status = (int)$m[1];
+    }
+    return [$status, $res];
+}
+
+function https_capable(): bool
+{
+    return function_exists('curl_init') || extension_loaded('openssl');
+}
+
+// ---------------------------------------------------------------- storage
+
+class DuplicateUser extends RuntimeException
+{
+}
+
+interface Store
+{
+    public function driver(): string;
+    public function findUserByName(string $username): ?array;
+    public function findUserById(int $id): ?array;
+    public function createUser(string $username, string $hash): int; // throws DuplicateUser
+    public function deleteUser(int $id): void; // purges user row AND save row
+    public function getSave(int $userId): ?array;
+    public function putSave(int $userId, string $json, int $ts): void;
+}
+
+class PdoStore implements Store
+{
+    public function __construct(private PDO $pdo, private string $kind)
+    {
+    }
+
+    public function pdo(): PDO
+    {
+        return $this->pdo;
+    }
+
+    public function driver(): string
+    {
+        return $this->kind;
+    }
+
+    public function createSchema(string $charset = 'utf8mb4'): void
+    {
+        if ($this->kind === 'sqlite') {
+            $this->pdo->exec('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE COLLATE NOCASE, pass_hash TEXT NOT NULL, created_at INTEGER NOT NULL)');
+            $this->pdo->exec('CREATE TABLE IF NOT EXISTS saves (user_id INTEGER NOT NULL UNIQUE, state_json TEXT NOT NULL, updated_at INTEGER NOT NULL)');
+        } else {
+            $this->pdo->exec("CREATE TABLE IF NOT EXISTS users (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, username VARCHAR(24) NOT NULL UNIQUE, pass_hash VARCHAR(255) NOT NULL, created_at BIGINT NOT NULL) DEFAULT CHARSET=$charset");
+            $this->pdo->exec("CREATE TABLE IF NOT EXISTS saves (user_id INT UNSIGNED NOT NULL UNIQUE, state_json MEDIUMTEXT NOT NULL, updated_at BIGINT NOT NULL) DEFAULT CHARSET=$charset");
+        }
+    }
+
+    public function findUserByName(string $username): ?array
+    {
+        $st = $this->pdo->prepare('SELECT id, username, pass_hash FROM users WHERE username = ?');
+        $st->execute([$username]);
+        return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function findUserById(int $id): ?array
+    {
+        $st = $this->pdo->prepare('SELECT id, username, pass_hash FROM users WHERE id = ?');
+        $st->execute([$id]);
+        return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function createUser(string $username, string $hash): int
+    {
+        try {
+            $st = $this->pdo->prepare('INSERT INTO users (username, pass_hash, created_at) VALUES (?, ?, ?)');
+            $st->execute([$username, $hash, time()]);
+        } catch (PDOException $e) {
+            if ($this->findUserByName($username)) {
+                throw new DuplicateUser();
+            }
+            throw $e;
+        }
+        return (int)$this->pdo->lastInsertId();
+    }
+
+    public function deleteUser(int $id): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('DELETE FROM saves WHERE user_id = ?')->execute([$id]);
+            $this->pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    public function getSave(int $userId): ?array
+    {
+        $st = $this->pdo->prepare('SELECT state_json, updated_at FROM saves WHERE user_id = ?');
+        $st->execute([$userId]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return $row ? ['state_json' => (string)$row['state_json'], 'updated_at' => (int)$row['updated_at']] : null;
+    }
+
+    public function putSave(int $userId, string $json, int $ts): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('DELETE FROM saves WHERE user_id = ?')->execute([$userId]);
+            $this->pdo->prepare('INSERT INTO saves (user_id, state_json, updated_at) VALUES (?, ?, ?)')->execute([$userId, $json, $ts]);
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+}
+
+// JSON flat-file store. The file starts with a PHP guard line so it is never served as plain text.
+class FileStore implements Store
+{
+    private const GUARD = "<?php http_response_code(404); exit; ?>\n";
+
+    public function __construct(private string $path)
+    {
+    }
+
+    public function driver(): string
+    {
+        return 'file';
+    }
+
+    private function tx(callable $fn): mixed
+    {
+        $fh = fopen($this->path, 'c+');
+        if (!$fh) {
+            throw new RuntimeException('Cannot open store');
+        }
+        try {
+            flock($fh, LOCK_EX);
+            $raw = (string)stream_get_contents($fh);
+            $data = $raw !== '' ? json_decode(substr($raw, strlen(self::GUARD)), true) : null;
+            if (!is_array($data)) {
+                $data = ['next_id' => 1, 'users' => [], 'saves' => []];
+            }
+            $before = $data;
+            $result = $fn($data);
+            if ($data !== $before || $raw === '') {
+                ftruncate($fh, 0);
+                rewind($fh);
+                fwrite($fh, self::GUARD . json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+                fflush($fh);
+            }
+            return $result;
+        } finally {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        }
+    }
+
+    private static function userRow(array $u): array
+    {
+        return ['id' => (int)$u['id'], 'username' => $u['username'], 'pass_hash' => $u['pass_hash']];
+    }
+
+    public function findUserByName(string $username): ?array
+    {
+        return $this->tx(static function (array &$d) use ($username) {
+            foreach ($d['users'] as $u) {
+                if (strcasecmp($u['username'], $username) === 0) {
+                    return self::userRow($u);
+                }
+            }
+            return null;
+        });
+    }
+
+    public function findUserById(int $id): ?array
+    {
+        return $this->tx(static fn(array &$d) => isset($d['users'][$id]) ? self::userRow($d['users'][$id]) : null);
+    }
+
+    public function createUser(string $username, string $hash): int
+    {
+        return $this->tx(static function (array &$d) use ($username, $hash) {
+            foreach ($d['users'] as $u) {
+                if (strcasecmp($u['username'], $username) === 0) {
+                    throw new DuplicateUser();
+                }
+            }
+            $id = (int)$d['next_id']++;
+            $d['users'][$id] = ['id' => $id, 'username' => $username, 'pass_hash' => $hash, 'created_at' => time()];
+            return $id;
+        });
+    }
+
+    public function deleteUser(int $id): void
+    {
+        $this->tx(static function (array &$d) use ($id) {
+            unset($d['users'][$id], $d['saves'][$id]);
+        });
+    }
+
+    public function getSave(int $userId): ?array
+    {
+        return $this->tx(static fn(array &$d) => $d['saves'][$userId] ?? null);
+    }
+
+    public function putSave(int $userId, string $json, int $ts): void
+    {
+        $this->tx(static function (array &$d) use ($userId, $json, $ts) {
+            $d['saves'][$userId] = ['state_json' => $json, 'updated_at' => $ts];
+        });
+    }
+}
+
+// Opens the configured store; degrades sqlite/mysql -> flat file when PDO or the server is unavailable.
+function store(): Store
+{
+    static $store = null;
+    if ($store !== null) {
+        return $store;
+    }
+    $db = cfg()['db'] ?? [];
+    $driver = strtolower((string)($db['driver'] ?? 'sqlite'));
+    $drivers = class_exists('PDO') ? PDO::getAvailableDrivers() : [];
+    $opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
+
+    try {
+        if ($driver === 'sqlite' && in_array('sqlite', $drivers, true)) {
+            $path = resolve_path((string)($db['path'] ?? 'data_store/sf3am.sqlite'));
+            if (!ensure_private_dir(dirname($path))) {
+                throw new RuntimeException('SQLite directory not writable');
+            }
+            $pdo = new PDO('sqlite:' . $path, null, null, $opts + [PDO::ATTR_TIMEOUT => 5]);
+            $s = new PdoStore($pdo, 'sqlite');
+            $s->createSchema();
+            return $store = $s;
+        }
+        if ($driver === 'mysql' && in_array('mysql', $drivers, true)) {
+            $charset = preg_replace('/[^A-Za-z0-9_]/', '', (string)($db['charset'] ?? 'utf8mb4')) ?: 'utf8mb4';
+            $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $db['host'] ?? 'localhost', (int)($db['port'] ?? 3306), $db['name'] ?? 'sf3am', $charset);
+            $pdo = new PDO($dsn, (string)($db['user'] ?? ''), (string)($db['pass'] ?? ''), $opts + [PDO::ATTR_TIMEOUT => 5]);
+            $s = new PdoStore($pdo, 'mysql');
+            $s->createSchema($charset);
+            return $store = $s;
+        }
+    } catch (Throwable $e) {
+        error_log('SF3AM db open failed, using file store: ' . $e->getMessage());
+    }
+
+    $dir = store_dir();
+    if ($dir === null) {
+        throw new RuntimeException('No writable storage');
+    }
+    return $store = new FileStore($dir . DIRECTORY_SEPARATOR . 'store.json.php');
+}
+
+// PDO factory (null when the flat-file store is the working driver).
+function db(): ?PDO
+{
+    $s = store();
+    return $s instanceof PdoStore ? $s->pdo() : null;
+}
+
+// ---------------------------------------------------------------- sessions
+
+function start_session_with_fallback(): bool
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return true;
+    }
+    $https = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+        || (($_SERVER['SERVER_PORT'] ?? '') === '443');
+    session_name('sf3am_sid');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'secure'   => $https,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+
+    $candidates = [];
+    $custom = (string)(cfg()['session_dir'] ?? '');
+    if ($custom !== '') {
+        $candidates[] = resolve_path($custom);
+    }
+    // Preferred: a tmp_sessions folder that already exists above the web root (never created here).
+    $above = dirname(SF3AM_ROOT) . DIRECTORY_SEPARATOR . 'tmp_sessions';
+    if (is_dir($above) && is_writable($above)) {
+        $candidates[] = $above;
+    }
+    $candidates[] = SF3AM_ROOT . DIRECTORY_SEPARATOR . 'tmp_sessions';
+    $candidates[] = SF3AM_ROOT . DIRECTORY_SEPARATOR . '.sessions';
+    $candidates[] = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sf3am_sessions';
+
+    foreach ($candidates as $dir) {
+        if (!ensure_private_dir($dir)) {
+            continue;
+        }
+        session_save_path($dir);
+        if (@session_start()) {
+            return true;
+        }
+    }
+
+    session_save_path('');
+    if (@session_start()) {
+        return true;
+    }
+    error_log('SF3AM: no PHP session could be started');
+    return false;
+}
+
+// ---------------------------------------------------------------- AI tier status
+
+function ollama_cfg(): array
+{
+    return (cfg()['ai']['ollama'] ?? []) + ['enabled' => false, 'url' => '', 'model' => 'llama3.2', 'timeout' => 8];
+}
+
+function cloud_cfg(): array
+{
+    return (cfg()['ai']['cloud'] ?? []) + ['enabled' => false, 'url' => '', 'key' => '', 'model' => '', 'timeout' => 15];
+}
+
+function ollama_reachable(): bool
+{
+    $o = ollama_cfg();
+    if (empty($o['enabled']) || $o['url'] === '') {
+        return false;
+    }
+    $r = http_request('GET', rtrim((string)$o['url'], '/') . '/api/tags', [], null, 1.0);
+    return $r !== null && $r[0] >= 200 && $r[0] < 300;
+}
+
+function cloud_usable(): bool
+{
+    $c = cloud_cfg();
+    if (empty($c['enabled']) || (string)$c['key'] === '' || (string)$c['url'] === '') {
+        return false;
+    }
+    return stripos((string)$c['url'], 'https://') !== 0 || https_capable();
+}

@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "dayGreet": {
+    "morning": ["Morning!", "Early start, huh?", "Good morning. Fog's lifting, kind of.", "Morning. Coffee first, conversation second."],
+    "day": ["Hey there.", "Hi! Nice day for a wander.", "Oh, hello.", "Afternoon."],
+    "evening": ["Evening.", "Golden hour's a bit of a show, isn't it?", "Hey. Getting dark.", "Evening! Out for the sunset?"],
+    "night": ["Late night, huh?", "Evening... or morning, depending on who you ask.", "Quiet out tonight.", "Hey. Shouldn't you be asleep?"]
+  },
+  "greetByTrait": {
+    "chatty": ["Oh hey! I was just thinking about talking to someone. And here you are. What's up?", "Hi hi! You wouldn't believe the day I'm having. Okay you might."],
+    "shy": ["Oh! ... hi. Um. Hello.", "H-hi. Sorry. I'm not great at this."],
+    "sarcastic": ["Oh good, a stranger. My favorite kind of conversation.", "Wow, a person. In the city. Shocking."],
+    "dreamy": ["Hmm? Oh. Hello. I was somewhere else. Somewhere with a lot more purple.", "Hi... did you see the fog just now? It looked like it was thinking."],
+    "grumpy": ["What.", "Make it quick, I've got hills to hate."],
+    "cheerful": ["Hi there! Beautiful day to be outside, isn't it?", "Hello hello! You have great energy!"],
+    "anxious": ["Oh - hi. Sorry, I'm a bit late. For something. Is it late?", "Hi, uh, do you know what time it is? Never mind. Hi."],
+    "nerdy": ["Oh, hello. Fun fact: this hill has a seven percent grade. Hi!", "Hi. I was just reading about stoplight cycle timings. It's riveting."],
+    "mellow": ["Hey. All good here. You?", "Hey friend. No rush. We've got all of the fog."],
+    "dramatic": ["Oh! You startled me. I was having a Moment.", "Darling! You appear at the exact perfect time. As in a play."],
+    "curious": ["Oh hi! Wait, where are you headed? I'm nosy.", "Hello! You look like you've got a story. Do you?"],
+    "stoic": ["Hello.", "Mm. Yes?"],
+    "witty": ["Well, well. A pedestrian. How very San Francisco.", "I'd say hello, but I've already been told I overuse it."],
+    "earnest": ["Hi! It's genuinely nice to meet you.", "Hello. I mean that sincerely."]
+  },
+  "greetDefault": ["Hey there.", "Hi!", "Oh, hello.", "Hey, how's it going?"],
+  "returning": ["Oh, it's you again!", "Back so soon?", "Hey, we meet again.", "Hi again."],
+  "chatMenu": ["Chat", "Ask about the neighborhood", "Ask about the city", "Ask about work", "Bye"],
+  "smalltalk": [
+    "Honestly? The hills here keep me honest. Every street is a negotiation.",
+    "I came here for the weather. I'm still waiting for the weather.",
+    "There's a sea lion on the wharf that barks at the same time every day. I've started setting my clock by it.",
+    "I like how the city looks at dusk. Purple one minute, orange the next. Like it's trying outfits.",
+    "I've been saving for something. I'm not telling you what. It's a very good something.",
+    "Ever noticed how the stoplights seem to like me? Or hate me. Never neutral.",
+    "I swear the fog has favorites. It's always thickest by my window.",
+    "The robotaxis are so polite. I wish my neighbors were.",
+    "There's an alley behind the next block that smells like cinnamon every morning. Don't ask me why.",
+    "If you hear an accordion, follow it. It's usually worth it.",
+    "Someone told me there's a secret race scene around here. I only race to the bakery.",
+    "Everybody in this city is either walking a dog or wishing they were.",
+    "I used to think I'd leave. Then I discovered a sourdough place on every corner. So."
+  ],
+  "topics": {
+    "weather": { "label": "the weather", "keywords": ["weather", "rain", "fog", "cold", "sun", "wind", "storm"], "lines": ["Fog in the morning, fog at night, fog if it's feeling poetic. Layers, my friend.", "They say twenty percent chance of rain here. Twenty percent of the time, it's raining.", "Today is nice. I'll enjoy it quietly so the sky doesn't notice.", "Rain makes the whole city shine. I like it, until my socks disagree."] },
+    "hills": { "label": "the hills", "keywords": ["hill", "steep", "climb", "slope", "uphill", "downhill"], "lines": ["The hills? Every street goes up or it goes down and nothing in between. It's great for the calves, terrible for the bike.", "There's a hill near the tower so steep the robotaxis stop and think about it.", "Go uphill slowly, downhill carefully, sideways never."] },
+    "food": { "label": "food", "keywords": ["food", "eat", "hungry", "lunch", "dinner", "bread", "coffee", "sourdough", "cafe", "restaurant", "bake"], "lines": ["The bakeries are the best part of the neighborhood. Go early, bread sells out by nine.", "Best coffee is wherever you didn't plan to go.", "If a place has a line out the door, it's either great or it has Wi-Fi.", "I eat a lot of dumplings. It's a lifestyle."] },
+    "robotaxi": { "label": "robotaxis", "keywords": ["robotaxi", "robo", "taxi", "cab", "car rental", "ride", "uber", "driverless", "autonomous"], "lines": ["Robotaxis are great. They never talk. Well, mine did once. We have not spoken of it.", "You can summon one from the Car Rental app on your phone. Five bucks plus a bit per meter.", "I once saw a robotaxi wait politely for a seagull to cross. Better than most people."] },
+    "streetcar": { "label": "the streetcar", "keywords": ["streetcar", "tram", "market street", "f-line", "trolley", "bell"], "lines": ["The F-line runs along Market Street. It's free, charming, and slow. Like a good conversation.", "I take the streetcar when I want to feel like I'm in a postcard.", "Mind the wires on Market. And if you hear the bell, wave."] },
+    "race": { "label": "street races", "keywords": ["race", "racing", "fast", "speed", "challenge", "drift", "derby"], "lines": ["I've heard there are people around who'll race you. Marina, Presidio, Japantown, Twin Peaks. Look for folks with a certain... look.", "If somebody offers you a race, say yes. Or say no. I'm not your mom.", "You'll see blue flares light up the route. It's gorgeous, and a little illegal."] },
+    "animals": { "label": "animals", "keywords": ["animal", "dog", "cat", "pigeon", "bird", "gull", "seagull", "raccoon", "coyote", "buffalo", "sea lion", "pelican", "horse"], "lines": ["Sea lions up on the pier, pelicans on the posts, raccoons in the bins at night. It's like a nature documentary with parking.", "The coyotes stay in the big parks. They're shy. They think we're loud. They're right.", "There are buffalo in Golden Gate Park. Real ones. Don't pet them."] },
+    "night": { "label": "nightlife", "keywords": ["night", "club", "bar", "drink", "music", "dj", "dance", "party", "foundation"], "lines": ["Foundation Nightclub goes off after eight. House and trance. The DJs are friendly, which is suspicious.", "Two walk-in bars around here. One's loud, one's louder.", "Late-night cardrooms exist if you want to feel fancy and lose twenty bucks."] },
+    "money": { "label": "money", "keywords": ["money", "cash", "buy", "sell", "price", "pawn", "shop", "store", "item", "collect"], "lines": ["Pawn shops pay a little less than what an item's worth. They do it with a smile.", "Shops restock new stuff as the days go by. Check back in.", "I've heard if you sell your odd little collectibles, the pawn brokers give you sixty percent if you tell a good story."] },
+    "city": { "label": "the city", "keywords": ["city", "san francisco", "sf", "town", "map", "where", "directions", "lost"], "lines": ["West side is quieter - more houses, more Victorians, more fog. East side is taller, louder, more industrial.", "Japantown's in the middle. The pagoda's hard to miss. Market Street is the long line along the south.", "Presidio's northwest, big park with old brick buildings. Golden Gate Park's southwest, windmills and all."] },
+    "tech": { "label": "tech", "keywords": ["phone", "app", "hack", "cracker", "hex", "code", "text", "wifi", "tech", "computer"], "lines": ["There's an app called Cracker that shows people's hex codes. I heard a guy at Fillmore Circuits has it. Not that I'd know.", "Phones are great. Phones are also tiny betrayals.", "I get a text from my friend every time I'm doing something suspicious. Spooky."] },
+    "work": { "label": "work", "keywords": ["work", "job", "boss", "career", "office", "employer", "shift", "pay"], "lines": ["{job} isn't glamorous, but I like my people. Most days.", "Working as a {job} means you see the city at its most honest. And its most tired.", "My shift at {employer}? Ask me again after coffee."] },
+    "neighborhood": { "label": "the neighborhood", "keywords": ["neighborhood", "district", "area", "around here", "block", "street", "local", "{district}"], "lines": ["{district} is lovely. A little steep, a little loud, a little lived-in.", "I've lived near {district} for years. I still find new alleys.", "Everyone in {district} has a shortcut. None of them are legal."] },
+    "rumor": { "label": "rumors", "keywords": ["rumor", "gossip", "secret", "heard", "story", "news"], "lines": ["Someone said a sea lion got into the wharf kitchen last week. Allegedly.", "I heard a robotaxi once drove itself to the beach and refused to leave.", "A friend said they saw a coyote watching the Presidio sunset. A coyote with taste."] }
+  },
+  "jobLines": {
+    "Barista": ["Oat flat white, always. Don't @ me.", "The line is longest at 8:15. Come at 8:10 or 8:40."],
+    "Software engineer": ["Nothing crashes in production if you never deploy. Don't quote me.", "I debug for a living. The city is a harder codebase."],
+    "Nurse": ["Sleep, water, sunlight. That's the secret.", "Night shifts make everyone honest."],
+    "Teacher": ["Kids ask better questions than adults. Mostly 'why'.", "I teach the hills of San Francisco in fourth period. They're a hit."],
+    "Bike messenger": ["Bike lanes, alleys, and a prayer.", "Cars never see you. Learn their habits."],
+    "Line cook": ["Mise en place is a lifestyle.", "If the chef says 'behind', believe them."],
+    "Tourist": ["Is this the cable car? The streetcar? What is the difference?", "We saw a sea lion! Nobody told us they're loud!"],
+    "Retiree": ["I've seen this city three times. Each one different.", "Back when this corner was a hardware store, hmm, no, a dry cleaner."],
+    "Grad student": ["I'm writing about fog microclimates. It's a surprisingly deep topic.", "Free food at any seminar. That's the only motivation."],
+    "Street artist": ["The wall is my canvas. The landlord is my critic.", "I draw people's dogs for five bucks. Dogs love it."],
+    "Dog walker": ["Five dogs, one leash tangle, endless joy.", "The golden retriever leads. The poodle judges."],
+    "Lawyer": ["Billable hours. Ugh. Don't ask.", "I'm only allowed to say 'no comment' on weekends."],
+    "Architect": ["Victorians: ornamental revenge against minimalism.", "Look at the cornice on that one. It's flirting."],
+    "Delivery driver": ["Three blocks, four stairs, zero tip.", "If the address says 'Alley', I sigh."],
+    "Yoga instructor": ["Breathe in. Breathe out. Don't think about the hill.", "Namaste. Or at least, nice shoes."],
+    "Bartender": ["I serve more advice than drinks.", "The best bartenders listen like walls and forget like rivers."],
+    "Florist": ["Flowers make everything better. Even Mondays.", "Everyone buys tulips when they're sorry."],
+    "Musician": ["Drop a coin, get a chorus.", "The fog muffles the amps. I like it."],
+    "Realtor": ["Location, location, hill.", "That Victorian? Ten bedrooms, two ghosts. Great bones."],
+    "Ferry deckhand": ["The bay's a moody boss.", "Salt air, slow tides, loud gulls."],
+    "Tailor": ["A good hem is invisible.", "I can tell where you're from by your lapels."],
+    "Librarian": ["Quiet is a policy and a lifestyle.", "I judge no one's reading. Okay, slightly."]
+  },
+  "reactions": {
+    "honk": ["Hey! Watch it!", "Whoa, easy with the horn!", "Honk honk yourself!", "Rude. Also, understandable."],
+    "race": ["Whoa! Is that a race?!", "Go go go!", "Look at them fly!", "Light-blue flares, ooh!"],
+    "dj": ["Do you hear that? Someone's DJing!", "The bass is coming through the wall."],
+    "bubbles": ["Bubbles! Everywhere!", "Ooh! Do that again!", "Is that a bubble cannon?!", "It's raining bubbles. Best day."],
+    "crash": ["Oh no!", "Are you okay?!", "That's going to leave a mark.", "Did you see that?!"],
+    "tent": ["Is that a tent? In the middle of the street?", "Camping? Here? Sure, why not.", "Nice tent. Don't tell the neighbors."],
+    "shout": ["Hey, what's going on?", "What was that?", "Somebody sound the alarm. Or a snack."],
+    "step_aside": ["Oh, pardon me.", "Excuse me!", "Whoops, sorry.", "After you."],
+    "gawk": ["...", "Huh.", "Well, that's different.", "Interesting."]
+  },
+  "roles": {
+    "karen": {
+      "greeting": ["Excuse me. Do you have a permit for that?", "I'd like to speak to whoever is in charge of the sidewalk.", "I'm sorry, but this is a residential block. Some of us pay a lot of money to see... nothing."],
+      "tent": ["Excuse me. You can't camp here. There is an ordinance. I have it printed.", "Is that a TENT? On THIS block? I'm calling the HOA.", "I'm not asking. I'm informing. Move the tent."],
+      "calm": ["Fine. I suppose it's temporary. It's always temporary.", "I'll let it slide. This time. I'm watching.", "...I'm going home to write a strongly worded letter."]
+    },
+    "cop": {
+      "greeting": ["Evening. Everything all right here?", "Officer on patrol. Just making conversation.", "Hi. Keep it friendly and we'll get along fine."],
+      "tent": ["Hey there. Mind keeping the tent off the sidewalk? Just a friendly note. Move along when you can.", "Technically, there's a rule about camping. Practically, it's San Francisco. Just don't block anyone.", "Complaint's come in about the tent. I'll say I checked. Keep it tidy."],
+      "calm": ["Okay. Have a good night. Take care of yourself.", "I'll note it as 'all clear'. Enjoy the fog.", "No ticket today. Don't make me regret it."]
+    }
+  },
+  "unknown": [
+    "Hm, I'm not sure what to say to that. Try asking about the weather, the hills, or what's good to eat.",
+    "Huh. That's a new one. Ask me about something else?",
+    "You've lost me. Tell me about the neighborhood instead?",
+    "I'll have to think about that. Ask me about the city?"
+  ],
+  "farewell": ["Take care!", "See you around.", "Bye now!", "Watch out for the hills.", "Come back anytime."],
+  "textThemes": [
+    { "id": "plans", "lines": [[0, "hey are we still on for {time}?"], [1, "yes!! {place} right?"], [0, "yep. i'll be the one soaked from the fog"], [1, "lol. bring a jacket. also a snack"]] },
+    { "id": "food", "lines": [[0, "ok serious question: {food} or something else for dinner"], [1, "{food}. always {food}."], [0, "you're not helping"], [1, "i'm helping a lot. i'm starving"]] },
+    { "id": "work", "lines": [[0, "ugh my shift at {employer} is a lot today"], [1, "you got this. you're a {job}, you're basically a superhero"], [0, "a superhero with a mortgage"], [1, "lol. coffee on me after?"]] },
+    { "id": "gossip", "lines": [[0, "did you hear about the thing near {place}"], [1, "no?? what thing"], [0, "someone said they saw a robotaxi wait for a seagull"], [1, "that's the most san francisco thing i've ever heard"]] },
+    { "id": "weather", "lines": [[0, "the fog's wild today"], [1, "it's inside my coat. how"], [0, "it has plans for all of us"], [1, "plans involving socks, I fear"]] },
+    { "id": "late", "lines": [[0, "omg i'm late i'm so sorry"], [1, "it's fine, i'm also late"], [0, "should we both be late together?"], [1, "yes. let's be late in unison."]] },
+    { "id": "night", "lines": [[0, "are you going to the club tonight"], [1, "foundation? maybe after {time}"], [0, "i heard the DJs are on a roll"], [1, "i'll bring earplugs and a good attitude"]] },
+    { "id": "race", "lines": [[0, "someone told me there's an underground race at the marina"], [1, "light blue flares, right?"], [0, "yep. you in?"], [1, "i have a hatchback, so... no. but i'll cheer."]] },
+    { "id": "pet", "lines": [[0, "my neighbor's dog just stole a sandwich"], [1, "was it a good sandwich"], [0, "tragically, yes"], [1, "respect to the dog"]] },
+    { "id": "interest", "lines": [[0, "got into {interest} again. send help"], [1, "no, send more. i'm in"], [0, "this is how it starts"], [1, "this is how it ends. beautifully."]] },
+    { "id": "city", "lines": [[0, "why is every street in {district} either up or down"], [1, "that's the whole city dude"], [0, "i was promised a flat part"], [1, "the flat part is a myth. like parking"]] },
+    { "id": "tired", "lines": [[0, "i'm so tired i could sleep in the streetcar"], [1, "the F-line? it has seats"], [0, "i'm going to fall asleep in the bell"], [1, "ding ding."]] },
+    { "id": "secret", "lines": [[0, "i have to tell you something but you have to promise not to freak out"], [1, "ok i promise. i might freak out."], [0, "it's about {interest}. i'll tell you later"], [1, "...that's worse."]] },
+    { "id": "spy", "lines": [[0, "random but i feel like someone's reading over my shoulder"], [1, "like in the street? or in the app?"], [0, "both. weirdly"], [1, "wear a hoodie. problem solved."]] }
+  ],
+  "textActivity": {
+    "walk": ["just out for a walk near {place}", "walking through {district}, fog's insane", "heading somewhere in {district}"],
+    "stand": ["hanging around {place}", "waiting for someone, no idea who", "just standing here like a lamppost in {district}"],
+    "sit": ["on a bench in {district}, watching pigeons", "sitting down, feet hurt"],
+    "talk": ["chatting with somebody", "stuck in a conversation, send help"],
+    "wait": ["in line, can't talk long", "waiting outside the club, queue is long"],
+    "flee": ["something just happened. i'm fine. i think."],
+    "drive": ["in a car, can't type", "riding in a robotaxi, quiet ride"],
+    "ride": ["on the streetcar, bell's ringing", "on the F-line, it's slow and charming"]
+  }
+}

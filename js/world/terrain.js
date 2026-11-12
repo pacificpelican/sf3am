@@ -1,0 +1,81 @@
+// Terrain height field: rolling SF hills, flattened landmark pads, lakes and the bay/ocean coast.
+import { sstep, fbm, clamp, lerp } from './util.js';
+
+export function createTerrain(cfg) {
+  const T = cfg.terrain;
+  const hills = T.hills.map(h => ({ x: h.x, z: h.z, ix: 1 / (2 * h.sx * h.sx), iz: 1 / (2 * h.sz * h.sz), rx: h.sx * 3.4, rz: h.sz * 3.4, h: h.h, name: h.name }));
+  const valleys = (T.valleys || []).map(h => ({ x: h.x, z: h.z, ix: 1 / (2 * h.sx * h.sx), iz: 1 / (2 * h.sz * h.sz), rx: h.sx * 3.4, rz: h.sz * 3.4, h: h.h }));
+  const coast = T.coastNorth;
+  const coastWest = T.coastWest;
+
+  function coastZ(x) {
+    if (x <= coast[0][0]) return coast[0][1];
+    for (let i = 1; i < coast.length; i++) {
+      if (x <= coast[i][0]) {
+        const a = coast[i - 1], b = coast[i], t = sstep(0, 1, (x - a[0]) / (b[0] - a[0]));
+        return a[1] + (b[1] - a[1]) * t;
+      }
+    }
+    return coast[coast.length - 1][1];
+  }
+
+  function raw(x, z) {
+    let h = T.base + T.noise * (fbm(x * 0.0042, z * 0.0042, 3, 5) - 0.5) * 2 + 1.2 * (fbm(x * 0.02, z * 0.02, 2, 9) - 0.5);
+    for (let i = 0; i < hills.length; i++) {
+      const p = hills[i], dx = x - p.x, dz = z - p.z;
+      if (dx > p.rx || dx < -p.rx || dz > p.rz || dz < -p.rz) continue;
+      h += p.h * Math.exp(-(dx * dx * p.ix + dz * dz * p.iz));
+    }
+    for (let i = 0; i < valleys.length; i++) {
+      const p = valleys[i], dx = x - p.x, dz = z - p.z;
+      if (dx > p.rx || dx < -p.rx || dz > p.rz || dz < -p.rz) continue;
+      h += p.h * Math.exp(-(dx * dx * p.ix + dz * dz * p.iz));
+    }
+    return h;
+  }
+
+  const zones = T.flatten.map(f => ({ ...f, hw: f.w / 2, hd: f.d / 2 }));
+  for (const f of zones) f.target = f.h != null ? f.h : raw(f.x, f.z);
+
+  const lakes = (T.lakes || []).map(l => ({ ...l, level: 0 }));
+  function landNoCoast(x, z, skipLakes) {
+    let h = raw(x, z);
+    for (let i = 0; i < zones.length; i++) {
+      const f = zones[i], dx = Math.max(Math.abs(x - f.x) - f.hw, 0), dz = Math.max(Math.abs(z - f.z) - f.hd, 0);
+      if (dx > f.feather || dz > f.feather) continue;
+      const d = Math.hypot(dx, dz);
+      if (d >= f.feather) continue;
+      h = lerp(h, f.target, f.blend * (1 - sstep(0, f.feather, d)));
+    }
+    if (!skipLakes) {
+      for (let i = 0; i < lakes.length; i++) {
+        const l = lakes[i], ex = (x - l.x) / l.rx, ez = (z - l.z) / l.rz, d = Math.sqrt(ex * ex + ez * ez);
+        if (d > 1.7) continue;
+        const bed = l.level - l.depth * (1 - sstep(0.15, 1.0, d));
+        h = lerp(h, d < 1 ? bed : l.level, 1 - sstep(1.0, 1.7, d));
+      }
+    }
+    return h;
+  }
+  for (const l of lakes) l.level = landNoCoast(l.x, l.z, true) - 0.4;
+
+  function heightAt(x, z) {
+    const hl = landNoCoast(x, z, false);
+    const dN = z - coastZ(x), dW = x - (coastWest + 10 * (fbm(z * 0.01, 3, 2, 2) - 0.5));
+    const d = dN < dW ? dN : dW;
+    if (d > 14) return hl;
+    const L = sstep(-4, 14, d);
+    const sea = Math.max(-9, -1.8 + Math.min(0, d) * 0.06);
+    return L * hl + (1 - L) * sea;
+  }
+
+  function lakeAt(x, z) {
+    for (let i = 0; i < lakes.length; i++) {
+      const l = lakes[i], ex = (x - l.x) / l.rx, ez = (z - l.z) / l.rz;
+      if (ex * ex + ez * ez < 1.0) return l;
+    }
+    return null;
+  }
+
+  return { heightAt, coastZ, lakes, lakeAt, hills, rawHeight: raw };
+}

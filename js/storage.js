@@ -1,0 +1,161 @@
+// Persistence + accounts. Detects PHP at runtime (api/probe.php); otherwise falls back to
+// browser storage (IndexedDB with localStorage mirror). Server-only features degrade gracefully.
+import { G, bus } from './core.js';
+
+const LS = 'sf3am:';
+const API = 'api/';
+
+export const storage = {
+  php: false, phpVersion: '', driver: 'Browser (localStorage/IndexedDB)', session: 'Browser', aiTier: 'Fallback Mode',
+  user: null,           // logged-in username or null (guest = "Player 1")
+  lastSaved: 0,
+};
+
+async function jfetch(url, opts = {}, timeout = 4000) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const r = await fetch(url, { ...opts, signal: ctl.signal, credentials: 'same-origin' });
+    const txt = await r.text();
+    try { return JSON.parse(txt); } catch { return null; }
+  } catch { return null; } finally { clearTimeout(t); }
+}
+const post = (file, body, timeout) => jfetch(API + file, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, timeout);
+
+// ---- IndexedDB key/value with localStorage fallback --------------------------
+let idbp = null;
+function idb() {
+  if (idbp) return idbp;
+  idbp = new Promise(res => {
+    try {
+      const r = indexedDB.open('sf3am', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null);
+    } catch { res(null); }
+  });
+  return idbp;
+}
+async function kvSet(k, v) {
+  const s = JSON.stringify(v);
+  try { localStorage.setItem(LS + k, s); } catch { /* quota */ }
+  const db = await idb(); if (!db) return;
+  await new Promise(res => { try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(s, k); tx.oncomplete = tx.onerror = () => res(); } catch { res(); } });
+}
+async function kvGet(k) {
+  const db = await idb();
+  if (db) {
+    const v = await new Promise(res => { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch { res(null); } });
+    if (v) { try { return JSON.parse(v); } catch { /* fall through */ } }
+  }
+  try { const s = localStorage.getItem(LS + k); return s ? JSON.parse(s) : null; } catch { return null; }
+}
+async function kvDel(k) {
+  try { localStorage.removeItem(LS + k); } catch { /* ignore */ }
+  const db = await idb(); if (!db) return;
+  await new Promise(res => { try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = tx.onerror = () => res(); } catch { res(); } });
+}
+export const kv = { get: kvGet, set: kvSet, del: kvDel };
+
+// ---- local (no-PHP) accounts ---------------------------------------------------
+async function sha(str) {
+  const b = new TextEncoder().encode(str);
+  const h = await crypto.subtle.digest('SHA-256', b);
+  return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+const getUsers = () => { try { return JSON.parse(localStorage.getItem(LS + 'users') || '{}'); } catch { return {}; } };
+const setUsers = u => localStorage.setItem(LS + 'users', JSON.stringify(u));
+const validName = u => /^[A-Za-z0-9_ -]{3,24}$/.test(u || '');
+
+// ---- probe ------------------------------------------------------------------------
+export async function probe() {
+  const r = await jfetch(API + 'probe.php', {}, 2500);
+  if (r && r.ok && r.php) {
+    storage.php = true; storage.phpVersion = r.version || '';
+    storage.driver = r.driver === 'mysql' ? 'SQL (MySQL)' : r.driver === 'file' ? 'Local (SQLite/JSON)' : 'Local (SQLite/JSON)';
+    storage.session = 'PHP Session';
+    storage.aiTier = r.ai === 'ollama' ? 'Ollama (Local)' : r.ai === 'cloud' ? 'Cloud Provider' : 'Fallback Mode';
+    const me = await post('auth.php', { action: 'me' });
+    if (me && me.ok && me.username) storage.user = me.username;
+  } else {
+    storage.php = false; storage.driver = 'Browser (localStorage/IndexedDB)'; storage.session = 'Browser';
+    // optional direct local Ollama (works only if the user enabled CORS for it)
+    const o = await jfetch('http://localhost:11434/api/tags', {}, 900).catch(() => null);
+    storage.aiTier = o && o.models ? 'Ollama (Local)' : 'Fallback Mode';
+    storage.directOllama = !!(o && o.models);
+    storage.ollamaModel = o && o.models && o.models[0] ? o.models[0].name : null;
+    try { const s = localStorage.getItem(LS + 'session'); if (s && getUsers()[s]) storage.user = s; } catch { /* ignore */ }
+  }
+  bus.emit('storage:probe', storage);
+  return storage;
+}
+
+// ---- accounts -----------------------------------------------------------------------
+export async function register(username, password) {
+  username = (username || '').trim();
+  if (!validName(username)) return { ok: false, error: 'Username must be 3–24 letters, numbers, spaces, - or _.' };
+  if ((password || '').length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
+  if (storage.php) {
+    const r = await post('auth.php', { action: 'register', username, password });
+    if (r && r.ok) { storage.user = r.username || username; bus.emit('auth', storage.user); return { ok: true }; }
+    if (r) return { ok: false, error: r.error || 'Registration failed.' };
+  }
+  const users = getUsers();
+  if (users[username]) return { ok: false, error: 'That username is taken on this device.' };
+  const salt = crypto.getRandomValues(new Uint32Array(2)).join('-');
+  users[username] = { salt, hash: await sha(salt + password) };
+  setUsers(users); localStorage.setItem(LS + 'session', username);
+  storage.user = username; bus.emit('auth', username);
+  return { ok: true };
+}
+export async function login(username, password) {
+  username = (username || '').trim();
+  if (storage.php) {
+    const r = await post('auth.php', { action: 'login', username, password });
+    if (r && r.ok) { storage.user = r.username || username; bus.emit('auth', storage.user); return { ok: true }; }
+    if (r) return { ok: false, error: r.error || 'Login failed.' };
+  }
+  const u = getUsers()[username];
+  if (!u || (await sha(u.salt + password)) !== u.hash) return { ok: false, error: 'Wrong username or password.' };
+  localStorage.setItem(LS + 'session', username); storage.user = username; bus.emit('auth', username);
+  return { ok: true };
+}
+export async function logout() {
+  if (storage.php) await post('auth.php', { action: 'logout' });
+  try { localStorage.removeItem(LS + 'session'); } catch { /* ignore */ }
+  storage.user = null; bus.emit('auth', null);
+}
+export async function deleteAccount(password) {
+  const name = storage.user; if (!name) return { ok: false, error: 'Not logged in.' };
+  if (storage.php) {
+    const r = await post('auth.php', { action: 'delete', username: name, password });
+    if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'Deletion failed.' };
+  } else {
+    const users = getUsers(); const u = users[name];
+    if (!u || (await sha(u.salt + password)) !== u.hash) return { ok: false, error: 'Wrong password.' };
+    delete users[name]; setUsers(users);
+  }
+  await kvDel('save:' + name); // purge local copies too
+  try { localStorage.removeItem(LS + 'session'); } catch { /* ignore */ }
+  storage.user = null; bus.emit('auth', null);
+  return { ok: true };
+}
+
+// ---- save / load -----------------------------------------------------------------------
+const saveKey = () => 'save:' + (storage.user || '__guest');
+export async function saveGame(state) {
+  const snapshot = JSON.parse(JSON.stringify(state));
+  snapshot.savedAt = Date.now();
+  await kvSet(saveKey(), snapshot);
+  let server = false;
+  if (storage.php && storage.user) { const r = await post('save.php', { action: 'save', state: snapshot }, 6000); server = !!(r && r.ok); }
+  storage.lastSaved = Date.now();
+  return { ok: true, server };
+}
+export async function loadGame() {
+  if (storage.php && storage.user) {
+    const r = await post('save.php', { action: 'load' }, 6000);
+    if (r && r.ok && r.state) return r.state;
+  }
+  return await kvGet(saveKey());
+}
+export async function hasSave() { return !!(await loadGame()); }
+export async function deleteLocalSave() { await kvDel(saveKey()); }

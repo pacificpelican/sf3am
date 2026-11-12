@@ -1,0 +1,168 @@
+// SF3AM story: onboarding objectives, light city events feeding the News app, rain announcements, and the D. McKeown mural easter egg.
+import * as THREE from 'three';
+import { G, bus, RNG, hashStr, rng } from './core.js';
+import { setObjective } from './ui.js';
+import { fillText, ensureDaily } from './apps/news.js';
+
+const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9 });
+let checkT = 0, objT = 0, lastText = '', mural = null;
+
+const dist = (x, z) => Math.hypot(x - G.player.pos.x, z - G.player.pos.z);
+const poi = pred => (G.world.pois || []).filter(pred);
+const nearestOf = list => { let b = null, bd = 1e18; for (const p of list) { const d = dist(p.x, p.z); if (d < bd) { bd = d; b = p; } } return b; };
+const door = key => G.world.byKey?.[key]?.door;
+
+const STEPS = [
+  { id: 'phone', text: 'Press P (or tap 📱) to open your phone and read the welcome message.', done: () => !!SS().phoneOpened },
+  {
+    id: 'cafe', text: 'Find a café nearby. Open the Map app, search “Eats” and set a waypoint.',
+    target: () => nearestOf(poi(p => p.kind === 'cafe')),
+    done() { const c = nearestOf(poi(p => p.kind === 'cafe')); return !!c && dist(c.x, c.z) < 14 || !!SS().enteredCafe; },
+  },
+  { id: 'talk', text: 'Say hello to someone: stand close and press / (talk).', done: () => G.state.stats.npcsMet >= 1 || !!SS().talked },
+  {
+    id: 'circuits', text: 'Visit Fillmore Circuits in the Western Addition to look for a special app.',
+    target: () => { const d = door('electronics_wa'); return d && { x: d.x, z: d.z, name: 'Fillmore Circuits' }; },
+    done() { const d = door('electronics_wa'); return !!G.state.flags.crackerOwned || !!SS().enteredCircuits || (d && dist(d.x, d.z) < 10); },
+  },
+  {
+    id: 'race', text: 'Find Dex Okafor at the Marina and accept his race challenge.',
+    target: () => { const r = G.mods.races?.list?.().find(q => q.id === 'marina_sprint'); return r && { x: r.x, z: r.z, name: 'Marina Sprint start' }; },
+    done: () => !!SS().raced,
+  },
+  { id: 'finish', text: 'Follow the light-blue flares and finish your race.', done: () => !!SS().raceDone || !!G.state.flags.races_firstRaceDone },
+  {
+    id: 'horse', text: 'Ride the Polo Derby with Marguerite at the Polo Field in Golden Gate Park.',
+    target: () => { const l = G.world.landmarks.polo_field; return l && { x: l.x, z: l.z + 60, name: 'Polo Field grandstand' }; },
+    done: () => !!G.state.flags.races_firstHorseRaceDone,
+  },
+  {
+    id: 'explore', text: 'The city is yours. Try Foundation Nightclub after 8 PM, the dog shelter in Hayes Green, or the library.',
+    done: () => G.clock.day >= (SS().startDay || 1) + 3 || !!SS().explored,
+  },
+];
+
+export function init() {
+  const s = SS();
+  if (!s.startDay) s.startDay = G.clock.day;
+  buildMural();
+  bus.on('phone:open', () => { SS().phoneOpened = true; });
+  bus.on('npc:talk', () => { SS().talked = true; });
+  bus.on('interior:enter', it => {
+    const b = it && (it.b || it.building), kind = b?.interior || b?.type || it?.name || '';
+    if (/cafe|bakery/i.test(kind) || /cafe|coffee|roaster/i.test(b?.name || '')) SS().enteredCafe = true;
+    if (b?.key === 'electronics_wa') SS().enteredCircuits = true;
+  });
+  bus.on('race:start', () => { SS().raced = true; });
+  bus.on('race:end', () => { SS().raceDone = true; });
+  bus.on('dj:start', () => { SS().explored = true; });
+  bus.on('state:loaded', () => { lastText = ''; const st = SS(); if (!st.startDay) st.startDay = G.clock.day; st.next = 0; });
+  bus.on('game:start', () => { lastText = ''; });
+  bus.on('newday', day => {
+    const d = ensureDaily();
+    bus.emit('news', { title: `Day ${day} in San Francisco`, body: d.items[0]?.title || 'A new day begins.', silent: true });
+    SS().next = 0;
+  });
+}
+
+const gameTime = () => G.clock.day + G.clock.hour / 24;
+
+export function update(dt) {
+  if (!G.started || !G.world) return;
+  checkT -= dt; objT -= dt;
+  if (checkT <= 0) { checkT = 0.5; objectives(); events(); rain(); }
+  if (objT <= 0) { objT = 1; if (mural) mural.visible = G.mode !== 'inside'; }
+}
+
+function objectives() {
+  const s = SS();
+  while (s.step < STEPS.length) {
+    let ok = false;
+    try { ok = STEPS[s.step].done(); } catch { ok = false; }
+    if (!ok) break;
+    s.step++; lastText = '';
+    G.audio?.sfx('ui');
+    if (s.step < STEPS.length) bus.emit('toast', '✔ Step complete!');
+  }
+  if (s.step >= STEPS.length) { if (lastText !== '-') { lastText = '-'; setObjective(''); } return; }
+  const st = STEPS[s.step], tg = st.target && st.target();
+  if (tg && !s.wp[st.id] && !G.waypoint && G.mods.apps?.setWaypoint) { s.wp[st.id] = true; G.mods.apps.setWaypoint(tg.x, tg.z, tg.name || 'Objective'); }
+  let txt = st.text;
+  if (tg && G.mode !== 'inside') { const d = dist(tg.x, tg.z); txt += ` (${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m'})`; }
+  if (txt !== lastText) { lastText = txt; setObjective(txt); }
+}
+
+function events() {
+  const s = SS(), t = gameTime();
+  if (!s.next) s.next = t + 0.06 + rng.range(0, 0.04);
+  const h = G.clock.hour;
+  if (t < s.next || G.mode === 'inside') return;
+  const E = (G.data.news && G.data.news.events) || [];
+  if (!s.mural && G.clock.day === (s.startDay || 1) && h > 9.8) { s.mural = true; fire(E.find(e => e.id === 'mural')); s.next = t + 0.12; return; }
+  const ok = e => e.weight > 0 && (e.when === 'any' || (e.when === 'day' && h >= 7 && h < 18) || (e.when === 'evening' && h >= 17 && h < 22) || (e.when === 'night' && (h >= 22 || h < 5)));
+  const pool = E.filter(ok); if (!pool.length) { s.next = t + 0.2; return; }
+  const total = pool.reduce((a, e) => a + e.weight, 0); let r = rng.next() * total, pick = pool[0];
+  for (const e of pool) { r -= e.weight; if (r <= 0) { pick = e; break; } }
+  fire(pick);
+  s.next = t + 0.1 + rng.range(0.07, 0.2); // every 2.5 to 7 in-game hours
+}
+function fire(e) {
+  if (!e) return;
+  const seed = hashStr(e.id + G.clock.day);
+  bus.emit('news', { title: fillText(e.title, seed), body: fillText(e.body, seed + 1), silent: false });
+}
+
+function rain() {
+  const s = SS(), w = G.weather ? G.weather.rain : 0, t = gameTime(), R = G.data.news?.rain;
+  if (!R) return;
+  if (!s.rain && w > 0.5 && t - s.rainAt > 0.05) { s.rain = true; s.rainAt = t; bus.emit('news', { title: 'Rain over the city', body: fillText(rng.pick(R.start), hashStr('r' + t)) }); }
+  else if (s.rain && w < 0.2) { s.rain = false; s.rainAt = t; bus.emit('news', { title: 'Skies clearing', body: fillText(rng.pick(R.stop), hashStr('c' + t)), silent: true }); }
+}
+
+// ------------------------------------------------------------------ mural easter egg
+function muralTexture() {
+  const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), rn = new RNG(2026);
+  const sky = x.createLinearGradient(0, 0, 0, H * 0.7); sky.addColorStop(0, '#2a1252'); sky.addColorStop(0.5, '#8a3f9a'); sky.addColorStop(0.85, '#ff8a2b'); sky.addColorStop(1, '#ffd27a');
+  x.fillStyle = sky; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#ffe9b0'; x.beginPath(); x.arc(W * 0.7, H * 0.55, 62, 0, 7); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 5; i++) { x.beginPath(); x.ellipse(rn.range(60, W - 60), rn.range(40, 200), rn.range(60, 140), rn.range(8, 18), 0, 0, 7); x.fill(); }
+  // hills
+  x.fillStyle = '#3a1d5e'; x.beginPath(); x.moveTo(0, H); x.lineTo(0, H * 0.72); for (let i = 0; i <= 16; i++) x.lineTo(i * W / 16, H * 0.68 - Math.sin(i * 0.8) * 30 - rn.range(0, 12)); x.lineTo(W, H); x.fill();
+  // painted-lady row
+  const cols = ['#9bb7e8', '#e8a0c8', '#f2d27a', '#8fd0b0', '#c9a6f0', '#f09a6a', '#a9d36a'];
+  for (let i = 0; i < 7; i++) {
+    const bx = 70 + i * 82, bw = 66, bh = rn.range(96, 140), by = H * 0.86 - bh;
+    x.fillStyle = cols[i]; x.fillRect(bx, by, bw, bh);
+    x.fillStyle = '#fff6e6'; x.beginPath(); x.moveTo(bx - 4, by); x.lineTo(bx + bw / 2, by - 40); x.lineTo(bx + bw + 4, by); x.fill();
+    x.fillStyle = '#2a1252'; for (let r = 0; r < 2; r++) for (let q = 0; q < 2; q++) { x.beginPath(); x.arc(bx + 18 + q * 30, by + 28 + r * 38, 9, Math.PI, 0); x.fillRect(bx + 9 + q * 30, by + 28 + r * 38, 18, 14); x.fill(); }
+  }
+  x.fillStyle = '#4fbf6a'; x.fillRect(0, H * 0.86, W, H * 0.14);
+  // cypress silhouettes
+  x.fillStyle = '#14301f';
+  for (const px of [30, 130, 900]) { x.beginPath(); x.ellipse(px, H * 0.62, 20, 96, 0, 0, 7); x.fill(); }
+  // pagoda-ish tower + radio tower hints
+  x.strokeStyle = '#ffe9b0'; x.lineWidth = 3; x.beginPath(); x.moveTo(800, H * 0.7); x.lineTo(810, H * 0.28); x.lineTo(820, H * 0.7); x.moveTo(802, H * 0.5); x.lineTo(818, H * 0.5); x.stroke();
+  // signature
+  x.fillStyle = 'rgba(20,8,40,.35)'; x.fillRect(W - 300, H - 70, 280, 52);
+  x.fillStyle = '#fff6e6'; x.font = "italic 700 40px 'Trebuchet MS',Georgia,serif"; x.textBaseline = 'middle'; x.fillText('D. McKeown', W - 288, H - 50);
+  x.font = '600 14px system-ui,sans-serif'; x.fillStyle = '#ffd27a'; x.fillText("SF3AM '26 · danmckeown.info", W - 288, H - 28);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return tex;
+}
+
+function buildMural() {
+  const d = door('player_apartment'); if (!d) return;
+  const x = d.x + 14, z = d.z + 36, W = G.world, gy = W.groundAt(x, z);
+  const g = new THREE.Group(); g.name = 'mural-billboard';
+  const tex = muralTexture();
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.9 }));
+  front.position.set(0, 4.2, -0.16); front.rotation.y = Math.PI; // faces -z (toward the apartment)
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), front.material); back.position.set(0, 4.2, 0.16);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(10.5, 5.5, 0.3), new THREE.MeshStandardMaterial({ color: 0x24123f, roughness: 0.8 })); frame.position.set(0, 4.2, 0);
+  const postM = new THREE.MeshStandardMaterial({ color: 0x3a2a55, roughness: 0.8 });
+  for (const sx of [-3.6, 3.6]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 4.2, 8), postM); p.position.set(sx, 2.1, 0); g.add(p); }
+  g.add(frame, front, back);
+  g.position.set(x, gy, z);
+  G.worldGroup.add(g); mural = g;
+}

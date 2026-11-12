@@ -1,26 +1,36 @@
-# Browser Game Template
+# SF3AM — an open-world game
 
 <p align="center">
-  <img src="art/browser-game-template.svg" alt="Browser Game Template logo" width="640">
+  <img src="art/sf3am-logo.svg" alt="SF3AM logo" width="520">
 </p>
 
-This repository is a starting point for designing and building a browser-based game. It contains a project prompt and a set of game-design standards for [Alta Redwood](https://altaredwood.work); it does not yet include a playable game or application code.
+**SF3AM** is a moody, low-poly, open-world browser game set in a simplified western San Francisco — Van Ness to Park Presidio, from Haight north: Pacific Heights, Fillmore, Japantown, Hayes Valley, Alamo Square, the Inner Richmond, the Presidio out to the Golden Gate Bridge, the Marina and the Wharf. It was built from [`prompt.md`](prompt.md), to the conventions in [`spec/`](spec/) (the Alta Redwood standards) and with the colour and mood of the artwork in [`art/`](art/).
 
-## Project files
+A game by [Daniel McKeown](https://danmckeown.info).
 
-- [`prompt.md`](prompt.md) — Instructions for the game-design task. Replace `*GAME_TITLE*` with the chosen title, add details about the planned game, and consult the standards before building.
-- [`spec/alta-redwood-standards-for-game-design-v2.md`](spec/alta-redwood-standards-for-game-design-v2.md) — Guidance for the intended architecture, controls, menus, settings, visual design, persistence, and exports.
-- `art/` — Optional location for project artwork. The prompt asks contributors to consult it if it exists.
+## Run it
 
-## Getting started
+SF3AM is a static site (ES modules + vendored three.js) with an **optional** PHP backend.
 
-1. Choose a game title and update `*GAME_TITLE*` in [`prompt.md`](prompt.md), then add to the file's text with instructions for the planned game's design, gameplay, flow, and details about functionality.  The more specific a walkthrough of the game's expected experience the better.
-2. Read the design standards in [`spec/`](spec/).
-3. If an `art/` directory is present, review its contents and use relevant artwork to inform the game's visual direction.  If you have art that should influence the game design, add it to the directory.
-4. Use the prompt and standards to implement the game. Update this README with the actual setup, run, and test instructions when an application is added.
+```
+php -S localhost:8000        # PHP available: accounts, server saves, AI proxy (SQLite or flat-file)
+# or any static host/server – no PHP needed (python -m http.server, nginx, GitHub Pages…)
+```
 
-## Design direction
+Open `http://localhost:8000/`. At startup the game probes `api/probe.php`; if PHP is absent it falls back to browser storage
+(IndexedDB/localStorage) and local accounts. Settings → Debug shows the PHP status, storage driver, session storage and AI tier.
 
-The standards describe a responsive desktop- and mobile-friendly browser game, with HTML5/JavaScript canvas as the frontend and PHP as the backend. They recommend local-first persistence with a path to MySQL/MariaDB, and a tiered NPC AI approach that can fall back to deterministic behavior.
+### Configuration
+- `config.php` holds defaults; put overrides in `config.local.php` (git-ignored; see `config.local.example.php`) — database (`sqlite` default, `mysql`/MariaDB supported, flat-file fallback when `pdo_sqlite` is missing) and the AI tiers.
+- AI NPC engine tiers: local **Ollama** → cloud LLM (OpenAI-compatible) → deterministic fallback dialogue. With no AI configured everything still works.
+- Data (map, NPCs, items, races, news) lives in modular JSON under [`data/`](data/).
 
-They also outline shared conventions for touch and keyboard controls, pause and settings menus, screenshots and printable exports, account and save management, and visual direction. Treat these as design guidance for the game being built—not as features already implemented in this repository.
+## Controls
+WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,** stop/exit · **'** bag; drag/Q/Shift+E orbit the camera, wheel/pinch zoom (the on-screen controller never changes size); **P** phone; **M** mute; **Esc** pause (screenshot, settings).
+
+## Project layout
+- `index.html`, `css/` — shell, HUD, controller, phone UI
+- `js/` — `main.js` (loop/state), `world.js` + `world/` (map), `models.js` + `models/` (characters, animals, vehicles), feature modules (`npcs`, `traffic`, `animals`, `items`, `interiors`, `apps`, `races`, `club`, `dogs`, `story`), `settings.js` (phone settings, screenshots, PDF export), `storage.js`, `ai.js`, `audio.js`
+- `api/` — optional PHP backend (auth, save/load, AI proxy)
+- `lib/` — vendored three.js (MIT)
+- `art/`, `spec/`, `prompt.md` — art direction, design standards and the original brief

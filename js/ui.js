@@ -1,0 +1,126 @@
+// UI helpers: toasts, dialogue box, modal, interaction prompt, screen fade.
+import { G, $, el, esc, bus, clockStr, money } from './core.js';
+
+export function toast(msg, cls = '') {
+  const box = $('#toasts');
+  const t = el('div', { class: 'toast ' + cls }, msg);
+  box.append(t);
+  while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => t.classList.add('out'), 3600);
+  setTimeout(() => t.remove(), 4000);
+}
+bus.on('toast', m => toast(m));
+bus.on('warn', m => toast(m, 'warn'));
+
+// ---- dialogue -----------------------------------------------------------
+let dlg = null;
+export function dialogueOpen() { return !!dlg; }
+/**
+ * say(name, text, {choices:[{label,fn,keep}], portrait:'emoji', tag:'Barista', free:fn(text,ctl), onClose})
+ * Update later with ctl.set(text, choices). Choice fn(ctl) runs after the box closes unless keep:true.
+ */
+export function say(name, text, opts = {}) {
+  const root = $('#dialogue');
+  const ctl = {
+    opts,
+    set(t, choices, extra = {}) {
+      Object.assign(opts, extra);
+      root.innerHTML = '';
+      const who = el('div', { class: 'who' }, el('span', { class: 'portrait' }, opts.portrait || '🙂'),
+        el('span', {}, name), opts.tag ? el('span', { class: 'tag' }, opts.tag) : null);
+      root.append(who, el('div', { class: 'txt' }, t));
+      bus.emit('dialogue:line', { name, text: t });
+      const ch = el('div', { class: 'choices' });
+      (choices || [{ label: 'Bye', fn: null }]).forEach(c => {
+        ch.append(el('button', { onclick: ev => { ev.stopPropagation(); if (c.keep !== true) ctl.close(); c.fn && c.fn(ctl); } }, c.label));
+      });
+      root.append(ch);
+      if (opts.free) {
+        const inp = el('input', { placeholder: 'Say something…', maxlength: 140 });
+        const go = () => { const v = inp.value.trim(); if (!v) return; inp.value = ''; opts.free(v, ctl); };
+        inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); });
+        root.append(el('div', { class: 'free' }, inp, el('button', { class: 'btn small', onclick: go }, 'Send')));
+      }
+    },
+    close() {
+      if (dlg !== ctl) return;
+      dlg = null; root.classList.add('hidden'); root.innerHTML = '';
+      opts.onClose && opts.onClose();
+      bus.emit('dialogue:close', ctl);
+    },
+  };
+  if (dlg) dlg.close();
+  dlg = ctl;
+  root.classList.remove('hidden');
+  ctl.set(text, opts.choices);
+  bus.emit('dialogue:open', ctl);
+  return ctl;
+}
+export function closeDialogue() { dlg && dlg.close(); }
+
+// ---- modal --------------------------------------------------------------
+let modalOnClose = null;
+export function modalOpen() { return !$('#modal-root').classList.contains('hidden'); }
+/** openModal(title, contentElOrHtml, {buttons:[{label,cls,fn,close}], onClose}) -> body element */
+export function openModal(title, content, opts = {}) {
+  $('#modal-title').textContent = title;
+  const body = $('#modal-body'); body.innerHTML = '';
+  if (typeof content === 'string') body.innerHTML = content; else if (content) body.append(content);
+  const foot = $('#modal-foot'); foot.innerHTML = '';
+  (opts.buttons || []).forEach(b => foot.append(el('button', { class: 'btn small ' + (b.cls || ''), onclick: () => { if (b.fn) b.fn(); if (b.close !== false) closeModal(); } }, b.label)));
+  modalOnClose = opts.onClose || null;
+  $('#modal-root').classList.remove('hidden');
+  bus.emit('modal:open');
+  return body;
+}
+export function closeModal() {
+  if (!modalOpen()) return;
+  $('#modal-root').classList.add('hidden');
+  const f = modalOnClose; modalOnClose = null; f && f();
+  bus.emit('modal:close');
+}
+export function confirmModal(title, text, onYes, yesLabel = 'Confirm', danger = false) {
+  openModal(title, el('p', {}, text), { buttons: [{ label: 'Cancel' }, { label: yesLabel, cls: danger ? 'danger' : 'primary', fn: onYes }] });
+}
+
+// ---- prompt (interaction hint) ---------------------------------------------
+let lastPrompt = '';
+export function setPrompt(html) {
+  const p = $('#prompt');
+  if (html === lastPrompt) return;
+  lastPrompt = html;
+  if (!html) p.classList.add('hidden'); else { p.innerHTML = html; p.classList.remove('hidden'); }
+}
+
+export function setObjective(text) {
+  const o = $('#objective');
+  if (!text) o.classList.add('hidden'); else { o.textContent = text; o.classList.remove('hidden'); }
+}
+
+// ---- fade ------------------------------------------------------------------
+export function fade(fn, holdMs = 250) {
+  const f = $('#flash');
+  f.classList.add('on');
+  return new Promise(res => setTimeout(async () => {
+    try { await fn(); } catch (e) { console.error(e); }
+    setTimeout(() => { f.classList.remove('on'); res(); }, holdMs);
+  }, 470));
+}
+
+// ---- HUD ---------------------------------------------------------------------
+let hudT = 0, lastMoney = null;
+export function updateHud(dt) {
+  hudT -= dt; if (hudT > 0) return; hudT = 0.25;
+  const s = G.state; if (!s) return;
+  $('#hud-time').textContent = clockStr(G.clock.hour);
+  $('#hud-day').textContent = 'Day ' + G.clock.day;
+  $('#hud-icon').textContent = G.clock.isNight() ? '🌙' : (G.clock.hour < 8 || G.clock.hour > 17.5 ? '🌇' : '☀');
+  const m = Math.round(s.player.money);
+  if (m !== lastMoney) { lastMoney = m; $('#hud-money').textContent = money(m); }
+  const w = G.weather ? G.weather.rain : 0;
+  $('#hud-weather').textContent = w > 0.5 ? '🌧' : w > 0.15 ? '🌦' : (G.clock.isNight() ? '🌫' : '⛅');
+  $('#hud-place').textContent = G.placeName || 'San Francisco';
+  $('#phone-clock').textContent = clockStr(G.clock.hour).replace(/ [AP]M/, '');
+}
+
+export function setBadge(name) { $('#userbadge').textContent = name || 'Player 1'; }

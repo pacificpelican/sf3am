@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "tokens": {
+    "weather": ["fog", "a salty breeze", "low cloud", "a golden afternoon", "a damp chill", "a rainy mood"],
+    "adj": ["quirky", "beloved", "tiny", "moody", "wonderfully weird", "legendary"],
+    "food": ["sourdough", "dumplings", "a cable-car cookie", "burritos", "matcha soft-serve", "crab rolls"],
+    "animal": ["a raccoon", "a pelican", "a seagull", "a coyote", "a sea lion", "a parrot"],
+    "hobby": ["pickleball", "kite flying", "tai chi", "roller skating", "karaoke", "street chess"],
+    "number": ["12", "47", "130", "9", "250", "3"]
+  },
+  "headlines": {
+    "city": [
+      "{district} residents debate whether {weather} counts as a season",
+      "A {adj} corner shop on {street} turns {number} years old",
+      "City hall promises to fix the potholes on {street} by 'sometime'",
+      "{place} named favorite photo spot of the week",
+      "Neighbors on {street} organize a surprise street party",
+      "Hill climbers report a record number of selfies at {place}"
+    ],
+    "weather": [
+      "Forecast: {weather} over {district} through the evening",
+      "Today's mood: {weather} and mild. Bring a layer.",
+      "Karl the Fog rolls in early, covering {place}",
+      "Evening skies promise purple-orange dusk above {place}"
+    ],
+    "wildlife": [
+      "{animal} spotted near {place}, delighting commuters",
+      "Sea lions at {place} are in particularly loud voice today",
+      "Local birders hail a rare visitor above {district}",
+      "Pelicans patrol the harbor in unusually tidy formation"
+    ],
+    "transit": [
+      "F-line streetcar bells jingle through Market Street despite delays",
+      "Robotaxis now politely yield to pedestrians on {street}",
+      "Cable and streetcar fans gather for a vintage-car day on Market",
+      "Detour: construction cones sprout on {street} again"
+    ],
+    "food": [
+      "{place} adds {food} to the menu and the line wraps the block",
+      "Bakers in {district} swear by this week's {food}",
+      "Foodies rave: the best {food} is hidden on {street}",
+      "Night market tonight near {place}, serving {food}"
+    ],
+    "sports": [
+      "Racers gather: rumors of a midnight sprint on {street}",
+      "Polo Field grandstand hosts a mystery rider this weekend",
+      "{hobby} is trending in {district}. Neighbors are split.",
+      "Hill-climb enthusiasts scout the ridge roads above {district}"
+    ],
+    "culture": [
+      "A new mural by D. McKeown brightens a wall near the park",
+      "Street musicians at {place} play an impromptu jazz set",
+      "{district} art walk draws record crowds of {number}00",
+      "Library story hour at Golden Sun: 'White Fang' remains a staff favorite"
+    ],
+    "tech": [
+      "Phone users report mysterious hex codes floating above heads (nothing to worry about)",
+      "Fillmore Circuits stocks a mysterious new gadget",
+      "Robotaxi fleet reaches {number}00 rides this week",
+      "Local engineers beta-test a chatty AI that gives directions"
+    ]
+  },
+  "events": [
+    { "id": "fog_warning", "title": "Fog advisory", "body": "Thick fog will drift over {district} this evening. Drive slowly and keep your lights on.", "when": "any", "weight": 2 },
+    { "id": "parade", "title": "Neighborhood parade", "body": "A small parade is marching through {district} today with brass bands and giant puppets.", "when": "day", "weight": 1 },
+    { "id": "bell_festival", "title": "Streetcar Bell Festival", "body": "Vintage streetcars ring their bells along Market Street all afternoon.", "when": "day", "weight": 1 },
+    { "id": "sea_lions", "title": "Sea lion sighting", "body": "Sea lions are barking up a storm near Sea Lion Pier. Bring snacks for yourself, not for them.", "when": "day", "weight": 2 },
+    { "id": "streetcar_delay", "title": "Streetcar delay", "body": "F-line streetcars are running a few minutes late near {street}. Ding ding!", "when": "any", "weight": 1 },
+    { "id": "pop_up", "title": "Pop-up market", "body": "A pop-up market is open near {place} until sunset.", "when": "day", "weight": 1 },
+    { "id": "night_music", "title": "Late-night beats", "body": "Foundation Nightclub drops its doors open tonight. Doors from 8 PM.", "when": "evening", "weight": 2 },
+    { "id": "mural", "title": "New mural unveiled", "body": "A mural signed D. McKeown now brightens the park near your apartment. Take a look!", "when": "once", "weight": 0 },
+    { "id": "raccoon_heist", "title": "Raccoon heist", "body": "A masked gang liberated an entire dumpster of pastries near {place}. Police are not hopeful.", "when": "night", "weight": 1 }
+  ],
+  "rain": {
+    "start": ["Rain has started over the city. Mind the wet roads.", "Drizzle turns to rain across {district}.", "Umbrellas out: showers moving through San Francisco."],
+    "stop": ["The rain has eased. A rainbow may be in the cards.", "Skies are clearing over {district}.", "Sun peeks out between the clouds."]
+  },
+  "welcome": {
+    "from": "SF3AM",
+    "text": "Welcome to San Francisco! Tap Map to find places, News for the day's headlines, and Car Rental for rides. Chat with locals, press / to talk, and keep an eye out for race challengers. Have fun!"
+  },
+  "daily": {
+    "count": 5
+  }
+}

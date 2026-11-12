@@ -1,0 +1,94 @@
+// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Bag, Camera.
+// API: init, update, setWaypoint(x,z,name), clearWaypoint(), taxiTo(dest), openProfile(npc), setCrackerOn(bool), pushMessage({from,text}), notify({title,body}), unreadNews(), allPois().
+import { G, bus, el, esc, clockStr, $ } from './core.js';
+import { registerApp, openPhone, closePhone } from './phoneshell.js';
+import { toast } from './ui.js';
+import { setWaypoint as _setWp, clearWaypoint as _clrWp, initWaypoint, updateWaypoint, syncWaypoint } from './apps/waypoint.js';
+import { renderMap, allPois as _allPois } from './apps/map.js';
+import { renderCars, updateCars, callRobotaxi } from './apps/cars.js';
+import { renderNews, pushNews, ensureDaily, unread, onNewsClose } from './apps/news.js';
+import { initCracker, updateCracker, renderCracker, setOn, isOn, openProfile as _openProfile, lookup } from './apps/cracker.js';
+
+export const setWaypoint = _setWp;
+export const clearWaypoint = _clrWp;
+export const allPois = _allPois;
+export const openProfile = _openProfile;
+export const setCrackerOn = setOn;
+export const lookupHex = lookup;
+export const unreadNews = unread;
+export const notify = pushNews;
+/** Robotaxi to a destination {x,z,name}: calls one (or re-routes the one you are riding). */
+export const taxiTo = dest => callRobotaxi(dest);
+
+const MS = () => (G.state.flags.apps_messages ||= []);
+const unreadMsgs = () => MS().filter(m => !m.read).length;
+export function pushMessage(m) {
+  const list = MS();
+  list.unshift({ id: Date.now() + Math.random(), from: m.from || 'Unknown', text: m.text || '', day: G.clock.day, hour: G.clock.hour, read: false });
+  if (list.length > 40) list.length = 40;
+  if (m.toast !== false) toast(`💬 ${m.from || 'New message'}`);
+}
+
+let mapStop = null, hookedStart = false;
+
+export async function init() {
+  if (!G.data.news || !G.data.news.headlines) { try { const r = await fetch('data/news.json'); if (r.ok) G.data.news = await r.json(); } catch { /* optional */ } }
+  injectCss();
+  initWaypoint(); initCracker();
+
+  registerApp({ id: 'cars', name: 'Car Rental', icon: '🚗', color: '#4b2188', render: renderCars });
+  registerApp({ id: 'map', name: 'Map', icon: '🗺', color: '#2f6d8f', render: (root, api) => { mapStop = renderMap(root, api) || null; }, onClose() { if (mapStop) { mapStop(); mapStop = null; } } });
+  registerApp({ id: 'news', name: 'News', icon: '📰', color: '#ff8a2b', badge: unread, render: renderNews, onClose: onNewsClose });
+  registerApp({ id: 'cracker', name: 'Cracker', icon: '⌗', color: '#1d3b2a', hidden: () => !G.state.flags.crackerOwned, render: renderCracker });
+  registerApp({ id: 'messages', name: 'Messages', icon: '💬', color: '#3a8f5a', badge: unreadMsgs, render: renderMessages });
+  registerApp({ id: 'bag', name: 'Bag', icon: '🎒', color: '#7a2f8f', render(root) { root.append(el('p', { class: 'fine', style: 'text-align:center;margin-top:40px' }, 'Opening your bag…')); setTimeout(() => { closePhone(); if (G.mods.items?.openBag) G.mods.items.openBag(); else toast('Your bag is empty.'); }, 60); } });
+  registerApp({ id: 'camera', name: 'Camera', icon: '📷', color: '#5a4a8f', render: renderCamera });
+
+  bus.on('news', n => { if (n && !n.fromApps) { pushNews(n); if (!n.silent) toast(`📰 ${n.title}`); } });
+  bus.on('newday', () => { ensureDaily(); });
+  bus.on('state:loaded', () => { syncWaypoint(); setOn(isOn()); ensureDaily(); });
+  bus.on('game:start', ({ cont }) => {
+    ensureDaily();
+    if (!cont && !MS().some(m => m.welcome)) {
+      const w = G.data.news?.welcome || { from: 'SF3AM', text: 'Welcome to San Francisco!' };
+      MS().unshift({ id: 1, welcome: true, from: w.from, text: w.text, day: 1, hour: G.clock.hour, read: false });
+      setTimeout(() => toast('💬 New message: ' + w.from), 3500);
+    }
+  });
+  hookedStart = true;
+}
+
+function renderMessages(root, api) {
+  root.append(el('h3', { style: 'margin:4px 0;color:var(--amber)' }, '💬 Messages'));
+  const list = MS();
+  if (!list.length) root.append(el('p', { class: 'fine' }, 'No messages yet.'));
+  for (const m of list) root.append(el('div', { class: 'card', style: m.read ? '' : 'border-color:var(--orange)' },
+    el('div', { class: 'row sp' }, el('b', {}, m.from), el('span', { class: 'fine', style: 'margin:0' }, `D${m.day} ${clockStr(m.hour)}`)),
+    el('div', { class: 'msg l', style: 'max-width:100%;margin:6px 0 0' }, m.text)));
+  for (const m of list) m.read = true;
+}
+
+function renderCamera(root) {
+  root.append(el('h3', { style: 'margin:4px 0;color:var(--amber)' }, '📷 Camera'), el('p', { class: 'fine' }, 'Snap the city. Photos carry the SF3AM watermark.'));
+  const shot = f => { closePhone(); setTimeout(() => (G.screenshot ? G.screenshot(f ? { filter: f } : {}) : toast('Camera unavailable.')), 120); };
+  root.append(el('button', { class: 'btn primary', onclick: () => shot(null) }, '📸 Take photo'), el('button', { class: 'btn', onclick: () => shot('bw') }, '🎞 Black & white'));
+}
+
+export function update(dt) {
+  if (!G.world) return;
+  updateWaypoint(dt);
+  updateCracker(dt);
+  updateCars(dt);
+}
+
+function injectCss() {
+  if (document.getElementById('apps-css')) return;
+  const s = document.createElement('style'); s.id = 'apps-css';
+  s.textContent = `
+#wp-hud{position:absolute;top:calc(104px + var(--safe-t));left:calc(8px + var(--safe-l));display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid rgba(127,220,255,.55);border-radius:999px;padding:4px 6px 4px 10px;font-size:12px;max-width:62vw;pointer-events:auto;box-shadow:0 0 14px rgba(127,220,255,.25)}
+#wp-hud .wp-arrow{display:inline-block;color:#7fdcff;font-size:17px;text-shadow:0 0 8px #4fc3ff;transition:transform .1s}
+#wp-hud .wp-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wp-hud .wp-x{background:rgba(255,255,255,.12);border:0;border-radius:50%;width:22px;height:22px;font-size:11px;line-height:22px;padding:0}
+.hexcode{box-shadow:0 0 8px rgba(154,217,74,.45);text-shadow:0 0 6px rgba(154,217,74,.7);backdrop-filter:blur(2px)}`;
+  document.head.append(s);
+}

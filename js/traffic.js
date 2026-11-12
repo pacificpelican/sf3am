@@ -1,0 +1,861 @@
+// SF3AM traffic: parked cars (instanced), moving NPC cars on the road graph (signals, yielding), robotaxi, rentals,
+// streetcar (F-line), race vehicles. API (G.mods.traffic): vehicles, count, spawnVehicle, remove, pathfind, routeBetween,
+// rentCar, callRobotaxi, robotaxiTo, makeRaceVehicle, movingNear, nearestVehicle, streetcars.
+import * as THREE from 'three';
+import { G, bus, clamp, damp, hashStr, money } from './core.js';
+import { say, toast } from './ui.js';
+import { h3, stream, Grid, turnToward, wrapAng, d2p, inView, projT, TAU } from './entities/common.js';
+
+export const vehicles = [];
+export const streetcars = [];
+let W = null, ready = false;
+let parkedShown = 0;
+export const count = () => vehicles.length + parkedShown;
+
+const DEFS = {
+  sedan: { maxSpeed: 24, accel: 9, brake: 18, turn: 1.9, reverse: 6, len: 4.6, radius: 1.5, wheelR: 0.33 },
+  taxi: { maxSpeed: 24, accel: 9, brake: 18, turn: 1.9, reverse: 6, len: 4.6, radius: 1.5, wheelR: 0.33 },
+  hatch: { maxSpeed: 22, accel: 9.5, brake: 18, turn: 2.1, reverse: 6, len: 3.9, radius: 1.4, wheelR: 0.31 },
+  suv: { maxSpeed: 23, accel: 8.5, brake: 17, turn: 1.8, reverse: 6, len: 4.8, radius: 1.55, wheelR: 0.39 },
+  van: { maxSpeed: 21, accel: 7, brake: 16, turn: 1.6, reverse: 5, len: 5.2, radius: 1.6, wheelR: 0.36 },
+  robotaxi: { maxSpeed: 22, accel: 8, brake: 17, turn: 1.9, reverse: 5, len: 4.4, radius: 1.5, wheelR: 0.33 },
+  truck: { maxSpeed: 18, accel: 5, brake: 14, turn: 1.3, reverse: 4, len: 8, radius: 2.0, wheelR: 0.46 },
+  bus: { maxSpeed: 17, accel: 4.5, brake: 13, turn: 1.2, reverse: 4, len: 11, radius: 2.4, wheelR: 0.5 },
+  scooter: { maxSpeed: 16, accel: 7, brake: 14, turn: 2.8, reverse: 2, len: 1.8, radius: 0.8, wheelR: 0.21 },
+  bike: { maxSpeed: 9, accel: 3.5, brake: 9, turn: 2.8, reverse: 1.5, len: 1.8, radius: 0.7, wheelR: 0.34 },
+  hotrod: { maxSpeed: 34, accel: 12, brake: 22, turn: 2.0, reverse: 6, len: 4.2, radius: 1.5, boost: 42, wheelR: 0.45 },
+  racer: { maxSpeed: 40, accel: 15, brake: 26, turn: 2.2, reverse: 5, len: 4.3, radius: 1.5, boost: 50, wheelR: 0.34 },
+  cart: { maxSpeed: 12, accel: 5, brake: 10, turn: 2.2, reverse: 3, len: 2.4, radius: 1.1, wheelR: 0.26 },
+  streetcar: { maxSpeed: 9, accel: 1.2, brake: 1.6, turn: 0, reverse: 0, len: 14.4, radius: 3, wheelR: 0.42 },
+};
+const BODY_R = { sedan: 1.0, taxi: 1.0, hatch: 0.95, suv: 1.05, van: 1.1, robotaxi: 1.05, truck: 1.3, bus: 1.35 };
+const PALETTE = [0x7b3fd0, 0xff8a2a, 0x2f5f6b, 0xd8d2c4, 0x3a3a48, 0x8a8f9c, 0x5b7fb5, 0xe8e4dc, 0xb9a3e3, 0x2f7f86, 0x9a3b2a, 0x1f1b26];
+const PARK_KINDS = ['sedan', 'sedan', 'sedan', 'hatch', 'hatch', 'suv', 'suv', 'van'];
+const rnd = Math.random;
+const pick = (a) => a[Math.floor(rnd() * a.length) % a.length];
+let idSeq = 0;
+
+// ------------------------------------------------------------------------------------------------ road helpers
+let nodes, edges, adj;
+const nodeInfo = [];   // per node: {stop, tin}
+const edgeGrid = new Grid(110);
+const edgeSamples = [];
+const _s = [];
+let streetStands = [];
+
+const axisOf = (e) => e.axis || (Math.abs(e.dx) > Math.abs(e.dz) ? 'ew' : 'ns');
+const laneOff = (e) => (e.type === 'alley' ? 1.5 : clamp(e.width * 0.25, 1.9, 4.2));
+const edgeKerb = (e) => e.width / 2 - 1.1;
+
+function prepRoads() {
+  nodes = W.roads.nodes; edges = W.roads.edges; adj = W.roads.adj;
+  for (const n of nodes) {
+    let mw = 6; for (const eid of adj.get(n.id)) mw = Math.max(mw, edges[eid].width);
+    nodeInfo[n.id] = { stop: mw / 2 + 6.0, tin: Math.max(4.5, mw / 2 + 0.5) };
+  }
+  for (const e of edges) {
+    for (let t = 8; t < e.len; t += 36) {
+      const A = nodes[e.a], smp = { e, t, x: A.x + e.dx * t, z: A.z + e.dz * t };
+      edgeSamples.push(smp); edgeGrid.add(smp, smp.x, smp.z);
+    }
+  }
+  streetStands = (W.spawn && W.spawn.robotaxiStands) || [];
+}
+
+function nearestEdge(x, z, R, out) {
+  edgeGrid.query(x, z, R, _s);
+  let best = null, bd = R * R;
+  for (let i = 0; i < _s.length; i++) {
+    const e = _s[i].e, A = nodes[e.a], B = nodes[e.b];
+    const t = projT(x, z, A.x, A.z, B.x, B.z), px = A.x + (B.x - A.x) * t, pz = A.z + (B.z - A.z) * t, d = (px - x) ** 2 + (pz - z) ** 2;
+    if (d < bd) { bd = d; best = e; out.t = t * e.len; out.px = px; out.pz = pz; out.d = Math.sqrt(d); }
+  }
+  out.e = best; return best;
+}
+const _ne = { e: null, t: 0, px: 0, pz: 0, d: 0 };
+
+export function pathfind(fx, fz, tx, tz) {
+  const a = W.roads.nearestNode(fx, fz), b = W.roads.nearestNode(tx, tz);
+  const ids = W.roads.findPath(a.id, b.id);
+  const out = [{ x: fx, z: fz }];
+  if (ids) for (const id of ids) out.push({ x: nodes[id].x, z: nodes[id].z });
+  out.push({ x: tx, z: tz });
+  return out;
+}
+export const routeBetween = pathfind;
+
+// ------------------------------------------------------------------------------------------------ init
+export async function init(g) {
+  W = g.world;
+  prepRoads();
+  buildParkedSlots();
+  initStreetcars();
+  bus.on('state:loaded', () => { if (rental) removeVeh(rental); rental = null; });
+  ready = true;
+}
+
+// ------------------------------------------------------------------------------------------------ parked cars (instanced)
+const slot = { x: [], z: [], h: [], k: [], c: [], y: [], p: [], n: 0, grid: new Grid(48) };
+const tmpl = new Map();
+let parkedAcc = 0, lastPX = 1e9, lastPZ = 1e9;
+const nearParked = [];
+const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e1 = new THREE.Euler(0, 0, 0, 'YXZ'), _p1 = new THREE.Vector3(), _sc1 = new THREE.Vector3(1, 1, 1);
+const PARK_R = 130, MAXI = 28;
+let parkedGroup = null;
+
+function buildParkedSlots() {
+  parkedGroup = new THREE.Group(); parkedGroup.name = 'parkedCars'; G.worldGroup.add(parkedGroup);
+  const stands = streetStands;
+  for (const e of edges) {
+    if (e.type === 'alley' || e.width < 11.5 || e.len < 52) continue;
+    const A = nodes[e.a], mx = A.x + e.dx * e.len * 0.5, mz = A.z + e.dz * e.len * 0.5;
+    const d = W.district(mx, mz);
+    const dens = (d === 'The Presidio' || d === 'Golden Gate Park') ? 0.05 : (d === 'Twin Peaks' ? 0.1 : d === 'Inner Richmond' ? 0.2 : 0.27);
+    const kerb = edgeKerb(e);
+    for (const side of [1, -1]) {
+      for (let t = 20 + h3(e.id, side, 1) * 3; t < e.len - 20; t += 7.6) {
+        if (h3(e.id, Math.floor(t), side + 7) > dens) continue;
+        const nx = -e.dz * side, nz = e.dx * side;
+        const x = A.x + e.dx * t + nx * kerb, z = A.z + e.dz * t + nz * kerb;
+        let blocked = false;
+        for (let i = 0; i < stands.length; i++) if ((stands[i].x - x) ** 2 + (stands[i].z - z) ** 2 < 100) { blocked = true; break; }
+        if (blocked) continue;
+        const i = slot.n++;
+        slot.x.push(x); slot.z.push(z);
+        // park with traffic direction on that side: right-hand side of travel
+        slot.h.push(Math.atan2(e.dx * side, e.dz * side) + (h3(i, 3, 3) - 0.5) * 0.06);
+        slot.k.push(Math.floor(h3(i, 5, 9) * PARK_KINDS.length));
+        slot.c.push(Math.floor(h3(i, 6, 2) * PALETTE.length));
+        slot.y.push(NaN); slot.p.push(0);
+        slot.grid.add(i, x, z);
+      }
+    }
+  }
+}
+
+function getTemplate(kind, ci) {
+  const key = kind + '|' + ci;
+  let t = tmpl.get(key); if (t) return t;
+  const v = G.models.makeVehicle(kind, { color: PALETTE[ci] });
+  v.updateMatrixWorld(true);
+  const parts = [];
+  v.traverse(o => { if (o.isMesh) parts.push({ geo: o.geometry, mat: o.material, local: o.matrixWorld.clone(), cast: o.castShadow }); });
+  t = { n: 0, meshes: [] };
+  for (const p of parts) {
+    const im = new THREE.InstancedMesh(p.geo, p.mat, MAXI);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.count = 0; im.visible = false;
+    parkedGroup.add(im); t.meshes.push({ im, local: p.local });
+  }
+  tmpl.set(key, t);
+  return t;
+}
+
+function slotPose(i) {
+  if (!Number.isNaN(slot.y[i])) return;
+  const h = slot.h[i], sh = Math.sin(h), ch = Math.cos(h), x = slot.x[i], z = slot.z[i];
+  const gf = W.groundAt(x + sh * 2, z + ch * 2), gb = W.groundAt(x - sh * 2, z - ch * 2);
+  slot.y[i] = (gf + gb) * 0.5; slot.p[i] = -Math.atan2(gf - gb, 4);
+}
+
+function refreshParked() {
+  const pp = G.player.pos;
+  for (const t of tmpl.values()) t.n = 0;
+  nearParked.length = 0;
+  const near = slot.grid.query(pp.x, pp.z, PARK_R, _s);
+  let shown = 0;
+  for (let k = 0; k < near.length; k++) {
+    const i = near[k], x = slot.x[i], z = slot.z[i];
+    const dx = x - pp.x, dz = z - pp.z, d2 = dx * dx + dz * dz;
+    if (d2 > PARK_R * PARK_R) continue;
+    let occ = false;
+    for (let v = 0; v < vehicles.length; v++) { const o = vehicles[v]; if ((o.parked || o.rental || o.robotaxi) && o.obj && (o.obj.position.x - x) ** 2 + (o.obj.position.z - z) ** 2 < 12) { occ = true; break; } }
+    if (occ) continue;
+    slotPose(i);
+    const kind = PARK_KINDS[slot.k[i]];
+    const t = getTemplate(kind, slot.c[i]);
+    if (t.n >= MAXI) continue;
+    _e1.set(slot.p[i], slot.h[i], 0); _q.setFromEuler(_e1); _p1.set(x, slot.y[i], z);
+    _m1.compose(_p1, _q, _sc1);
+    for (let m = 0; m < t.meshes.length; m++) { _m2.multiplyMatrices(_m1, t.meshes[m].local); t.meshes[m].im.setMatrixAt(t.n, _m2); }
+    t.n++; shown++;
+    if (d2 < 55 * 55) nearParked.push(i);
+  }
+  for (const t of tmpl.values()) for (const m of t.meshes) { m.im.count = t.n; m.im.visible = t.n > 0; m.im.instanceMatrix.needsUpdate = true; }
+  parkedShown = shown;
+}
+
+const _pc = { x: 0, z: 0 };
+/** Pushes (x,z) out of any nearby parked car; returns penetration depth (0 if clear). Writes _pc. */
+function parkedPush(x, z, r) {
+  _pc.x = x; _pc.z = z; let worst = 0;
+  for (let k = 0; k < nearParked.length; k++) {
+    const i = nearParked[k], dx = _pc.x - slot.x[i], dz = _pc.z - slot.z[i];
+    if (dx * dx + dz * dz > 16) continue;
+    const h = slot.h[i], sh = Math.sin(h), ch = Math.cos(h);
+    const lx = dx * ch - dz * sh, lz = dx * sh + dz * ch;   // local: x = right, z = forward
+    const hx = 0.95 + r, hz = 2.3 + r;
+    if (Math.abs(lx) < hx && Math.abs(lz) < hz) {
+      const px = hx - Math.abs(lx), pz = hz - Math.abs(lz);
+      let ox, oz;
+      if (px < pz) { ox = Math.sign(lx || 1) * px; oz = 0; } else { ox = 0; oz = Math.sign(lz || 1) * pz; }
+      _pc.x += ox * ch + oz * sh; _pc.z += -ox * sh + oz * ch;
+      worst = Math.max(worst, Math.min(px, pz));
+    }
+  }
+  return worst;
+}
+
+// ------------------------------------------------------------------------------------------------ vehicle records
+function makeRecord(kind, opts = {}) {
+  const obj = G.models.makeVehicle(kind, { color: opts.color, paint2: opts.paint2, plate: opts.plate });
+  const base = DEFS[kind] || DEFS.sedan;
+  const v = {
+    id: (opts.idPrefix || 'veh') + (++idSeq), kind, obj, heading: 0, speed: 0, def: { ...base }, driver: opts.driver || null, hasPlayer: false,
+    noControl: false, ai: false, parked: false, enterable: false, interact: null, keep: !!opts.keep, lightsOn: false, t: rnd() * 10,
+    onBoard(drv) { if (v.onBoardHook) v.onBoardHook(drv); },
+    onExit() { if (v.onExitHook) v.onExitHook(); },
+    canExit() { return v.canExitHook ? v.canExitHook() : true; },
+    noExitMsg: '',
+  };
+  obj.userData.veh = v;
+  vehicles.push(v);
+  G.worldGroup.add(obj);
+  return v;
+}
+
+function placeVeh(v, x, z, heading) {
+  v.heading = heading; const o = v.obj;
+  o.position.set(x, 0, z);
+  const sh = Math.sin(heading), ch = Math.cos(heading), half = (v.def.len || 4) * 0.5;
+  const gf = W.groundAt(x + sh * half, z + ch * half), gb = W.groundAt(x - sh * half, z - ch * half);
+  o.position.y = (gf + gb) * 0.5;
+  o.rotation.order = 'YXZ'; o.rotation.set(-Math.atan2(gf - gb, half * 2), heading, 0);
+}
+
+export function remove(v) { removeVeh(v); }
+function removeVeh(v) {
+  if (!v) return;
+  if (v.hasPlayer && G.player.vehicle === v) G.player.dismount(true);
+  if (v.interact) { G.interact.remove(v.interact); v.interact = null; }
+  if (v.obj && v.obj.parent) v.obj.parent.remove(v.obj);
+  const k = vehicles.indexOf(v); if (k >= 0) { vehicles[k] = vehicles[vehicles.length - 1]; vehicles.pop(); }
+  const s = streetcars.indexOf(v); if (s >= 0) streetcars.splice(s, 1);
+  if (v === rental) rental = null;
+  if (v === robo) robo = null;
+  v.dead = true;
+}
+
+function addBoardable(v, label, passenger, seat) {
+  v.enterable = true;
+  v.interact = G.interact.add({
+    id: 'veh:' + v.id, pos: v.obj.position, r: v.kind === 'streetcar' ? 9 : 4.2, label, talkLabel: passenger ? 'Ride' : 'Get in', actLabel: passenger ? 'Ride' : 'Get in',
+    talk: () => boardVeh(v, passenger, seat), act: () => boardVeh(v, passenger, seat),
+    active: () => !v.dead && !G.player.vehicle && G.mode !== 'inside' && !G.uiBusy() && (v.kind !== 'robotaxi' || v.state === 'wait'),
+  });
+}
+
+function boardVeh(v, passenger, seat) {
+  const P = G.player;
+  if (P.vehicle || v.dead) return;
+  if (v.kind === 'robotaxi' && v.state === 'wait') { v.state = 'boarding'; P.board(v, { driver: false, seat: 1 }); askDestination(v); return; }
+  if (passenger) { P.board(v, { driver: false, seat: seat != null ? seat : 1 + Math.floor(rnd() * 4) }); return; }
+  v.parked = false; v.ai = false; v.driver = 'player';
+  P.board(v, { driver: true, seat: 0 }); setLights(v, G.clock.daylight() < 0.5 || (G.weather && G.weather.rain > 0.5));
+}
+
+function setLights(v, on) { if (v.lightsOn === on) return; v.lightsOn = on; const u = v.obj.userData; if (u.setLights) u.setLights(on); }
+
+/** spawnVehicle(kind,x,z,heading,opts{driver:'npc'|'player'|null, color, ai, enterable, keep, plate}) */
+export function spawnVehicle(kind, x, z, heading = 0, opts = {}) {
+  if (!DEFS[kind]) kind = 'sedan';
+  const v = makeRecord(kind, opts);
+  placeVeh(v, x, z, heading);
+  v.driver = opts.driver === undefined ? null : opts.driver;
+  if (opts.ai && v.driver === 'npc') { if (!attachToRoad(v, x, z, heading)) v.ai = false; else v.ai = true; }
+  else v.parked = v.driver !== 'player';
+  if (v.driver === 'npc') ensureDriver(v);
+  if (opts.enterable) addBoardable(v, opts.label || (kind[0].toUpperCase() + kind.slice(1)), false);
+  if (opts.driver === 'player') { v.parked = false; G.player.board(v, { driver: true, seat: 0 }); }
+  return v;
+}
+
+export function makeRaceVehicle(kind, x, z, heading = 0, opts = {}) {
+  if (kind !== 'racer' && kind !== 'hotrod' && !DEFS[kind]) kind = 'racer';
+  const v = makeRecord(kind, { color: opts.color, plate: opts.plate !== undefined ? opts.plate : 'RACE', keep: true, driver: null, idPrefix: 'race' });
+  placeVeh(v, x, z, heading);
+  if (opts.def) Object.assign(v.def, opts.def);
+  v.race = true; v.keep = true; v.parked = false; v.driver = opts.driver || null;
+  if (opts.lights !== false) setLights(v, true);
+  return v;
+}
+
+// ------------------------------------------------------------------------------------------------ AI driving on the road graph
+function ensureDriver(v) {
+  if (v.driverObj || !v.obj.userData.seats || v.kind === 'robotaxi') return;
+  const seats = v.obj.userData.seats; if (!seats[0]) return;
+  const sd = Math.floor(rnd() * 8);
+  const p = G.models.makePerson({ seed: 300 + sd, female: sd % 2 === 0, outfit: ['casual', 'hoodie', 'suit', 'coat'][sd % 4] });
+  const two = v.kind === 'bike' || v.kind === 'scooter';
+  p.userData.setPose(two ? 'ride' : 'drive');
+  for (let i = 0; i < 18; i++) p.userData.animate(0.06, 0);
+  p.position.set(seats[0].x, seats[0].y, seats[0].z); p.traverse(o => { o.castShadow = false; });
+  v.obj.add(p); v.driverObj = p;
+}
+
+function attachToRoad(v, x, z, heading) {
+  if (!nearestEdge(x, z, 40, _ne)) return false;
+  const e = _ne.e, d = (Math.sin(heading) * e.dx + Math.cos(heading) * e.dz) >= 0 ? 1 : -1;
+  enterEdge(v, e, d, clamp(d > 0 ? _ne.t : e.len - _ne.t, 1, e.len - 1), false);
+  v.lat = laneOff(e);
+  return true;
+}
+
+function tIn(e, node) { const n = nodeInfo[node]; return Math.min(n.tin, e.len * 0.33); }
+
+function enterEdge(c, e, dir, s, planNext = true) {
+  c.e = e; c.dir = dir; c.seg = 0;
+  const sn = dir > 0 ? e.a : e.b, en = dir > 0 ? e.b : e.a, A = nodes[sn];
+  c.sn = sn; c.en = en; c.ax = A.x; c.az = A.z; c.ux = e.dx * dir; c.uz = e.dz * dir; c.rx = -c.uz; c.rz = c.ux;
+  c.s0 = tIn(e, sn); c.s1 = e.len - tIn(e, en);
+  c.sStop = Math.max(c.s0 + 1, e.len - Math.min(nodeInfo[en].stop, e.len * 0.45));
+  c.laneOff = laneOff(e);
+  c.s = Math.max(s, 0);
+  c.vlim = (e.type === 'alley' ? 4.5 : e.type === 'avenue' || e.type === 'blvd' ? 12.5 : e.special ? 10.5 : 9.5) * (c.drv || 1);
+  if (c.kind === 'bike') c.vlim = Math.min(c.vlim, 5.5); if (c.kind === 'scooter') c.vlim = Math.min(c.vlim, 7.5);
+  if (c.stop && c.stop.e === e && c.stop.dir === dir) { c.s1 = Math.min(c.s1, c.stop.s); c.sStop = 1e9; c.stopHere = true; } else c.stopHere = false;
+  if (planNext) pickNext(c);
+  else pickNext(c);
+}
+
+function pickNext(c) {
+  const e = c.e, node = c.en, list = adj.get(node);
+  let ne = null, nd = 1;
+  if (c.route && c.routeI < c.route.length) {
+    // route[routeI] is the node we're approaching
+    if (c.route[c.routeI] === node) {
+      if (c.routeI === c.route.length - 1) {
+        if (c.goal && c.goal.entry === node) { ne = c.goal.e; nd = c.goal.dir; }
+      } else {
+        const nx = c.route[c.routeI + 1];
+        for (const eid of list) { const o = edges[eid]; if ((o.a === node && o.b === nx) || (o.b === node && o.a === nx)) { ne = o; nd = o.a === node ? 1 : -1; break; } }
+      }
+      c.routeI++;
+    }
+  }
+  if (!ne) {
+    const opts = []; let tot = 0;
+    for (const eid of list) {
+      const o = edges[eid]; if (o === e && list.length > 1) continue;
+      if (o.type === 'alley' && (c.kind === 'bus' || c.kind === 'truck' || c.kind === 'van')) continue;
+      const dir = o.a === node ? 1 : -1, dot = o.dx * dir * c.ux + o.dz * dir * c.uz;
+      let w = dot > 0.8 ? 0.55 : dot > -0.3 ? 0.35 : 0.1;
+      if (o.type === 'alley') w *= 0.25;
+      if (c.kind === 'bus' && o.width < 12) w *= 0.1;
+      opts.push([o, dir, w]); tot += w;
+    }
+    let r = rnd() * tot;
+    for (const [o, d, w] of opts) { r -= w; if (r <= 0) { ne = o; nd = d; break; } }
+    if (!ne && opts.length) { ne = opts[0][0]; nd = opts[0][1]; }
+    if (!ne) { ne = e; nd = -c.dir; }
+  }
+  c.ne = ne; c.ndir = nd;
+}
+
+function startTurn(c) {
+  const ne = c.ne, nd = c.ndir;
+  const A = nodes[c.en];
+  const p0x = c.ax + c.ux * c.s1 + c.rx * c.lat, p0z = c.az + c.uz * c.s1 + c.rz * c.lat;
+  const nsn = nd > 0 ? ne.a : ne.b, N = nodes[nsn];
+  const nux = ne.dx * nd, nuz = ne.dz * nd, nrx = -nuz, nrz = nux;
+  const noff = laneOff(ne), s0n = tIn(ne, nsn);
+  const p1x = N.x + nux * s0n + nrx * noff, p1z = N.z + nuz * s0n + nrz * noff;
+  const cr = c.ux * nuz - c.uz * nux, dot = c.ux * nux + c.uz * nuz;
+  let cx, cz;
+  if (dot < -0.85) { cx = (p0x + p1x) / 2 + c.ux * 5; cz = (p0z + p1z) / 2 + c.uz * 5; }
+  else if (Math.abs(cr) < 0.06) { cx = (p0x + p1x) / 2; cz = (p0z + p1z) / 2; }
+  else { const t = ((p1x - p0x) * nuz - (p1z - p0z) * nux) / cr; cx = p0x + c.ux * t; cz = p0z + c.uz * t; }
+  c.b0x = p0x; c.b0z = p0z; c.b1x = cx; c.b1z = cz; c.b2x = p1x; c.b2z = p1z;
+  const chord = Math.hypot(p1x - p0x, p1z - p0z), poly = Math.hypot(cx - p0x, cz - p0z) + Math.hypot(p1x - cx, p1z - cz);
+  c.tlen = Math.max(2, (2 * chord + poly) / 3); c.tu = 0; c.seg = 1;
+}
+
+const _pos = { x: 0, z: 0, hx: 0, hz: 1 };
+function carPose(c) {
+  if (c.seg === 0) {
+    _pos.x = c.ax + c.ux * c.s + c.rx * c.lat; _pos.z = c.az + c.uz * c.s + c.rz * c.lat; _pos.hx = c.ux; _pos.hz = c.uz;
+  } else {
+    const u = c.tu, iu = 1 - u;
+    _pos.x = iu * iu * c.b0x + 2 * iu * u * c.b1x + u * u * c.b2x; _pos.z = iu * iu * c.b0z + 2 * iu * u * c.b1z + u * u * c.b2z;
+    _pos.hx = 2 * iu * (c.b1x - c.b0x) + 2 * u * (c.b2x - c.b1x); _pos.hz = 2 * iu * (c.b1z - c.b0z) + 2 * u * (c.b2z - c.b1z);
+  }
+}
+
+const NODE_OBS = 3.0;
+function frontGap(c, look) {
+  let gap = 1e9;
+  const fx = Math.sin(c.heading), fz = Math.cos(c.heading), px = c.obj.position.x, pz = c.obj.position.z;
+  const turning = c.seg === 1, halfLat = turning ? 2.0 : 1.55, len = c.def.len;
+  for (let i = 0; i < vehicles.length; i++) {
+    const o = vehicles[i]; if (o === c || !o.obj || o.dead) continue;
+    if (o.parked && !o.obj.visible) continue;
+    const dx = o.obj.position.x - px, dz = o.obj.position.z - pz;
+    const fwd = dx * fx + dz * fz; if (fwd < 0.2 || fwd > look + 8) continue;
+    const lat = Math.abs(dx * fz - dz * fx);
+    const w = halfLat + ((o.def.len || 4) > 6 ? 0.5 : 0);
+    if (lat > w) continue;
+    if (!o.parked && !o.hasPlayer && Math.abs(o.speed) > 0.5) { const oh = o.heading; if (Math.sin(oh) * fx + Math.cos(oh) * fz < -0.6 && lat > 0.9) continue; }
+    const g = fwd - (len + (o.def.len || 4)) * 0.5;
+    if (g < gap) gap = g;
+  }
+  // the player on foot / on a horse / in a vehicle that is not in the list
+  const pl = G.player;
+  if (pl && pl.pos && !(pl.vehicle && vehicles.indexOf(pl.vehicle) >= 0)) {
+    const dx = pl.pos.x - px, dz = pl.pos.z - pz, fwd = dx * fx + dz * fz;
+    if (fwd > 0.2 && fwd < look + 4 && Math.abs(dx * fz - dz * fx) < 1.6) gap = Math.min(gap, fwd - len * 0.5 - 0.6);
+  }
+  const npcs = G.mods.npcs;
+  if (npcs && npcs.anyNear && look > 1) {
+    const la = 2.6 + c.speed * 0.8;
+    if (npcs.anyNear(px + fx * la, pz + fz * la, 1.9)) gap = Math.min(gap, la - len * 0.5);
+  }
+  return gap;
+}
+
+let honkT = 0;
+function updateCar(c, dt, d2, frame) {
+  const near = d2 < 110 * 110;
+  c.t += dt;
+  // ---- decide target speed
+  let target = c.seg === 1 ? Math.min(c.vlim, 5.2) : c.vlim;
+  if (c.hold > 0) { c.hold -= dt; target = 0; }
+  let stopDist = 1e9;
+  if (c.seg === 0) {
+    if (c.stopHere) stopDist = c.s1 - c.s;
+    else if (c.s < c.sStop) {
+      const nn = nodes[c.en];
+      if (nn.signal) {
+        const st = W.signals.state(nn, axisOf(c.e)), dstop = c.sStop - c.s - c.def.len * 0.5 - 0.5;
+        if (st === 'red' || (st === 'yellow' && dstop > c.speed * 1.1 + 1.5)) stopDist = dstop;
+        else if (st === 'green' && c.sStop - c.s < 25 && nodeCrowded(c)) stopDist = dstop;
+      }
+    }
+    // slow for the upcoming corner
+    const toTurn = c.s1 - c.s;
+    if (toTurn < 26 && c.ne && (c.ne !== c.e)) { const dot = c.ne.dx * c.ndir * c.ux + c.ne.dz * c.ndir * c.uz; if (dot < 0.85) target = Math.min(target, 4.5 + toTurn * 0.25); }
+  }
+  const look = 6 + c.speed * 1.8;
+  const gap = frontGap(c, look);
+  let lim = target;
+  const gs = Math.min(gap - 2.2, stopDist);
+  if (gs < 1e8) lim = Math.min(lim, Math.sqrt(Math.max(0, 2 * 6 * Math.max(0, gs))) * 0.95);
+  if (gap < 3.2 || (stopDist < 0.4 && !c.stopHere)) lim = 0;
+  // blocked horn / patience
+  if (c.speed < 0.3 && lim === 0 && gap < 6) { c.blockT = (c.blockT || 0) + dt; if (c.blockT > 3.5 && G.audio && d2 < 40 * 40 && G.time - honkT > 1.6 && gap < 4) { honkT = G.time; G.audio.sfx('honk'); c.blockT = 0; } } else c.blockT = 0;
+  const a = lim > c.speed ? c.def.accel * 0.4 : 9;
+  c.speed += clamp(lim - c.speed, -a * dt, a * dt);
+  if (c.speed < 0.02 && lim === 0) c.speed = 0;
+  const adv = c.speed * dt;
+  // ---- advance
+  if (c.seg === 0) {
+    c.s += adv;
+    c.lat += (c.stopHere && c.stop ? (c.s1 - c.s < 28 ? edgeKerb(c.e) : c.laneOff) - c.lat : c.laneOff - c.lat) * Math.min(1, dt * 1.5);
+    if (c.s >= c.s1 && !c.stopHere) { c.s = c.s1; startTurn(c); }
+    else if (c.stopHere && c.s >= c.s1 - 0.8 && c.speed < 0.4) arrive(c);
+  } else {
+    c.tu += adv / c.tlen;
+    if (c.tu >= 1) { const ne = c.ne, nd = c.ndir; enterEdge(c, ne, nd, tIn(ne, nd > 0 ? ne.a : ne.b), true); c.lat = c.laneOff; }
+  }
+  // ---- pose
+  carPose(c);
+  const o = c.obj;
+  o.position.x = _pos.x; o.position.z = _pos.z;
+  const hh = Math.atan2(_pos.hx, _pos.hz);
+  c.heading = c.seg === 1 ? hh : hh; 
+  if (near || frame % 4 === 0) {
+    const sh = Math.sin(c.heading), ch = Math.cos(c.heading), half = c.def.len * 0.5;
+    const gf = W.groundAt(_pos.x + sh * half, _pos.z + ch * half), gb = W.groundAt(_pos.x - sh * half, _pos.z - ch * half);
+    o.position.y = damp(o.position.y, (gf + gb) * 0.5, 14, dt);
+    o.rotation.x = damp(o.rotation.x, -Math.atan2(gf - gb, half * 2), 8, dt);
+  }
+  o.rotation.y = c.heading;
+  if (near) { const u = o.userData; if (u.animate) u.animate(dt, c.speed); }
+  if (c.driverObj) c.driverObj.visible = d2 < 75 * 75;
+  if (frame % 30 === 0) { const dark = G.clock.daylight() < 0.55 || (G.weather && G.weather.rain > 0.5); if (near) setLights(c, dark); }
+}
+
+// do not enter the junction if the exit lane of the next edge is occupied (stops gridlock in boxes)
+function nodeCrowded(c) {
+  const N = nodes[c.en];
+  let n = 0;
+  for (let i = 0; i < vehicles.length; i++) {
+    const o = vehicles[i]; if (o === c || o.parked || !o.obj) continue;
+    const dx = o.obj.position.x - N.x, dz = o.obj.position.z - N.z;
+    if (dx * dx + dz * dz < 36 && Math.abs(o.speed) < 0.5) n++;
+  }
+  return n >= 2;
+}
+
+function arrive(c) {
+  c.speed = 0; c.stopHere = false;
+  if (c.onArrive) { const f = c.onArrive; c.onArrive = null; f(c); }
+}
+
+// ------------------------------------------------------------------------------------------------ routing to a curb point
+function planStop(c, x, z) {
+  if (!nearestEdge(x, z, 120, _ne)) return false;
+  const eg = _ne.e, sg = _ne.t;
+  const cur = c.en;  // node we're approaching
+  const sA = clamp(sg, tIn(eg, eg.a) + 1.5, eg.len - tIn(eg, eg.b) - 1.5);
+  // option A: enter via a, drive dir +1 to s=sA ; option B: enter via b, dir -1 to s=len-sA
+  const pa = cur === eg.a ? [cur] : W.roads.findPath(cur, eg.a), pb = cur === eg.b ? [cur] : W.roads.findPath(cur, eg.b);
+  const plen = (p) => { if (!p) return 1e12; let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(nodes[p[i]].x - nodes[p[i - 1]].x, nodes[p[i]].z - nodes[p[i - 1]].z); return L; };
+  const ca = plen(pa) + sA, cb = plen(pb) + (eg.len - sA);
+  if (ca >= 1e11 && cb >= 1e11) return false;
+  const useA = ca <= cb;
+  c.route = useA ? pa : pb; c.routeI = 0;
+  c.goal = { e: eg, dir: useA ? 1 : -1, entry: useA ? eg.a : eg.b };
+  c.stop = { e: eg, dir: c.goal.dir, s: useA ? sA : eg.len - sA };
+  c.routeLen = (useA ? ca : cb);
+  // if we are on the goal edge already, heading the right way
+  if (c.e === eg && c.dir === c.stop.dir && c.s < c.stop.s - 3) { c.route = null; c.routeI = 0; c.s1 = Math.min(c.s1, c.stop.s); c.stopHere = true; c.sStop = 1e9; }
+  else if (c.ne === eg && c.ndir === c.goal.dir && c.route && c.route.length === 1 && c.route[0] === c.en) { /* pickNext handles it */ }
+  else if (c.route && c.route[0] === c.en) { /* approaching first route node */ }
+  pickNext(c);
+  return true;
+}
+
+// ------------------------------------------------------------------------------------------------ robotaxi
+let robo = null;
+export function callRobotaxi() {
+  if (robo && !robo.dead && !robo.hasPlayer) { toast(`Your robotaxi is already on its way (ETA ${Math.max(5, Math.round(robo.eta || 20))}s).`); return robo; }
+  if (robo && !robo.dead) return robo;
+  const pp = G.player.pos;
+  if (G.mode === 'inside') { toast('Step outside first - robotaxis cannot reach you in there.'); return null; }
+  if (!nearestEdge(pp.x, pp.z, 150, _ne)) { toast('No robotaxi service here.'); return null; }
+  // spawn 150-260 m away along the roads
+  let best = null;
+  edgeGrid.query(pp.x, pp.z, 280, _s);
+  for (let tries = 0; tries < 50 && _s.length; tries++) {
+    const smp = _s[Math.floor(rnd() * _s.length)], d = Math.hypot(smp.x - pp.x, smp.z - pp.z);
+    if (d > 130 && d < 270 && smp.e.type !== 'alley' && !inView(smp.x, smp.z)) { best = smp; break; }
+    if (!best && d > 90 && smp.e.type !== 'alley') best = smp;
+  }
+  const v = makeRecord('robotaxi', { plate: 'ROBO' + (10 + Math.floor(rnd() * 89)), keep: true });
+  v.robotaxi = true; v.driver = 'npc'; v.ai = true; v.state = 'approach'; v.noControl = true; v.keep = true;
+  let x = pp.x + 60, z = pp.z, dir = 1, e = null, s = 20;
+  if (best) { e = best.e; s = best.t; x = best.x; z = best.z; dir = rnd() < 0.5 ? 1 : -1; }
+  else if (_ne.e) { e = _ne.e; s = _ne.t; }
+  v.drv = 1.05; v.lat = laneOff(e);
+  placeVeh(v, x, z, Math.atan2(e.dx * dir, e.dz * dir));
+  enterEdge(v, e, dir, clamp(dir > 0 ? s : e.len - s, 6, e.len - 6), true);
+  pickNextSafe(v);
+  if (!planStop(v, pp.x, pp.z)) { removeVeh(v); toast('No robotaxi available right now.'); return null; }
+  v.eta = (v.routeLen || 200) / 8.5;
+  v.onArrive = () => {
+    v.state = 'wait'; v.noControl = true; v.waitT = 0;
+    bus.emit('toast', 'Your robotaxi has arrived. Press / to ride.');
+    if (G.audio) { G.audio.sfx('honk'); setTimeout(() => G.audio && G.audio.sfx('honk'), 350); }
+    v.flash = 2.2;
+  };
+  v.canExitHook = () => v.state === 'arrived' || v.state === 'wait';
+  v.noExitMsg = 'The robotaxi will let you out when it stops.';
+  addBoardable(v, 'Robotaxi', true);
+  robo = v;
+  toast(`Robotaxi called - ETA ${Math.round(v.eta)}s.`);
+  bus.emit('news', { title: 'Robotaxi dispatched', body: 'A driverless white car is heading to your location.' });
+  return v;
+}
+function pickNextSafe(v) { if (!v.ne) pickNext(v); }
+
+function askDestination(v) {
+  const here = G.player.pos;
+  const stands = (streetStands || []).filter(s => Math.hypot(s.x - here.x, s.z - here.z) > 160);
+  const picks = stands.slice(0, 9);
+  const choices = picks.map(s => ({ label: s.name, fn: () => robotaxiTo({ x: s.x, z: s.z, name: s.name }) }));
+  choices.push({ label: 'Surprise me', fn: () => { const p = pick(W.pois.filter(q => q.kind !== 'landmark' || true)); robotaxiTo({ x: p.x, z: p.z, name: p.name }); } });
+  choices.push({ label: 'Never mind', fn: () => { v.state = 'wait'; G.player.dismount(true); } });
+  say('Robotaxi', 'Welcome aboard. Where to? Fare is $5 plus about a cent per meter.', { portrait: '🚕', tag: 'Autonomous', choices });
+}
+
+export function robotaxiTo(dest) {
+  const v = (G.player.vehicle && G.player.vehicle.robotaxi) ? G.player.vehicle : robo;
+  if (!v || v.dead) { toast('Call a robotaxi first.'); return false; }
+  if (!G.player.vehicle || G.player.vehicle !== v) { toast('Get in the robotaxi first.'); return false; }
+  const x = dest.x, z = dest.z;
+  v.state = 'trip'; v.destName = dest.name || 'your destination'; v.tripDist = 0; v.noControl = true; v.speed = 0;
+  if (!v.e) { toast('The robotaxi is stuck.'); return false; }
+  resumeDriving(v);
+  if (!planStop(v, x, z)) { toast('No route found.'); return false; }
+  const eta = (v.routeLen || 300) / 9;
+  v.onArrive = () => {
+    const fare = Math.round(5 + (v.tripDist || v.routeLen || 0) * 0.012);
+    G.addMoney(-fare);
+    bus.emit('toast', `Arrived at ${v.destName}. Fare ${money(fare)}.`);
+    v.state = 'arrived'; v.speed = 0;
+    setTimeout(() => { if (v.dead) return; if (G.player.vehicle === v) G.player.dismount(true); leaveService(v); }, 1400);
+  };
+  toast(`Heading to ${v.destName}. ETA ~${Math.round(eta)}s.`);
+  return true;
+}
+
+/** Clear a stop/route and resume the current edge (restores the stop-truncated lane segment). */
+function resumeDriving(v) {
+  v.stop = null; v.route = null; v.goal = null; v.stopHere = false; v.onArrive = null;
+  enterEdge(v, v.e, v.dir, v.s, true);
+}
+function leaveService(v) {
+  v.state = 'leave'; v.robotaxi = false; v.enterable = false; v.keep = false; v.ai = true; v.noControl = true; v.driver = 'npc';
+  if (v.interact) { G.interact.remove(v.interact); v.interact = null; }
+  if (v.e) resumeDriving(v);
+}
+
+function updateRobotaxiStates(v, dt) {
+  if (v.state === 'wait') {
+    v.waitT += dt; v.speed = 0;
+    if (v.flash > 0) { v.flash -= dt; setLights(v, Math.floor(v.flash * 3.5) % 2 === 0); }
+    else if (!v.lightsOn) setLights(v, true);
+    if (v.waitT > 150 && !v.hasPlayer) { leaveService(v); toast('Your robotaxi left.'); }
+  }
+  if (v.state === 'approach') v.eta = Math.max(0, (v.eta || 0) - dt);
+}
+
+// ------------------------------------------------------------------------------------------------ rentals
+let rental = null;
+export function rentCar(kind = 'sedan') {
+  const allowed = ['sedan', 'suv', 'hatch', 'scooter', 'bike', 'hotrod'];
+  if (!allowed.includes(kind)) kind = 'sedan';
+  if (G.mode === 'inside') { toast('Step outside first.'); return null; }
+  if (rental) { if (rental.hasPlayer) G.player.dismount(true); removeVeh(rental); rental = null; }
+  const P = G.player, pp = P.pos;
+  let x = pp.x + Math.sin(P.heading) * 5, z = pp.z + Math.cos(P.heading) * 5, heading = P.heading;
+  if (nearestEdge(pp.x, pp.z, 45, _ne) && _ne.e) {
+    const e = _ne.e, t = clamp(_ne.t + 6, 12, e.len - 12), A = nodes[e.a];
+    const nx = -e.dz, nz = e.dx, side = (pp.x - _ne.px) * nx + (pp.z - _ne.pz) * nz >= 0 ? 1 : -1;
+    x = A.x + e.dx * t + nx * side * (e.width / 2 - 1.7); z = A.z + e.dz * t + nz * side * (e.width / 2 - 1.7);
+    heading = Math.atan2(e.dx * side, e.dz * side);
+  }
+  const c = W.collide(x, z, 0.6); if (Math.hypot(c.x - x, c.z - z) > 0.2) { x = pp.x + Math.sin(P.heading) * 4; z = pp.z + Math.cos(P.heading) * 4; heading = P.heading; }
+  const v = makeRecord(kind, { plate: 'SF3AM1', keep: true, idPrefix: 'rent' });
+  placeVeh(v, x, z, heading);
+  v.rental = true; v.parked = false; v.driver = null; v.keep = true; v.idleT = 0; v.flash = 2.4;
+  rental = v;
+  setLights(v, true);
+  addBoardable(v, kind === 'bike' ? 'Rental bike' : kind === 'scooter' ? 'Rental scooter' : 'Rental ' + kind, false);
+  G.state.flags.traffic_rentalKind = kind;
+  bus.emit('toast', 'Your rental is ready - hop in!');
+  return v;
+}
+
+// ------------------------------------------------------------------------------------------------ streetcar
+function initStreetcars() {
+  const tr = W.landmarks.streetcar_track || [];
+  if (tr.length < 2) return;
+  const x0 = tr[0].x + 20, x1 = tr[tr.length - 1].x - 20, z = tr[0].z;
+  const stops = []; for (let x = x0 + 140; x < x1 - 60; x += 300) stops.push(x);
+  const span = x1 - x0;
+  for (let i = 0; i < 3; i++) {
+    const v = makeRecord('streetcar', { keep: true, idPrefix: 'tram' });
+    v.driver = 'npc'; v.noControl = true; v.ai = false; v.sc = { x: x0 + span * (0.15 + 0.3 * i), dir: i % 2 ? -1 : 1, state: 'run', dwell: 0, lat: 0, x0, x1, z, stops, nextStop: -1 };
+    v.sc.lat = v.sc.dir * 1.35 * -1;
+    v.def.maxSpeed = 8.5;
+    v.canExitHook = () => Math.abs(v.speed) < 1.2;
+    v.noExitMsg = 'Wait until the streetcar stops.';
+    placeVeh(v, v.sc.x, z + v.sc.lat, v.sc.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    addBoardable(v, 'F-line streetcar', true);
+    streetcars.push(v);
+    setLights(v, false);
+  }
+}
+
+function updateStreetcar(v, dt, d2) {
+  const s = v.sc; const dir = s.dir;
+  let target = 8.5;
+  if (s.state === 'dwell') {
+    s.dwell -= dt; target = 0; v.speed = Math.max(0, v.speed - 1.8 * dt);
+    if (s.dwell <= 0) { s.state = 'run'; s.nextStop = -1; if (s.endTurn) { s.dir *= -1; s.endTurn = false; } }
+  } else {
+    // next stop in the direction of travel
+    let sx = dir > 0 ? s.x1 : s.x0, isEnd = true;
+    for (const st of s.stops) { const ahead = (st - s.x) * dir; if (ahead > 4 && ahead < (sx - s.x) * dir && st !== s.lastStop) { sx = st; isEnd = false; } }
+    const dist = (sx - s.x) * dir;
+    const brakeD = v.speed * v.speed / (2 * 1.1) + 2;
+    if (dist < brakeD) target = Math.max(0.5, Math.sqrt(2 * 1.1 * Math.max(0, dist)));
+    if (dist < 0.8 && v.speed < 1.2) { s.state = 'dwell'; s.dwell = isEnd ? 9 : 5.5; s.endTurn = isEnd; s.lastStop = isEnd ? null : sx; v.speed = 0; if (d2 < 120 * 120 && G.audio) G.audio.sfx('bell'); }
+  }
+  // other vehicles ahead
+  const gap = streetcarGap(v);
+  if (gap < 12) target = Math.min(target, Math.max(0, (gap - 5) * 0.8));
+  v.speed += clamp(target - v.speed, -2.2 * dt, 1.1 * dt);
+  s.x += dir * v.speed * dt;
+  const wantLat = s.dir * -1.35;
+  s.lat += (wantLat - s.lat) * Math.min(1, dt * 0.8);
+  const o = v.obj;
+  o.position.x = s.x; o.position.z = s.z + s.lat; o.position.y = W.groundAt(s.x, s.z) + 0.02;
+  v.heading = s.dir > 0 ? Math.PI / 2 : -Math.PI / 2; o.rotation.y = v.heading;
+  if (d2 < 150 * 150) o.userData.animate && o.userData.animate(dt, v.speed);
+}
+function streetcarGap(v) {
+  const s = v.sc; let gap = 1e9;
+  for (let i = 0; i < vehicles.length; i++) {
+    const o = vehicles[i]; if (o === v || !o.obj) continue;
+    const dx = (o.obj.position.x - v.obj.position.x) * s.dir, dz = Math.abs(o.obj.position.z - v.obj.position.z);
+    if (dx > 0 && dx < 40 && dz < 2.3) gap = Math.min(gap, dx - 7 - (o.def.len || 4) * 0.5);
+  }
+  const p = G.player.pos; const dx = (p.x - v.obj.position.x) * s.dir;
+  if (!G.player.vehicle && dx > 0 && dx < 25 && Math.abs(p.z - v.obj.position.z) < 1.8) gap = Math.min(gap, dx - 7.5);
+  return gap;
+}
+
+// ------------------------------------------------------------------------------------------------ spawning moving traffic
+let spawnT = 0, nextSpawnId = 0;
+function targetCars() {
+  const hr = G.clock.hour; let n = 20;
+  if (hr >= 23 || hr < 5) n = 7; else if (hr < 7) n = 11; else if ((hr >= 7.5 && hr < 9.5) || (hr >= 16.5 && hr < 19)) n = 26;
+  if (G.weather && G.weather.rain > 0.5) n *= 0.85;
+  return Math.round(n * (G.trafficScale || 1));
+}
+function pickKind(e) {
+  const r = rnd();
+  if (e.type === 'alley') return r < 0.6 ? 'hatch' : 'sedan';
+  const big = e.width >= 13;
+  if (r < 0.3) return 'sedan'; if (r < 0.46) return 'suv'; if (r < 0.58) return 'hatch';
+  if (r < 0.7) return 'robotaxi'; if (r < 0.78) return 'taxi'; if (r < 0.86) return 'van';
+  if (r < 0.9 && big) return 'bus'; if (r < 0.93) return 'truck'; if (r < 0.96) return 'scooter'; if (r < 0.98) return 'bike';
+  return 'sedan';
+}
+
+function spawnMoving() {
+  const pp = G.player.pos;
+  edgeGrid.query(pp.x, pp.z, 175, _s);
+  if (!_s.length) return false;
+  for (let tries = 0; tries < 12; tries++) {
+    const smp = _s[Math.floor(rnd() * _s.length)], e = smp.e;
+    if (e.type === 'alley' && rnd() < 0.8) continue;
+    const d = Math.hypot(smp.x - pp.x, smp.z - pp.z);
+    if (d < 70 || d > 168) continue;
+    if (d < 120 && inView(smp.x, smp.z)) continue;
+    const dir = rnd() < 0.5 ? 1 : -1;
+    const kind = pickKind(e);
+    if (e.type === 'alley' && DEFS[kind].len > 5) continue;
+    const s = clamp(dir > 0 ? smp.t : e.len - smp.t, tIn(e, dir > 0 ? e.a : e.b) + 2, e.len - tIn(e, dir > 0 ? e.b : e.a) - 6);
+    const A = nodes[dir > 0 ? e.a : e.b], off = laneOff(e);
+    // lane position (right of travel)
+    const lx = A.x + e.dx * dir * s + (-e.dz * dir) * off, lz = A.z + e.dz * dir * s + (e.dx * dir) * off;
+    let clear = true;
+    for (let i = 0; i < vehicles.length; i++) { const o = vehicles[i]; if (o.obj && (o.obj.position.x - lx) ** 2 + (o.obj.position.z - lz) ** 2 < 144) { clear = false; break; } }
+    if (!clear) continue;
+    const col = rnd() < 0.2 ? undefined : PALETTE[Math.floor(rnd() * PALETTE.length)];
+    const v = makeRecord(kind, { driver: 'npc', color: (kind === 'taxi' || kind === 'robotaxi' || kind === 'bus' || kind === 'truck') ? undefined : col });
+    v.driver = 'npc'; v.ai = true; v.drv = 0.85 + rnd() * 0.3; v.lat = off;
+    placeVeh(v, lx, lz, Math.atan2(e.dx * dir, e.dz * dir));
+    enterEdge(v, e, dir, s, true);
+    v.speed = Math.min(v.vlim, 6);
+    ensureDriver(v);
+    return true;
+  }
+  return false;
+}
+
+function manageTraffic() {
+  const pp = G.player.pos;
+  let moving = 0;
+  for (let i = vehicles.length - 1; i >= 0; i--) {
+    const v = vehicles[i];
+    if (!(v.ai && !v.keep && !v.hasPlayer && !v.robotaxi)) continue;
+    moving++;
+    const d2 = d2p(v.obj.position.x, v.obj.position.z);
+    if (d2 > 215 * 215 || (d2 > 140 * 140 && !inView(v.obj.position.x, v.obj.position.z))) { removeVeh(v); moving--; }
+  }
+  const tgt = targetCars();
+  if (moving < tgt) { let n = 0; while (n++ < 2 && moving < tgt) { if (spawnMoving()) moving++; else break; } }
+  // rental housekeeping
+  if (rental && !rental.hasPlayer) {
+    const d2 = d2p(rental.obj.position.x, rental.obj.position.z);
+    rental.idleT += 0.25;
+    if (d2 > 700 * 700 || (rental.idleT > 240 && d2 > 150 * 150)) { toast('Your rental was returned.'); removeVeh(rental); }
+  } else if (rental) rental.idleT = 0;
+}
+
+// ------------------------------------------------------------------------------------------------ player interplay
+let crashCool = 0;
+function playerVehicleInterplay(v, dt) {
+  const o = v.obj;
+  // parked cars
+  const r = v.def.radius || 1.4;
+  if (nearParked.length) {
+    const depth = parkedPush(o.position.x, o.position.z, r * 0.7);
+    if (depth > 0.02) {
+      const sp = Math.abs(v.speed);
+      o.position.x = _pc.x; o.position.z = _pc.z;
+      v.speed *= 0.45;
+      if (sp > 5 && crashCool <= 0) { crashCool = 1.2; bus.emit('crash', v); if (G.audio) G.audio.tone(90, 0.25, 'sawtooth', 0.12); }
+    }
+  }
+  // moving traffic (circle approximations)
+  for (let i = 0; i < vehicles.length; i++) {
+    const c = vehicles[i]; if (c === v || !c.obj || c.dead || c.hasPlayer || c.kind === 'streetcar' && false) continue;
+    const dx = c.obj.position.x - o.position.x, dz = c.obj.position.z - o.position.z;
+    const rr = (r + (c.def.radius || 1.4)) * 0.8;
+    if (dx * dx + dz * dz < rr * rr) {
+      const d = Math.hypot(dx, dz) || 0.01, push = rr - d;
+      const sp = Math.abs(v.speed);
+      if (c.kind === 'streetcar') { o.position.x -= dx / d * push; o.position.z -= dz / d * push; v.speed *= 0.4; }
+      else { c.obj.position.x += dx / d * push * 0.6; c.obj.position.z += dz / d * push * 0.6; o.position.x -= dx / d * push * 0.4; o.position.z -= dz / d * push * 0.4; if (c.ai) { c.hold = 1.5; c.speed *= 0.3; } v.speed *= 0.6; }
+      if (sp > 4 && crashCool <= 0) { crashCool = 1.2; bus.emit('crash', v); if (G.audio) G.audio.tone(110, 0.2, 'square', 0.1); }
+    }
+  }
+  const npcs = G.mods.npcs;
+  if (npcs && npcs.bump && Math.abs(v.speed) > 1.5) npcs.bump(o.position.x, o.position.z, r * 0.8, Math.abs(v.speed));
+}
+
+// ------------------------------------------------------------------------------------------------ queries
+export function movingNear(x, z, r) {
+  for (let i = 0; i < vehicles.length; i++) {
+    const v = vehicles[i]; if (!v.obj || v.parked || Math.abs(v.speed) < 1.5) continue;
+    if ((v.obj.position.x - x) ** 2 + (v.obj.position.z - z) ** 2 < r * r) return true;
+  }
+  return false;
+}
+export function nearestVehicle(x, z, r = 8) {
+  let best = null, bd = r * r;
+  for (const v of vehicles) { if (!v.obj) continue; const d = (v.obj.position.x - x) ** 2 + (v.obj.position.z - z) ** 2; if (d < bd) { bd = d; best = v; } }
+  return best;
+}
+
+// ------------------------------------------------------------------------------------------------ update
+let frameNo = 0;
+export function update(dt) {
+  if (!ready || !G.player || !G.world) return;
+  frameNo++;
+  if (crashCool > 0) crashCool -= dt;
+  const inside = G.mode === 'inside';
+  const pp = G.player.pos;
+  if (!inside) {
+    // parked cars: refresh when the player has moved or periodically
+    parkedAcc += dt;
+    const moved = (pp.x - lastPX) ** 2 + (pp.z - lastPZ) ** 2;
+    if (parkedAcc > 0.5 || moved > 100) { parkedAcc = 0; lastPX = pp.x; lastPZ = pp.z; refreshParked(); }
+    spawnT -= dt; if (spawnT <= 0) { spawnT = 0.25; manageTraffic(); }
+    // walking player vs parked cars
+    if (G.player.state === 'walk' && nearParked.length && parkedPush(pp.x, pp.z, 0.4) > 0.01) { pp.x = _pc.x; pp.z = _pc.z; }
+  }
+  for (let i = vehicles.length - 1; i >= 0; i--) {
+    const v = vehicles[i]; if (!v || !v.obj || v.dead) continue;
+    const o = v.obj, d2 = d2p(o.position.x, o.position.z);
+    if (v.hasPlayer && v.driver === 'player') { if (!inside) playerVehicleInterplay(v, dt); continue; }
+    if (inside) continue;
+    if (v.kind === 'streetcar') { updateStreetcar(v, dt, d2); continue; }
+    if (v.robotaxi || v.state) updateRobotaxiStates(v, dt);
+    if (v.ai) {
+      if (v.hasPlayer) { // robotaxi with the player aboard
+        if (v.state === 'trip' || v.state === 'arrived') { updateCar(v, dt, d2, frameNo + i); if (v.state === 'trip') v.tripDist = (v.tripDist || 0) + v.speed * dt; }
+        continue;
+      }
+      if (v.state === 'wait' || v.state === 'boarding') { v.speed = 0; continue; }
+      updateCar(v, dt, d2, frameNo + i);
+    } else if (v.rental && v.flash > 0) { v.flash -= dt; setLights(v, Math.floor(v.flash * 4) % 2 === 0); if (v.flash <= 0) setLights(v, G.clock.daylight() < 0.5); }
+    else if (v.parked && v.driverObj) v.driverObj.visible = d2 < 60 * 60;
+  }
+}
+
+export function debugState() { return { vehicles: vehicles.length, parked: parkedShown, slots: slot.n, tmpl: tmpl.size, robo: !!robo, rental: !!rental, streetcars: streetcars.length }; }

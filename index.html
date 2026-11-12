@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1033">
+<title>SF3AM — an open-world game by Daniel McKeown</title>
+<link rel="icon" href="art/sf3am-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<!-- HUD / top utility bar -->
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div class="pill" id="hud-clock"><span id="hud-icon">☀</span> <b id="hud-time">9:00 AM</b> <small id="hud-day">Day 1</small></div>
+    <div class="pill" id="hud-money">$0</div>
+    <div class="pill grow" id="hud-place">San Francisco</div>
+    <div class="pill" id="hud-weather" title="Weather"></div>
+    <button class="icon-btn" id="btn-phone" title="Phone (P)" aria-label="Phone">📱</button>
+    <button class="icon-btn" id="btn-mute" title="Mute (M)" aria-label="Mute">🔊</button>
+    <button class="icon-btn" id="btn-pause" title="Pause (Esc)" aria-label="Pause">⏸</button>
+  </div>
+  <div id="objective" class="hidden"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="heldbar" class="hidden"></div>
+  <div id="speedo" class="hidden"></div>
+  <div id="race-hud" class="hidden"></div>
+
+  <!-- On-screen controller (fixed pixel size; never scales with camera zoom) -->
+  <div id="controller">
+    <div id="dpad" aria-label="Directional pad">
+      <button data-dir="up" aria-label="Up">▲</button>
+      <button data-dir="left" aria-label="Left">◀</button>
+      <button data-dir="right" aria-label="Right">▶</button>
+      <button data-dir="down" aria-label="Down">▼</button>
+      <div id="dpad-nub"></div>
+    </div>
+    <div id="userbadge" title="Account">Player 1</div>
+    <div id="actionpad">
+      <button class="act a-top" data-act="talk" aria-label="Talk"><i>💬</i><b>/</b></button>
+      <button class="act a-right" data-act="act" aria-label="Interact"><i>👍</i><b>.</b></button>
+      <button class="act a-bottom" data-act="stop" aria-label="Stop / Exit"><i>⛔</i><b>,</b></button>
+      <button class="act a-left" data-act="bag" aria-label="Bag"><i>🎒</i><b>'</b></button>
+    </div>
+    <div id="sprint-wrap"><button id="btn-run" aria-label="Run">RUN</button></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<div id="dialogue" class="hidden"></div>
+
+<!-- generic modal -->
+<div id="modal-root" class="hidden"><div id="modal"><div id="modal-head"><h2 id="modal-title"></h2><button class="icon-btn small" id="modal-x" aria-label="Close">✕</button></div><div id="modal-body"></div><div id="modal-foot"></div></div></div>
+
+<!-- pause menu -->
+<div id="pause" class="overlay hidden">
+  <div class="panel">
+    <img class="logo-sm" src="art/sf3am-logo.svg" alt="SF3AM">
+    <h2>Paused</h2>
+    <button class="btn primary" id="pause-resume">Resume Game</button>
+    <button class="btn" id="pause-shot">Take Screenshot</button>
+    <button class="btn" id="pause-settings">Settings</button>
+    <button class="btn" id="pause-exit">Exit / Main Menu</button>
+    <p class="fine">Simulation frozen — NPCs, traffic, weather and time are paused.</p>
+  </div>
+</div>
+
+<!-- smartphone -->
+<div id="phone-root" class="hidden">
+  <div id="phone">
+    <div id="phone-notch"></div>
+    <div id="phone-status"><span id="phone-clock">9:00</span><span id="phone-net">SF3AM 5G</span></div>
+    <div id="phone-screen"></div>
+    <div id="phone-bar"><button id="phone-back" aria-label="Back">◀</button><button id="phone-home" aria-label="Home">●</button><button id="phone-close" aria-label="Close phone">▼</button></div>
+  </div>
+</div>
+
+<!-- title / loading -->
+<div id="title" class="overlay">
+  <div class="title-art"></div>
+  <div class="panel title-panel">
+    <img class="logo-lg" src="art/sf3am-logo.svg" alt="SF3AM logo">
+    <p class="tag">An open-world game of foggy hills, Victorians and robotaxis.</p>
+    <div id="title-load"><div id="title-bar"><span></span></div><small id="title-status">Loading…</small></div>
+    <div id="title-menu" class="hidden">
+      <label class="fld">Your name <input id="title-name" maxlength="24" placeholder="Player 1"></label>
+      <button class="btn primary" id="title-continue">Continue</button>
+      <button class="btn" id="title-new">New Game</button>
+      <button class="btn" id="title-settings">Settings &amp; Account</button>
+      <p class="fine" id="title-hint">WASD / arrows move · drag to orbit · wheel to zoom · ' bag · P phone · Esc pause</p>
+    </div>
+    <p class="credit">by <a href="https://danmckeown.info" target="_blank" rel="noopener">Daniel McKeown</a></p>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+<noscript><p style="color:#fff;padding:2em">SF3AM needs JavaScript and WebGL.</p></noscript>
+</body>
+</html>
