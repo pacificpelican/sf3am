@@ -100,7 +100,7 @@ let curTab = 'Account';
 registerApp({
   id: 'settings', name: 'Settings', icon: '⚙️', color: '#4b2188',
   render(root) {
-    const bar = el('div', { class: 'tabs' }); const body = el('div', {});
+    const bar = el('div', { class: 'tabs rows' }); const body = el('div', {});
     const show = t => {
       curTab = t; [...bar.children].forEach(b => b.classList.toggle('on', b.dataset.t === t));
       body.innerHTML = ''; TAB_RENDER[t](body, () => show(t));
