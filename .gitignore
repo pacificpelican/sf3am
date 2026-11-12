@@ -4,4 +4,6 @@ tmp_sessions/
 .sessions/
 node_modules/
 .vite/
+.parcel-cache/
+dist/
 *.log
