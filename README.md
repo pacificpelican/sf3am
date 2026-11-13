@@ -6,7 +6,7 @@
 
 **SF3AM** is a moody, low-poly, open-world browser game set in a simplified western San Francisco — Van Ness to Park Presidio, from Haight north: Pacific Heights, Fillmore, Japantown, Hayes Valley, Alamo Square, the Inner Richmond, the Presidio out to the Golden Gate Bridge, the Marina and the Wharf. It was built from [`prompt.md`](prompt.md), to the conventions in [`spec/`](spec/) (the Alta Redwood standards) and with the colour and mood of the artwork in [`art/`](art/).
 
-A game by [Daniel McKeown](https://danmckeown.info).
+A game by [Daniel McKeown](https://danieljmckeown.com). Created in 2026 in Washington state.
 
 ## Run it
 
@@ -36,7 +36,7 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 - `index.html`, `css/` — shell, HUD, controller, phone UI
 - `js/` — `main.js` (loop/state), `world.js` + `world/` (map), `models.js` + `models/` (characters, animals, vehicles), feature modules (`npcs`, `traffic`, `animals`, `items`, `interiors`, `apps`, `races`, `club`, `dogs`, `story`), `settings.js` (phone settings, screenshots, PDF export), `storage.js`, `ai.js`, `audio.js`
 - `api/` — optional PHP backend (auth, save/load, AI proxy)
-- `lib/` — vendored three.js (MIT)
+- `lib/` — vendored three.js (MIT license)
 - `art/`, `spec/`, `prompt.md` — art direction, design standards and the original brief
 
 ## Known limitations

@@ -146,7 +146,7 @@ function muralTexture() {
   // signature
   x.fillStyle = 'rgba(20,8,40,.35)'; x.fillRect(W - 300, H - 70, 280, 52);
   x.fillStyle = '#fff6e6'; x.font = "italic 700 40px 'Trebuchet MS',Georgia,serif"; x.textBaseline = 'middle'; x.fillText('D. McKeown', W - 288, H - 50);
-  x.font = '600 14px system-ui,sans-serif'; x.fillStyle = '#ffd27a'; x.fillText("SF3AM '26 · danmckeown.info", W - 288, H - 28);
+  x.font = '600 14px system-ui,sans-serif'; x.fillStyle = '#ffd27a'; x.fillText("SF3AM '26 · danieljmckeown.com", W - 296, H - 28);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   return tex;
 }

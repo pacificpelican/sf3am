@@ -162,8 +162,10 @@ const TAB_RENDER = {
     b.append(el('div', { style: 'text-align:center' }, el('img', { src: 'art/sf3am-logo.svg', alt: 'SF3AM', style: 'width:78%;border-radius:12px' }),
       el('p', {}, 'A game by ', el('a', { href: CREDIT_URL, target: '_blank', rel: 'noopener' }, CREDIT_NAME)),
       el('p', { class: 'fine' }, 'Built to the ', el('a', { href: STUDIO_URL, target: '_blank', rel: 'noopener' }, 'Alta Redwood'), ' standards for game design.'),
-      el('p', { class: 'fine' }, 'Artwork in the art folder by D. McKeown. 3D engine: three.js (MIT). Dialogue is enhanced by Ollama or a cloud LLM when configured; otherwise deterministic fallback dialogue is used.'),
-      el('p', { class: 'fine' }, 'SF3AM first appeared as a reference in the Coffee Craft game.')));
+      el('p', { class: 'fine' }, 'Created in 2026 in Washington state.'),
+      el('p', { class: 'fine' }, 'Artwork in the art folder by D. McKeown. 3D engine: three.js (MIT license, a free and open-source license). Dialogue is enhanced by Ollama or a cloud LLM when configured; otherwise deterministic fallback dialogue is used.'),
+      el('p', { class: 'fine' }, 'SF3AM first appeared as a reference in the ', el('a', { href: 'https://github.com/pacificpelican/coffee-craft', target: '_blank', rel: 'noopener' }, 'Coffee Craft'), ' game.'),
+      el('p', { class: 'fine' }, 'The Golden Sun Public Library features ', el('i', {}, 'White Fang'), ' by Jack London (first published in 1906; public domain). The game quotes only the novel’s opening line, plus a short summary written for the game; it does not reproduce a particular printed edition.')));
   },
   Terms(b) { b.append(el('p', { class: 'fine' }, 'Last updated: ' + LAST_UPDATED), el('div', { class: 'sys-term', html: TERMS })); },
   'Privacy Policy'(b) { b.append(el('p', { class: 'fine' }, 'Last updated: ' + LAST_UPDATED), el('div', { class: 'sys-term', html: PRIVACY })); },
@@ -184,14 +186,15 @@ function deleteFlow() {
   });
 }
 
-const TERMS = `<h4>1. The game</h4>SF3AM is a free browser game by ${CREDIT_NAME}, provided as-is for entertainment, with no warranty.
-<h4>2. Accounts</h4>Accounts are optional. You are responsible for your password. Usernames must not be offensive or impersonate others.
-<h4>3. Fiction</h4>All characters, businesses, dialogue and events are fictional, even where they share names with real places. AI-generated dialogue and items may be unpredictable.
-<h4>4. Acceptable use</h4>Do not attack the server, scrape accounts, or use the game to harass others. Accounts abusing the service may be removed.
-<h4>5. Content you export</h4>Screenshots and printable pages carry an attribution bar crediting the game; please keep it when sharing.
-<h4>6. Changes</h4>These terms may change; the date above shows the latest revision.`;
+const TERMS = `<h4>1. The game</h4>SF3AM is a free browser game created by ${CREDIT_NAME}, provided as-is for entertainment, with no warranty.
+<h4>2. Who runs this site</h4>The person or organization that deployed and hosts this particular copy of the game (the "site operator") is responsible for this site: its server and web host, its accounts and stored data, its availability, any analytics, and any AI services it connects to. The game's author is not responsible for copies deployed or modified by others. Questions or problems with a specific site should go to whoever runs it.
+<h4>3. Accounts</h4>Accounts are optional. You are responsible for your password. Usernames must not be offensive or impersonate others.
+<h4>4. Fiction</h4>All characters, businesses, dialogue and events are fictional, even where they share names with real places. AI-generated dialogue and items may be unpredictable.
+<h4>5. Acceptable use</h4>Do not attack the server, scrape accounts, or use the game to harass others. Accounts abusing the service may be removed by the site operator.
+<h4>6. Content you export</h4>Screenshots and printable pages carry an attribution bar crediting the game; please keep it when sharing.
+<h4>7. Changes</h4>These terms may change; the date above shows the latest revision.`;
 const PRIVACY = `<h4>What we store</h4>If you play as a guest, your save stays in your browser (IndexedDB/localStorage). If you register, your username, a salted password hash and your save data are stored on the game server (SQLite or MySQL) or, without a server, only on your device.
-<h4>AI features</h4>When an AI endpoint is configured, short NPC dialogue prompts (never your password or account details) are sent to that endpoint — a local Ollama server or a cloud provider chosen by the host. Without one, built-in fallback dialogue is used.
-<h4>No tracking</h4>The game does not use advertising or analytics cookies. A PHP session cookie is set only when you log in on a PHP-enabled host.
-<h4>Deleting your data</h4>Settings → Account → Delete account permanently erases your account, stats and saves. Guests can clear site data in their browser.
-<h4>Contact</h4>See <a href="${CREDIT_URL}" target="_blank" rel="noopener">${CREDIT_URL}</a>.`;
+<h4>AI features</h4>When an AI endpoint is configured, short NPC dialogue prompts (never your password or account details) are sent to that endpoint — a local Ollama server or a cloud provider chosen by the site operator. Without one, built-in fallback dialogue is used. Messages written by the AI are marked with a small gray "AI".
+<h4>Tracking and analytics</h4>The game itself does not include advertising or analytics code. However, tracking may happen depending on how this copy of the game is deployed: the site operator or their web host may collect server logs, IP addresses or analytics, and in some cases may use analytics tools or cookies. Check with whoever runs this site for the details. A PHP session cookie is used only when you log in on a PHP-enabled host.
+<h4>Deleting your data</h4>Settings → Account → Delete account permanently erases your account, stats and saves. Guests can clear site data in their browser. Data kept by a web host or analytics provider is controlled by the site operator.
+<h4>Contact</h4>For this site, contact whoever runs it. For the game itself, see <a href="${CREDIT_URL}" target="_blank" rel="noopener">${CREDIT_URL}</a>.`;

@@ -70,7 +70,7 @@ export function fileStamp(d = new Date()) { return stamp(d).replace(/[: ]/g, m =
 
 export const GAME_NAME = 'SF3AM';
 export const CREDIT_NAME = 'Daniel McKeown';
-export const CREDIT_URL = 'https://danmckeown.info';
+export const CREDIT_URL = 'https://danieljmckeown.com';
 export const WATERMARK = () => `${GAME_NAME} by ${CREDIT_NAME} ${CREDIT_URL} -- ${stamp()}`;
 
 export const isTouch = matchMedia('(pointer: coarse)').matches;
