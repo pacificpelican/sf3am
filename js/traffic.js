@@ -809,6 +809,32 @@ function playerVehicleInterplay(v, dt) {
 }
 
 // ------------------------------------------------------------------------------------------------ queries
+const _bo = { x: 0, z: 0 };
+/**
+ * resolveBodies(out{x,z}, r) — pushes a circle (a pedestrian or the player on foot) out of parked cars and moving vehicles.
+ * Writes into `out`; returns true if it moved. Used by the player controller (below) and by npcs.js.
+ */
+export function resolveBodies(out, r) {
+  let moved = false;
+  if (nearParked.length && parkedPush(out.x, out.z, r) > 0.01) { out.x = _pc.x; out.z = _pc.z; moved = true; }
+  for (let i = 0; i < vehicles.length; i++) {
+    const v = vehicles[i]; if (!v || !v.obj || v.dead || v.hasPlayer || !v.obj.visible) continue;
+    const o = v.obj, dm = o.userData && o.userData.dims;
+    const hl = ((dm && dm.l) || v.def.len || 4.4) * 0.5, hw = ((dm && dm.w) || 1.9) * 0.5;
+    const dx = out.x - o.position.x, dz = out.z - o.position.z, R = hl + r + 0.6;
+    if (dx * dx + dz * dz > R * R) continue;
+    const h = v.heading != null ? v.heading : o.rotation.y, sh = Math.sin(h), ch = Math.cos(h);
+    const lx = dx * ch - dz * sh, lz = dx * sh + dz * ch, ex = hw + r, ez = hl + r;
+    if (Math.abs(lx) < ex && Math.abs(lz) < ez) {
+      const px = ex - Math.abs(lx), pz = ez - Math.abs(lz);
+      let ox = 0, oz = 0;
+      if (px < pz) ox = (lx >= 0 ? 1 : -1) * px; else oz = (lz >= 0 ? 1 : -1) * pz;
+      out.x += ox * ch + oz * sh; out.z += -ox * sh + oz * ch; moved = true;
+    }
+  }
+  return moved;
+}
+
 export function movingNear(x, z, r) {
   for (let i = 0; i < vehicles.length; i++) {
     const v = vehicles[i]; if (!v.obj || v.parked || Math.abs(v.speed) < 1.5) continue;
@@ -836,8 +862,8 @@ export function update(dt) {
     const moved = (pp.x - lastPX) ** 2 + (pp.z - lastPZ) ** 2;
     if (parkedAcc > 0.5 || moved > 100) { parkedAcc = 0; lastPX = pp.x; lastPZ = pp.z; refreshParked(); }
     spawnT -= dt; if (spawnT <= 0) { spawnT = 0.25; manageTraffic(); }
-    // walking player vs parked cars
-    if (G.player.state === 'walk' && nearParked.length && parkedPush(pp.x, pp.z, 0.4) > 0.01) { pp.x = _pc.x; pp.z = _pc.z; }
+    // walking player vs parked and moving vehicles
+    if (G.player.state === 'walk') { _bo.x = pp.x; _bo.z = pp.z; if (resolveBodies(_bo, 0.4)) { pp.x = _bo.x; pp.z = _bo.z; if (G.player.obj) G.player.obj.position.copy(pp); } }
   }
   for (let i = vehicles.length - 1; i >= 0; i--) {
     const v = vehicles[i]; if (!v || !v.obj || v.dead) continue;

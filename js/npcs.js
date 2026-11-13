@@ -25,6 +25,7 @@ const OUTFIT_PORTRAIT = { cop: ['👮‍♀️', '👮'], chef: ['👩‍🍳', 
 
 const SPAWN_R = 170, DESPAWN_R = 225;
 const _out = [];
+const _bd = { x: 0, z: 0 };
 const grid = new Grid(6);
 const _tmpV = new THREE.Vector3();
 let looks = [];
@@ -619,6 +620,8 @@ function updateNpc(n, dt, d2, frame) {
   // ground + collision
   if (n.state === 'walk' || n.state === 'flee' || n.state === 'gawk') {
     if (near || frame % 3 === 0) { const c = W.collide(p.x, p.z, 0.32); p.x = c.x; p.z = c.z; }
+    // pedestrians can't walk through parked or moving cars either
+    if (near && !n.interior) { const T = G.mods.traffic; if (T && T.resolveBodies) { _bd.x = p.x; _bd.z = p.z; if (T.resolveBodies(_bd, 0.32)) { p.x = _bd.x; p.z = _bd.z; } } }
     if (n.state === 'walk' && n.script) { /* direct walks may graze walls; collide handles it */ }
     p.y = damp(p.y, W.groundAt(p.x, p.z), 14, dt);
   }
@@ -689,8 +692,15 @@ export function update(dt) {
     const n = list[i]; if (n.interior || !n.obj) continue;
     const dx = n.pos.x - pp.x, dz = n.pos.z - pp.z, d2 = dx * dx + dz * dz;
     updateNpc(n, dt, d2, frameNo + i);
-    // keep the player from clipping through pedestrians
-    if (d2 < 0.5 && G.player.state === 'walk') { const d = Math.sqrt(d2) || 0.01, k = (0.72 - d) / d * 0.5; n.pos.x += dx * k; n.pos.z += dz * k; }
+    // the player and pedestrians are solid to each other: walkers give way (shared), people holding position (posts, queues,
+    // conversations, benches) hold their ground and the player is moved out instead
+    if (d2 < 0.52 && G.player.state === 'walk') {
+      const d = Math.sqrt(d2) || 0.01, pen = 0.72 - d;
+      const ux = d2 > 1e-6 ? dx / d : Math.sin(G.player.heading), uz = d2 > 1e-6 ? dz / d : Math.cos(G.player.heading);
+      const hold = n.fixed || n.lock || n.state === 'stand' || n.state === 'sit' || n.state === 'talk' || n.state === 'wait' || n.state === 'gawk';
+      if (hold) { pp.x -= ux * pen; pp.z -= uz * pen; if (G.player.obj) G.player.obj.position.x = pp.x, G.player.obj.position.z = pp.z; }
+      else { n.pos.x += ux * pen * 0.6; n.pos.z += uz * pen * 0.6; pp.x -= ux * pen * 0.4; pp.z -= uz * pen * 0.4; }
+    }
   }
   socialize(frameNo);
   updateBubbles(dt);
