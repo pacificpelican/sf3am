@@ -313,7 +313,7 @@ function attachToRoad(v, x, z, heading) {
 function tIn(e, node) { const n = nodeInfo[node]; return Math.min(n.tin, e.len * 0.33); }
 
 function enterEdge(c, e, dir, s, planNext = true) {
-  c.e = e; c.dir = dir; c.seg = 0;
+  c.e = e; c.dir = dir; c.seg = 0; c.bypass = null; c.u = null;
   const sn = dir > 0 ? e.a : e.b, en = dir > 0 ? e.b : e.a, A = nodes[sn];
   c.sn = sn; c.en = en; c.ax = A.x; c.az = A.z; c.ux = e.dx * dir; c.uz = e.dz * dir; c.rx = -c.uz; c.rz = c.ux;
   c.s0 = tIn(e, sn); c.s1 = e.len - tIn(e, en);
@@ -383,6 +383,12 @@ const _pos = { x: 0, z: 0, hx: 0, hz: 1 };
 function carPose(c) {
   if (c.seg === 0) {
     _pos.x = c.ax + c.ux * c.s + c.rx * c.lat; _pos.z = c.az + c.uz * c.s + c.rz * c.lat; _pos.hx = c.ux; _pos.hz = c.uz;
+  } else if (c.seg === 2) { // U-turn: half-ellipse from the lane into the opposite lane, ending pointed the other way
+    const u = c.u, a = Math.PI * c.tu, sA = u.s0 + u.k * Math.sin(a), lt = u.l0 + (u.l2 - u.l0) * (1 - Math.cos(a)) * 0.5;
+    const ds = u.k * Math.cos(a), dl = (u.l2 - u.l0) * Math.sin(a) * 0.5;
+    _pos.x = c.ax + c.ux * sA + c.rx * lt; _pos.z = c.az + c.uz * sA + c.rz * lt;
+    _pos.hx = c.ux * ds + c.rx * dl; _pos.hz = c.uz * ds + c.rz * dl;
+    if (Math.abs(_pos.hx) + Math.abs(_pos.hz) < 1e-4) { _pos.hx = -c.ux; _pos.hz = -c.uz; }
   } else {
     const u = c.tu, iu = 1 - u;
     _pos.x = iu * iu * c.b0x + 2 * iu * u * c.b1x + u * u * c.b2x; _pos.z = iu * iu * c.b0z + 2 * iu * u * c.b1z + u * u * c.b2z;
@@ -394,7 +400,8 @@ const NODE_OBS = 3.0;
 function frontGap(c, look) {
   let gap = 1e9;
   const fx = Math.sin(c.heading), fz = Math.cos(c.heading), px = c.obj.position.x, pz = c.obj.position.z;
-  const turning = c.seg === 1, halfLat = turning ? 2.0 : 1.55, len = c.def.len;
+  const turning = c.seg !== 0, weaving = c.bypass && c.bypass.kind === 'weave';
+  const halfLat = c.bypass ? 2.15 : turning ? 2.0 : 1.55, len = c.def.len;
   for (let i = 0; i < vehicles.length; i++) {
     const o = vehicles[i]; if (o === c || !o.obj || o.dead) continue;
     if (o.parked && !o.obj.visible) continue;
@@ -403,7 +410,7 @@ function frontGap(c, look) {
     const lat = Math.abs(dx * fz - dz * fx);
     const w = halfLat + ((o.def.len || 4) > 6 ? 0.5 : 0);
     if (lat > w) continue;
-    if (!o.parked && !o.hasPlayer && Math.abs(o.speed) > 0.5) { const oh = o.heading; if (Math.sin(oh) * fx + Math.cos(oh) * fz < -0.6 && lat > 0.9) continue; }
+    if (!o.parked && !o.hasPlayer && Math.abs(o.speed) > 0.5 && !weaving) { const oh = o.heading; if (Math.sin(oh) * fx + Math.cos(oh) * fz < -0.6 && lat > 0.9) continue; }
     const g = fwd - (len + (o.def.len || 4)) * 0.5;
     if (g < gap) gap = g;
   }
@@ -425,17 +432,18 @@ let honkT = 0;
 function updateCar(c, dt, d2, frame) {
   const near = d2 < 110 * 110;
   c.t += dt;
+  if (c.patience === undefined) initTemper(c);
   // ---- decide target speed
-  let target = c.seg === 1 ? Math.min(c.vlim, 5.2) : c.vlim;
+  let target = c.seg === 0 ? c.vlim : Math.min(c.vlim, c.seg === 2 ? 3.2 : 5.2);
   if (c.hold > 0) { c.hold -= dt; target = 0; }
-  let stopDist = 1e9;
+  let stopDist = 1e9, redStop = false;
   if (c.seg === 0) {
     if (c.stopHere) stopDist = c.s1 - c.s;
     else if (c.s < c.sStop) {
       const nn = nodes[c.en];
       if (nn.signal) {
         const st = W.signals.state(nn, axisOf(c.e)), dstop = c.sStop - c.s - c.def.len * 0.5 - 0.5;
-        if (st === 'red' || (st === 'yellow' && dstop > c.speed * 1.1 + 1.5)) stopDist = dstop;
+        if (st === 'red' || (st === 'yellow' && dstop > c.speed * 1.1 + 1.5)) { stopDist = dstop; redStop = true; }
         else if (st === 'green' && c.sStop - c.s < 25 && nodeCrowded(c)) stopDist = dstop;
       }
     }
@@ -444,23 +452,46 @@ function updateCar(c, dt, d2, frame) {
     if (toTurn < 26 && c.ne && (c.ne !== c.e)) { const dot = c.ne.dx * c.ndir * c.ux + c.ne.dz * c.ndir * c.uz; if (dot < 0.85) target = Math.min(target, 4.5 + toTurn * 0.25); }
   }
   const look = 6 + c.speed * 1.8;
-  const gap = frontGap(c, look);
+  const gap = (c.seg === 2 && c.tu < 0.6) ? 1e9 : frontGap(c, look); // the first part of a U-turn swings clear of whoever is blocking
   let lim = target;
   const gs = Math.min(gap - 2.2, stopDist);
   if (gs < 1e8) lim = Math.min(lim, Math.sqrt(Math.max(0, 2 * 6 * Math.max(0, gs))) * 0.95);
   if (gap < 3.2 || (stopDist < 0.4 && !c.stopHere)) lim = 0;
   // blocked horn / patience
   if (c.speed < 0.3 && lim === 0 && gap < 6) { c.blockT = (c.blockT || 0) + dt; if (c.blockT > 3.5 && G.audio && d2 < 40 * 40 && G.time - honkT > 1.6 && gap < 4) { honkT = G.time; G.audio.sfx('honk'); c.blockT = 0; } } else c.blockT = 0;
+  // ---- growing impatience: after a personal amount of time stuck, try to weave / mount the kerb / turn around
+  if (c.seg === 0 && c.speed < 0.4 && lim === 0 && !redStop && !(c.hold > 0) && !(c.stopHere && c.s1 - c.s < 1.2)) c.stuckT += dt;
+  else if (c.speed > 1) c.stuckT = Math.max(0, c.stuckT - dt * 3);
+  if (c.manCool > 0) c.manCool -= dt;
+  if (!c.bypass && c.seg === 0 && c.stuckT > c.patience && c.manCool <= 0) {
+    c.tryT -= dt;
+    if (c.tryT <= 0) { c.tryT = 0.7 + rnd() * 1.2; tryManeuver(c, c.stuckT - c.patience, d2); }
+  }
   const a = lim > c.speed ? c.def.accel * 0.4 : 9;
   c.speed += clamp(lim - c.speed, -a * dt, a * dt);
   if (c.speed < 0.02 && lim === 0) c.speed = 0;
   const adv = c.speed * dt;
   // ---- advance
+  const lat0 = c.lat;
   if (c.seg === 0) {
     c.s += adv;
-    c.lat += (c.stopHere && c.stop ? (c.s1 - c.s < 28 ? edgeKerb(c.e) : c.laneOff) - c.lat : c.laneOff - c.lat) * Math.min(1, dt * 1.5);
-    if (c.s >= c.s1 && !c.stopHere) { c.s = c.s1; startTurn(c); }
+    if (c.bypass) {
+      const b = c.bypass;
+      if (c.s >= b.until) { // rejoin once the lane beside/ahead is free (or we run out of road)
+        if (c.s >= b.hardEnd || homeLaneClear(c)) c.bypass = null; else b.until = Math.min(b.until + 6, b.hardEnd);
+      }
+    }
+    if (c.bypass || c.rejoin) {
+      const want = c.bypass ? c.bypass.lat : c.laneOff, step = 2.3 * dt;
+      c.lat += clamp(want - c.lat, -step, step);
+      c.rejoin = !c.bypass && Math.abs(c.laneOff - c.lat) > 0.05;
+    } else c.lat += (c.stopHere && c.stop ? (c.s1 - c.s < 28 ? edgeKerb(c.e) : c.laneOff) - c.lat : c.laneOff - c.lat) * Math.min(1, dt * 1.5);
+    c.latV = damp(c.latV || 0, dt > 0 ? (c.lat - lat0) / dt : 0, 8, dt);
+    if (c.s >= c.s1 && !c.stopHere) { c.s = c.s1; c.bypass = null; startTurn(c); }
     else if (c.stopHere && c.s >= c.s1 - 0.8 && c.speed < 0.4) arrive(c);
+  } else if (c.seg === 2) {
+    c.tu += adv / c.tlen;
+    if (c.tu >= 1) finishUturn(c);
   } else {
     c.tu += adv / c.tlen;
     if (c.tu >= 1) { const ne = c.ne, nd = c.ndir; enterEdge(c, ne, nd, tIn(ne, nd > 0 ? ne.a : ne.b), true); c.lat = c.laneOff; }
@@ -469,8 +500,9 @@ function updateCar(c, dt, d2, frame) {
   carPose(c);
   const o = c.obj;
   o.position.x = _pos.x; o.position.z = _pos.z;
-  const hh = Math.atan2(_pos.hx, _pos.hz);
-  c.heading = c.seg === 1 ? hh : hh; 
+  let hh = Math.atan2(_pos.hx, _pos.hz);
+  if (c.seg === 0 && (c.bypass || c.rejoin) && Math.abs(c.latV) > 0.05) hh -= clamp(Math.atan2(c.latV, Math.max(c.speed, 2.2)), -0.55, 0.55); // steer into the move
+  c.heading = hh;
   if (near || frame % 4 === 0) {
     const sh = Math.sin(c.heading), ch = Math.cos(c.heading), half = c.def.len * 0.5;
     const gf = W.groundAt(_pos.x + sh * half, _pos.z + ch * half), gb = W.groundAt(_pos.x - sh * half, _pos.z - ch * half);
@@ -481,6 +513,90 @@ function updateCar(c, dt, d2, frame) {
   if (near) { const u = o.userData; if (u.animate) u.animate(dt, c.speed); }
   if (c.driverObj) c.driverObj.visible = d2 < 75 * 75;
   if (frame % 30 === 0) { const dark = G.clock.daylight() < 0.55 || (G.weather && G.weather.rain > 0.5); if (near) setLights(c, dark); }
+}
+
+// ------------------------------------------------------------------------------------------------ impatience (stuck-in-traffic behaviour)
+// Every AI car has its own patience. A jam is allowed to play out; once a car has been stuck behind another car for its
+// personal time (~14-36 s) it becomes more and more likely to weave around the queue in the opposite lane, mount the kerb /
+// lawn beside the road, or turn around. Nothing here changes how many cars exist.
+const MAN = { weave: 0, kerb: 0, uturn: 0 };
+function initTemper(c) {
+  c.patience = (14 + rnd() * 22) * (c.robotaxi ? 0.75 : 1);   // seconds stuck before getting restless
+  c.temper = 0.55 + rnd() * 0.9;                              // how quickly restlessness turns into action
+  c.kerbAt = 3 + rnd() * 9; c.uturnAt = 6 + rnd() * 14;       // extra seconds before the bolder moves are on the table
+  c.wWeave = 0.5 + rnd(); c.wKerb = 0.3 + rnd(); c.wUturn = 0.3 + rnd();
+  c.stuckT = 0; c.tryT = 1 + rnd(); c.manCool = 0; c.bypass = null; c.rejoin = false; c.latV = 0;
+}
+
+// any vehicle in a band of the road: `along` = metres from the edge start, `lat` = right of the centreline
+function bandBlocked(c, lat, a0, a1, movingOnly, half = 2.1) {
+  for (let i = 0; i < vehicles.length; i++) {
+    const o = vehicles[i]; if (o === c || !o.obj || o.dead) continue;
+    const dx = o.obj.position.x - c.ax, dz = o.obj.position.z - c.az;
+    const al = dx * c.ux + dz * c.uz, lt = dx * c.rx + dz * c.rz, hl = (o.def.len || 4) * 0.5;
+    if (al + hl < a0 || al - hl > a1) continue;
+    if (Math.abs(lt - lat) < half && (!movingOnly || Math.abs(o.speed) > 1.5)) return true;
+  }
+  return false;
+}
+const homeLaneClear = (c) => !bandBlocked(c, c.laneOff, c.s - 5, c.s + 9, false);
+
+// would the path (lane shift over ~8 m, then straight on) hit parked cars, walls, trees or pedestrians?
+function bypassPathOK(c, lat, len, offRoad) {
+  const l0 = c.lat, npcs = G.mods.npcs;
+  for (let d = 2; d <= len; d += 3) {
+    const k = clamp((d - 2) / 8, 0, 1), lt = l0 + (lat - l0) * (k * k * (3 - 2 * k));
+    const s = c.s + d, x = c.ax + c.ux * s + c.rx * lt, z = c.az + c.uz * s + c.rz * lt;
+    if (nearParked.length && parkedPush(x, z, 0.95) > 0.02) return false;
+    if (offRoad) {
+      const cc = W.collide(x, z, 1.3); if (Math.hypot(cc.x - x, cc.z - z) > 0.15) return false;
+      const sf = W.surfaceAt(x, z); if (sf === 'water' || sf === 'building' || sf === 'bridge' || sf === 'pier') return false;
+      if (npcs && npcs.anyNear && npcs.anyNear(x, z, 2.4)) return false;
+    }
+  }
+  return true;
+}
+function weaveClear(c, L) {
+  const lat = -c.laneOff;
+  return bypassPathOK(c, lat, L, false) && !bandBlocked(c, lat, c.s - 6, c.s + L + 12, false, 2.3) && !bandBlocked(c, lat, c.s + L + 12, c.s + L + 75, true, 2.5);
+}
+function uturnClear(c) {
+  const lat = -c.laneOff;
+  return !bandBlocked(c, lat, c.s - 12, c.s + 12, false, 2.4) && !bandBlocked(c, lat, c.s + 12, c.s + 55, true, 2.5);
+}
+const canReroute = (c) => (!c.route && !c.goal) || !!c.tripDest;
+
+function tryManeuver(c, over, d2) {
+  const e = c.e; if (!e) return;
+  if (rnd() > Math.min(0.9, 0.2 + over * 0.04) * c.temper) return;   // the longer it has gone on, the likelier
+  const room = c.s1 - c.s, big = c.def.len > 5.4 || c.kind === 'bus' || c.kind === 'truck';
+  const opts = [];
+  if (room > 22 && e.width >= 8.5 && weaveClear(c, 26)) opts.push(['weave', c.wWeave]);
+  if (over > c.kerbAt && room > 24 && !big && e.type !== 'alley' && e.width >= 8.5 && bypassPathOK(c, e.width * 0.5 + 1.7, 20, true)) opts.push(['kerb', c.wKerb]);
+  if (over > c.uturnAt && room > 12 && c.s - c.s0 > 4 && !big && e.type !== 'alley' && e.width >= 9.5 && canReroute(c) && uturnClear(c)) opts.push(['uturn', c.wUturn]);
+  if (!opts.length) return;
+  let r = rnd() * opts.reduce((a, o) => a + o[1], 0), pick = opts[0][0];
+  for (const o of opts) { r -= o[1]; if (r <= 0) { pick = o[0]; break; } }
+  if (G.audio && d2 < 45 * 45 && G.time - honkT > 1.2) { honkT = G.time; G.audio.sfx('honk'); }
+  c.stuckT = 0; c.manCool = pick === 'uturn' ? 25 : 12; MAN[pick]++;
+  if (pick === 'uturn') startUturn(c);
+  else {
+    const kerb = pick === 'kerb', hard = c.s1 - (kerb ? 14 : 10);
+    c.bypass = { kind: pick, lat: kerb ? e.width * 0.5 + 1.7 : -c.laneOff, until: Math.max(c.s + 8, Math.min(c.s + (kerb ? 20 : 26), hard)), hardEnd: hard };
+  }
+}
+
+function startUturn(c) {
+  const l0 = c.lat, l2 = -c.laneOff, k = 2.0 + Math.max(0, c.def.len - 4) * 0.3, b = Math.abs(l2 - l0) * 0.5;
+  c.u = { s0: c.s, l0, l2, k };
+  c.tlen = Math.max(4, Math.PI * Math.sqrt((k * k + b * b) / 2)); c.tu = 0; c.seg = 2;
+}
+function finishUturn(c) {
+  const e = c.e, s = e.len - c.u.s0;
+  c.route = null; c.goal = null; c.stop = null; c.stopHere = false;
+  enterEdge(c, e, -c.dir, s, true);
+  c.lat = c.laneOff; c.stuckT = 0; c.manCool = 25;
+  if (c.tripDest && (c.state === 'trip' || c.state === 'approach')) planStop(c, c.tripDest.x, c.tripDest.z);
 }
 
 // do not enter the junction if the exit lane of the next edge is occupied (stops gridlock in boxes)
@@ -550,6 +666,7 @@ export function callRobotaxi() {
   enterEdge(v, e, dir, clamp(dir > 0 ? s : e.len - s, 6, e.len - 6), true);
   pickNextSafe(v);
   if (!planStop(v, pp.x, pp.z)) { removeVeh(v); toast('No robotaxi available right now.'); return null; }
+  v.tripDest = { x: pp.x, z: pp.z };
   v.eta = (v.routeLen || 200) / 8.5;
   v.onArrive = () => {
     v.state = 'wait'; v.noControl = true; v.waitT = 0;
@@ -582,7 +699,7 @@ export function robotaxiTo(dest) {
   if (!v || v.dead) { toast('Call a robotaxi first.'); return false; }
   if (!G.player.vehicle || G.player.vehicle !== v) { toast('Get in the robotaxi first.'); return false; }
   const x = dest.x, z = dest.z;
-  v.state = 'trip'; v.destName = dest.name || 'your destination'; v.tripDist = 0; v.noControl = true; v.speed = 0;
+  v.state = 'trip'; v.destName = dest.name || 'your destination'; v.tripDist = 0; v.noControl = true; v.speed = 0; v.tripDest = { x, z };
   if (!v.e) { toast('The robotaxi is stuck.'); return false; }
   resumeDriving(v);
   if (!planStop(v, x, z)) { toast('No route found.'); return false; }
@@ -884,4 +1001,4 @@ export function update(dt) {
   }
 }
 
-export function debugState() { return { vehicles: vehicles.length, parked: parkedShown, slots: slot.n, tmpl: tmpl.size, robo: !!robo, rental: !!rental, streetcars: streetcars.length }; }
+export function debugState() { return { vehicles: vehicles.length, parked: parkedShown, slots: slot.n, tmpl: tmpl.size, robo: !!robo, rental: !!rental, streetcars: streetcars.length, maneuvers: { ...MAN } }; }
