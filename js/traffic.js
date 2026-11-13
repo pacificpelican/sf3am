@@ -802,21 +802,35 @@ function updateStreetcar(v, dt, d2) {
   // other vehicles ahead
   const gap = streetcarGap(v);
   if (gap < 12) target = Math.min(target, Math.max(0, (gap - 5) * 0.8));
+  // never sit blocked for long: after ~10 s of being held up mid-line, creep on (cars give way / impatience clears the rest)
+  if (target < 0.3 && s.state === 'run' && gap < 12) { s.blockT = (s.blockT || 0) + dt; if (s.blockT > 10 && gap > 0.5) target = 1.4; } else s.blockT = 0;
   v.speed += clamp(target - v.speed, -2.2 * dt, 1.1 * dt);
   s.x += dir * v.speed * dt;
   const wantLat = s.dir * -1.35;
   s.lat += (wantLat - s.lat) * Math.min(1, dt * 0.8);
-  const o = v.obj;
-  o.position.x = s.x; o.position.z = s.z + s.lat; o.position.y = W.groundAt(s.x, s.z) + 0.02;
-  v.heading = s.dir > 0 ? Math.PI / 2 : -Math.PI / 2; o.rotation.y = v.heading;
+  const o = v.obj, zz = s.z + s.lat;
+  o.position.x = s.x; o.position.z = zz;
+  v.heading = s.dir > 0 ? Math.PI / 2 : -Math.PI / 2; o.rotation.order = 'YXZ'; o.rotation.y = v.heading;
+  // follow the hill: pitch to the slope under the car's ends and sit on the highest of ends-average / middle so neither end digs in
+  const half = (v.def.len || 14.4) * 0.5 - 1.2, sh = Math.sin(v.heading), ch = Math.cos(v.heading);
+  const gf = W.groundAt(s.x + sh * half, zz + ch * half), gb = W.groundAt(s.x - sh * half, zz - ch * half), gm = W.groundAt(s.x, zz);
+  const ty = Math.max((gf + gb) * 0.5, gm) + 0.02, tp = -Math.atan2(gf - gb, half * 2);
+  o.position.y = d2 < 250 * 250 ? damp(o.position.y, ty, 10, dt) : ty;
+  o.rotation.x = d2 < 250 * 250 ? damp(o.rotation.x, tp, 6, dt) : tp;
   if (d2 < 150 * 150) o.userData.animate && o.userData.animate(dt, v.speed);
 }
+// Cars crossing the line are the ones that give way to a streetcar, so only vehicles on the track's own line count as "ahead"
+// (otherwise a tram and cross traffic can wait for each other forever).
 function streetcarGap(v) {
   const s = v.sc; let gap = 1e9;
   for (let i = 0; i < vehicles.length; i++) {
-    const o = vehicles[i]; if (o === v || !o.obj) continue;
+    const o = vehicles[i]; if (o === v || !o.obj || o.dead) continue;
     const dx = (o.obj.position.x - v.obj.position.x) * s.dir, dz = Math.abs(o.obj.position.z - v.obj.position.z);
-    if (dx > 0 && dx < 40 && dz < 2.3) gap = Math.min(gap, dx - 7 - (o.def.len || 4) * 0.5);
+    if (dx > 0 && dx < 40 && dz < 2.3) {
+      const oh = o.heading || 0;
+      if (Math.abs(Math.sin(oh)) < 0.6 && (o.def.len || 4) < 9) continue; // crossing perpendicular: it yields to us
+      gap = Math.min(gap, dx - 8.4 - (o.def.len || 4) * 0.5);
+    }
   }
   const p = G.player.pos; const dx = (p.x - v.obj.position.x) * s.dir;
   if (!G.player.vehicle && dx > 0 && dx < 25 && Math.abs(p.z - v.obj.position.z) < 1.8) gap = Math.min(gap, dx - 7.5);
