@@ -5,6 +5,8 @@ import { G, $, $$, clamp, bus } from './core.js';
 export const input = {
   axis: { x: 0, y: 0 },      // x: right+, y: forward+ (camera-relative intent)
   run: false,
+  auto: null,                // {wx, wz, run}: world-space walking intent injected by the Helper agent
+  manual: 0,                 // magnitude of the player's own movement input this frame (keyboard + D-pad)
   held: { stop: false, act: false },
   cam: { yaw: Math.PI, pitch: 0.42, dist: 9, min: 2.5, max: 60, lastDrag: -99 },
   keys: new Set(),
@@ -51,10 +53,15 @@ export function pollInput(dt) {
   if (k.has('d') || k.has('ArrowRight')) x += 1;
   if (k.has('a') || k.has('ArrowLeft')) x -= 1;
   x += touchAxis.x; y += touchAxis.y;
+  input.manual = Math.hypot(x, y);
+  const c = input.cam;
+  if (input.auto && input.manual < 0.3) {
+    const a = input.auto, sy = Math.sin(c.yaw), cy = Math.cos(c.yaw);
+    x += a.wz * sy - a.wx * cy; y += a.wx * sy + a.wz * cy; // world direction -> camera-relative axes
+  }
   const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
   input.axis.x = x; input.axis.y = y;
-  input.run = k.has('Shift') || runToggle;
-  const c = input.cam;
+  input.run = k.has('Shift') || runToggle || !!(input.auto && input.auto.run && input.manual < 0.3);
   if (k.has('q')) { c.yaw += 1.8 * dt; c.lastDrag = G.time; }
   if (k.has('e') && k.has('Shift')) { c.yaw -= 1.8 * dt; c.lastDrag = G.time; }
   if (k.has('=') || k.has('+')) c.dist = clamp(c.dist * (1 - 1.2 * dt), c.min, c.max);

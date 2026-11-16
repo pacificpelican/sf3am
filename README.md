@@ -32,9 +32,11 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 
 **Messages app:** after a longer chat some locals offer to swap numbers; they then appear in Messages, where you can text them (newest message at the top, under the input), they sometimes text you first, and each contact can be muted, deleted or blocked. Messages written by the AI carry a tiny gray `AI` label.
 
+**Helper app (AI agent):** a green-on-black command console. Type a request ("take a robotaxi to Golden Gate Park", "walk to the Bluebird Cafe", "go home") and **Karl** plays for you: he plans with the AI engine, then drives the game the way you would — walking (A* over the city), entering and leaving buildings, calling and riding the robotaxi, talking to people and picking dialogue options. Requests outside the game ("drive me to Italy") are politely refused. On desktop the phone docks top-right; on mobile it turns translucent so you can watch the world while you type. Take over at any time by moving yourself, or hit ■ / type `stop`. With no AI engine configured the app shows an "unavailable" screen with a cat that pulled the cord. The agent needs a model that can follow a JSON schema: `llama3.1:8b` or better works well, the default `llama3.2` (3B) is hit-and-miss — set `ai.ollama.model` (or a cloud key) in `config.local.php`. Code: [`js/apps/helper.js`](js/apps/helper.js) (UI), [`js/agent/`](js/agent/) (`brain.js` prompt/loop, `tools.js` actions, `places.js` place lookup, `walker.js` pathfinding).
+
 ## Project layout
 - `index.html`, `css/` — shell, HUD, controller, phone UI
-- `js/` — `main.js` (loop/state), `world.js` + `world/` (map), `models.js` + `models/` (characters, animals, vehicles), feature modules (`npcs`, `traffic`, `animals`, `items`, `interiors`, `apps`, `races`, `club`, `dogs`, `story`), `settings.js` (phone settings, screenshots, PDF export), `storage.js`, `ai.js`, `audio.js`
+- `js/` — `main.js` (loop/state), `world.js` + `world/` (map), `models.js` + `models/` (characters, animals, vehicles), feature modules (`npcs`, `traffic`, `animals`, `items`, `interiors`, `apps`, `races`, `club`, `dogs`, `story`), `agent/` (Helper app's AI agent), `settings.js` (phone settings, screenshots, PDF export), `storage.js`, `ai.js`, `audio.js`
 - `api/` — optional PHP backend (auth, save/load, AI proxy)
 - `lib/` — vendored three.js (MIT license)
 - `art/`, `spec/`, `prompt.md` — art direction, design standards and the original brief

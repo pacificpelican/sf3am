@@ -4,10 +4,14 @@ import { G, $, el, bus } from './core.js';
 const apps = new Map();
 let current = null, backFn = null;
 
-/** registerApp({id,name,icon:'emoji',color:'#hex',badge:()=>number,hidden:()=>bool,render(container, api),onClose}) */
+/** registerApp({id,name,icon:'emoji',color:'#hex',badge:()=>number,hidden:()=>bool,overlay:bool,render(container, api),onClose})
+ *  `overlay` apps dock the phone to a corner (translucent on mobile) and leave the game playable underneath. */
 export function registerApp(app) { apps.set(app.id, app); return app; }
 export function getApp(id) { return apps.get(id); }
 export function phoneOpen() { return !$('#phone-root').classList.contains('hidden'); }
+export function overlayOpen() { return phoneOpen() && !!(current && apps.get(current)?.overlay); }
+/** True while the phone covers the game and should block movement/interaction (not for overlay apps). */
+export function phoneBlocksGame() { return phoneOpen() && !overlayOpen(); }
 
 export function openPhone(appId) {
   $('#phone-root').classList.remove('hidden');
@@ -19,12 +23,14 @@ export function closePhone() {
   if (current && apps.get(current)?.onClose) apps.get(current).onClose();
   current = null; backFn = null;
   $('#phone-root').classList.add('hidden');
+  $('#phone-root').classList.remove('overlay');
   bus.emit('phone:close');
 }
 
 function home() {
   if (current && apps.get(current)?.onClose) apps.get(current).onClose();
   current = null; backFn = null;
+  $('#phone-root').classList.remove('overlay');
   const scr = $('#phone-screen'); scr.innerHTML = '';
   scr.append(el('div', { class: 'phone-wall' }, 'SF3AM'));
   const grid = el('div', { class: 'apps' });
@@ -32,7 +38,7 @@ function home() {
     if (a.hidden && a.hidden()) continue;
     const n = a.badge ? a.badge() : 0;
     grid.append(el('button', { class: 'app', onclick: () => openApp(a.id) },
-      el('span', { class: 'ico', style: `background:${a.color || '#7a2f8f'}` }, a.icon || '📱'),
+      el('span', { class: 'ico', style: `background:${a.color || '#7a2f8f'};${a.iconStyle || ''}` }, a.icon || '📱'),
       a.name, n ? el('span', { class: 'badge' }, String(n)) : null));
   }
   scr.append(grid);
@@ -42,6 +48,7 @@ export function openApp(id) {
   const a = apps.get(id); if (!a) return home();
   if (current && apps.get(current)?.onClose) apps.get(current).onClose();
   current = id; backFn = null;
+  $('#phone-root').classList.toggle('overlay', !!a.overlay);
   const scr = $('#phone-screen'); scr.innerHTML = '';
   scr.scrollTop = 0;
   const api = {

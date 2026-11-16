@@ -15,25 +15,33 @@ bus.on('warn', m => toast(m, 'warn'));
 // ---- dialogue -----------------------------------------------------------
 let dlg = null;
 export function dialogueOpen() { return !!dlg; }
+/** Snapshot of the open conversation for the Helper agent: {name, text, options:[labels], free}. */
+export function dialogueState() { return dlg ? { name: dlg.name, text: dlg.text, options: dlg.options.map(o => o.label), free: !!dlg.opts.free } : null; }
+export const dialogueCtl = () => dlg;
 /**
  * say(name, text, {choices:[{label,fn,keep}], portrait:'emoji', tag:'Barista', free:fn(text,ctl), onClose})
  * Update later with ctl.set(text, choices). Choice fn(ctl) runs after the box closes unless keep:true.
+ * ctl.choose(option) / ctl.freeText(text) drive the box programmatically (used by the Helper agent).
  */
 export function say(name, text, opts = {}) {
   const root = $('#dialogue');
   const ctl = {
-    opts,
+    opts, name, text: '', options: [],
+    choose(c) { if (c.keep !== true) ctl.close(); c.fn && c.fn(ctl); },
+    freeText(v) { if (opts.free && v) opts.free(v, ctl); },
     set(t, choices, extra = {}) {
       const { ai: isAi, ...rest } = extra; // `ai` marks this one line as AI-generated; it is not sticky
       Object.assign(opts, rest);
+      ctl.text = t;
       root.innerHTML = '';
       const who = el('div', { class: 'who' }, el('span', { class: 'portrait' }, opts.portrait || '🙂'),
         el('span', {}, name), opts.tag ? el('span', { class: 'tag' }, opts.tag) : null);
       root.append(who, el('div', { class: 'txt' }, t, isAi ? el('span', { class: 'ai-tag', title: 'AI-generated' }, 'AI') : null));
       bus.emit('dialogue:line', { name, text: t, ai: !!isAi });
       const ch = el('div', { class: 'choices' });
-      (choices || [{ label: 'Bye', fn: null }]).forEach(c => {
-        ch.append(el('button', { onclick: ev => { ev.stopPropagation(); if (c.keep !== true) ctl.close(); c.fn && c.fn(ctl); } }, c.label));
+      ctl.options = choices || [{ label: 'Bye', fn: null }];
+      ctl.options.forEach(c => {
+        ch.append(el('button', { onclick: ev => { ev.stopPropagation(); ctl.choose(c); } }, c.label));
       });
       root.append(ch);
       if (opts.free) {

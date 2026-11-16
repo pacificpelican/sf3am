@@ -1,4 +1,4 @@
-// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Bag, Camera.
+// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Bag, Camera.
 // API: init, update, setWaypoint(x,z,name), clearWaypoint(), taxiTo(dest), openProfile(npc), setCrackerOn(bool), pushMessage({from,text}), notify({title,body}), unreadNews(), allPois().
 import { G, bus, el, esc, clockStr, $ } from './core.js';
 import { registerApp, openPhone, closePhone } from './phoneshell.js';
@@ -9,6 +9,7 @@ import { renderCars, updateCars, callRobotaxi } from './apps/cars.js';
 import { renderNews, pushNews, ensureDaily, unread, onNewsClose } from './apps/news.js';
 import { initCracker, updateCracker, renderCracker, setOn, isOn, openProfile as _openProfile, lookup } from './apps/cracker.js';
 import { renderMessages, unreadCount as unreadMsgs, init as initMessages, update as updateMessages } from './apps/messages.js';
+import { renderHelper, closeHelper, initHelper, updateHelper } from './apps/helper.js';
 
 export const setWaypoint = _setWp;
 export const clearWaypoint = _clrWp;
@@ -28,13 +29,14 @@ let mapStop = null, hookedStart = false;
 export async function init() {
   if (!G.data.news || !G.data.news.headlines) { try { const r = await fetch('data/news.json'); if (r.ok) G.data.news = await r.json(); } catch { /* optional */ } }
   injectCss();
-  initWaypoint(); initCracker(); initMessages();
+  initWaypoint(); initCracker(); initMessages(); initHelper();
 
   registerApp({ id: 'cars', name: 'Car Rental', icon: '🚗', color: '#4b2188', render: renderCars });
   registerApp({ id: 'map', name: 'Map', icon: '🗺', color: '#2f6d8f', render: (root, api) => { mapStop = renderMap(root, api) || null; }, onClose() { if (mapStop) { mapStop(); mapStop = null; } } });
   registerApp({ id: 'news', name: 'News', icon: '📰', color: '#ff8a2b', badge: unread, render: renderNews, onClose: onNewsClose });
   registerApp({ id: 'cracker', name: 'Cracker', icon: '⌗', color: '#1d3b2a', hidden: () => !G.state.flags.crackerOwned, render: renderCracker });
   registerApp({ id: 'messages', name: 'Messages', icon: '💬', color: '#3a8f5a', badge: unreadMsgs, render: renderMessages });
+  registerApp({ id: 'helper', name: 'Helper', icon: '>_', color: '#0b2914', iconStyle: 'color:#33ff66;font:800 22px Consolas,monospace;text-shadow:0 0 8px #33ff66', overlay: true, render: renderHelper, onClose: closeHelper });
   registerApp({ id: 'bag', name: 'Bag', icon: '🎒', color: '#7a2f8f', render(root) { root.append(el('p', { class: 'fine', style: 'text-align:center;margin-top:40px' }, 'Opening your bag…')); setTimeout(() => { closePhone(); if (G.mods.items?.openBag) G.mods.items.openBag(); else toast('Your bag is empty.'); }, 60); } });
   registerApp({ id: 'camera', name: 'Camera', icon: '📷', color: '#5a4a8f', render: renderCamera });
 
@@ -57,6 +59,7 @@ export function update(dt) {
   updateCracker(dt);
   updateCars(dt);
   updateMessages(dt);
+  updateHelper(dt);
 }
 
 function injectCss() {

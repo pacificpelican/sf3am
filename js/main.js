@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { G, $, bus, smoothstep } from './core.js';
 import * as models from './models.js';
 import { initInput, pollInput, input } from './input.js';
-import { initPhone, openPhone, closePhone, phoneOpen } from './phoneshell.js';
+import { initPhone, openPhone, closePhone, phoneOpen, phoneBlocksGame } from './phoneshell.js';
 import { openSettings, takeScreenshot } from './settings.js';
 import { toast, modalOpen, closeModal, dialogueOpen, closeDialogue, updateHud, setBadge } from './ui.js';
 import { storage, probe, saveGame, loadGame, hasSave } from './storage.js';
@@ -35,7 +35,7 @@ G.advanceTime = (hours) => {
   const c = G.clock; c.hour += hours;
   while (c.hour >= 24) { c.hour -= 24; c.day++; bus.emit('newday', c.day); }
 };
-G.uiBusy = () => !G.started || G.paused || modalOpen() || phoneOpen() || dialogueOpen();
+G.uiBusy = () => !G.started || G.paused || modalOpen() || phoneBlocksGame() || dialogueOpen();
 
 G.actions = {
   async save(silent) {
