@@ -28,7 +28,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .icon-btn.small{width:32px;height:32px;font-size:14px}
 #prompt{position:absolute;left:50%;bottom:calc(200px + var(--safe-b));transform:translateX(-50%);background:var(--glass2);border:1px solid var(--orange);color:var(--cream);padding:8px 14px;border-radius:14px;font-size:14px;text-align:center;line-height:1.5;max-width:min(92vw,520px)}
 #prompt kbd{background:var(--orange);color:#1b1033;border-radius:6px;padding:1px 7px;font-weight:800;margin-right:4px}
-#objective{position:absolute;top:calc(56px + var(--safe-t));left:50%;transform:translateX(-50%);background:var(--glass);border-left:3px solid var(--orange);padding:6px 12px;border-radius:8px;font-size:13px;max-width:92vw}
+#objective{position:absolute;top:calc(56px + var(--safe-t));left:50%;transform:translateX(-50%);background:var(--glass);border-left:3px solid var(--orange);padding:6px 6px 6px 12px;border-radius:8px;font-size:13px;max-width:92vw;display:flex;align-items:center;gap:8px;pointer-events:auto}
+#objective .obj-x{flex:none;background:rgba(255,255,255,.12);border:0;border-radius:50%;width:22px;height:22px;font-size:11px;line-height:22px;padding:0;color:inherit}
+/* Tips app */
+.tip-row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:5px 0;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:13px;line-height:1.35}
+.tip-row .tip-ico{flex:none;width:22px;text-align:center;font-weight:800}
+.tip-row.done{opacity:.6}.tip-row.done .tip-ico{color:var(--lime)}.tip-row.done .tip-txt{text-decoration:line-through}
+.tip-row.now{border-color:var(--orange);background:rgba(255,138,43,.12)}.tip-row.now .tip-ico{color:var(--orange)}
+.tip-row.todo{opacity:.75}
 #heldbar{position:absolute;top:calc(100px + var(--safe-t));right:calc(10px + var(--safe-r));background:var(--glass);border-radius:12px;padding:6px 10px;font-size:13px;display:flex;gap:8px;align-items:center}
 #heldbar svg,#heldbar img{width:28px;height:28px}
 #speedo{position:absolute;left:50%;bottom:calc(16px + var(--safe-b));transform:translateX(-50%);background:var(--glass);border-radius:14px;padding:6px 14px;font-weight:800;font-size:18px;color:var(--amber)}

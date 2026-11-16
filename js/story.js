@@ -48,6 +48,7 @@ export function init() {
   buildMural();
   bus.on('phone:open', () => { SS().phoneOpened = true; });
   bus.on('npc:talk', () => { SS().talked = true; });
+  bus.on('objective:dismiss', key => { if (String(key).startsWith('story:')) SS().hidden = String(key).slice(6); });
   bus.on('interior:enter', it => {
     const b = it && (it.b || it.building), kind = b?.interior || b?.type || it?.name || '';
     if (/cafe|bakery/i.test(kind) || /cafe|coffee|roaster/i.test(b?.name || '')) SS().enteredCafe = true;
@@ -89,8 +90,16 @@ function objectives() {
   if (tg && !s.wp[st.id] && !G.waypoint && G.mods.apps?.setWaypoint) { s.wp[st.id] = true; G.mods.apps.setWaypoint(tg.x, tg.z, tg.name || 'Objective'); }
   let txt = st.text;
   if (tg && G.mode !== 'inside') { const d = dist(tg.x, tg.z); txt += ` (${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m'})`; }
-  if (txt !== lastText) { lastText = txt; setObjective(txt); }
+  if (txt !== lastText) { lastText = txt; setObjective(txt, 'story:' + st.id, s.hidden === st.id); }
 }
+
+/** For the Tips app: every objective with its state ('done' | 'now' | 'todo'). */
+export function tips() {
+  const s = SS();
+  return STEPS.map((st, i) => ({ id: st.id, text: st.text, state: i < s.step ? 'done' : i === s.step ? 'now' : 'todo', hidden: s.hidden === st.id, target: st.target ? st.target() : null }));
+}
+/** Bring a dismissed tip back onto the screen. */
+export function showTip() { SS().hidden = null; lastText = ''; }
 
 function events() {
   const s = SS(), t = gameTime();

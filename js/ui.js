@@ -102,9 +102,19 @@ export function setPrompt(html) {
   if (!html) p.classList.add('hidden'); else { p.innerHTML = html; p.classList.remove('hidden'); }
 }
 
-export function setObjective(text) {
+let objKey = null, objDismissed = null;
+/**
+ * setObjective(text, key = text, hidden = null): shows the tip box with an (x). The player's dismissal sticks for the same key,
+ * so a tip whose text keeps changing (distances) passes a stable key. `hidden` true/false forces the state (used to restore it).
+ */
+export function setObjective(text, key = text, hidden = null) {
   const o = $('#objective');
-  if (!text) o.classList.add('hidden'); else { o.textContent = text; o.classList.remove('hidden'); }
+  if (!text) { objKey = null; objDismissed = null; o.classList.add('hidden'); return; }
+  if (hidden === true) objDismissed = key; else if (hidden === false) objDismissed = null;
+  objKey = key;
+  o.innerHTML = '';
+  o.append(el('span', { class: 'obj-txt' }, text), el('button', { class: 'obj-x', type: 'button', 'aria-label': 'Dismiss tip', title: 'Dismiss (find it again in the Tips app)', onclick: () => { objDismissed = objKey; o.classList.add('hidden'); bus.emit('objective:dismiss', objKey); } }, '✕'));
+  o.classList.toggle('hidden', objDismissed === key);
 }
 
 // ---- fade ------------------------------------------------------------------

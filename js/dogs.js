@@ -320,7 +320,7 @@ function startWalk(breed, coat, name, srcIdx) {
 function updateObjective() {
   const w = D.walk; if (!w) return;
   const txt = w.goalMet ? `Great walk! Bring ${w.name} back to Hayes Green Dog Shelter.` : `Walk ${w.name}: ${Math.min(GOAL_M, Math.round(w.dist))}/${GOAL_M} m`;
-  if (D.lastObj !== txt) { D.lastObj = txt; setObjective?.(txt); }
+  if (D.lastObj !== txt) { D.lastObj = txt; setObjective?.(txt, 'dogwalk'); }
 }
 
 function shelterDoor() { const b = D.b || G.world?.byKey?.dog_shelter; return b ? (b.door || b) : null; }
