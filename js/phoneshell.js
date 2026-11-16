@@ -23,14 +23,14 @@ export function closePhone() {
   if (current && apps.get(current)?.onClose) apps.get(current).onClose();
   current = null; backFn = null;
   $('#phone-root').classList.add('hidden');
-  $('#phone-root').classList.remove('overlay');
+  $('#phone-root').classList.remove('phone-overlay');
   bus.emit('phone:close');
 }
 
 function home() {
   if (current && apps.get(current)?.onClose) apps.get(current).onClose();
   current = null; backFn = null;
-  $('#phone-root').classList.remove('overlay');
+  $('#phone-root').classList.remove('phone-overlay');
   const scr = $('#phone-screen'); scr.innerHTML = '';
   scr.append(el('div', { class: 'phone-wall' }, 'SF3AM'));
   const grid = el('div', { class: 'apps' });
@@ -48,7 +48,7 @@ export function openApp(id) {
   const a = apps.get(id); if (!a) return home();
   if (current && apps.get(current)?.onClose) apps.get(current).onClose();
   current = id; backFn = null;
-  $('#phone-root').classList.toggle('overlay', !!a.overlay);
+  $('#phone-root').classList.toggle('phone-overlay', !!a.overlay);
   const scr = $('#phone-screen'); scr.innerHTML = '';
   scr.scrollTop = 0;
   const api = {

@@ -157,15 +157,15 @@ table.kv{width:100%;border-collapse:collapse;font-size:14px}table.kv td{padding:
 .msg-wrap .msg{max-width:100%}
 .msg-time{font-size:10px;margin:2px 4px 0;opacity:.5}
 /* overlay apps (Helper): the phone docks to a corner and the game stays playable underneath */
-#phone-root.overlay{background:transparent;pointer-events:none;align-items:flex-start;justify-content:flex-end;padding:calc(60px + var(--safe-t)) calc(12px + var(--safe-r)) 0 0}
-#phone-root.overlay #phone{pointer-events:auto;width:min(92vw,380px);height:min(52vh,420px);border-bottom:6px solid #2b1a47;border-radius:22px;animation:none;box-shadow:0 6px 28px rgba(0,0,0,.55)}
-#phone-root.overlay #phone-screen{background:rgba(2,12,5,.93)}
+#phone-root.phone-overlay{background:transparent;pointer-events:none;align-items:flex-start;justify-content:flex-end;padding:calc(60px + var(--safe-t)) calc(12px + var(--safe-r)) 0 0}
+#phone-root.phone-overlay #phone{pointer-events:auto;width:min(92vw,380px);height:min(52vh,420px);border-bottom:6px solid #2b1a47;border-radius:22px;animation:none;box-shadow:0 6px 28px rgba(0,0,0,.55)}
+#phone-root.phone-overlay #phone-screen{background:rgba(2,12,5,.93)}
 @media (max-width:700px),(pointer:coarse){
-  #phone-root.overlay{justify-content:center;padding:calc(54px + var(--safe-t)) 0 0}
-  #phone-root.overlay #phone{width:min(94vw,420px);height:min(38vh,290px);background:rgba(14,7,32,.5);border-color:rgba(43,26,71,.55);box-shadow:none}
-  #phone-root.overlay #phone-screen{background:rgba(2,12,5,.42);padding:6px 10px}
-  #phone-root.overlay #phone-bar{background:rgba(10,4,20,.5);padding:4px}
-  #phone-root.overlay #phone-status,#phone-root.overlay #phone-notch{display:none}
+  #phone-root.phone-overlay{justify-content:center;padding:calc(54px + var(--safe-t)) 0 0}
+  #phone-root.phone-overlay #phone{width:min(94vw,420px);height:min(38vh,290px);background:rgba(14,7,32,.5);border-color:rgba(43,26,71,.55);box-shadow:none}
+  #phone-root.phone-overlay #phone-screen{background:rgba(2,12,5,.42);padding:6px 10px}
+  #phone-root.phone-overlay #phone-bar{background:rgba(10,4,20,.5);padding:4px}
+  #phone-root.phone-overlay #phone-status,#phone-root.phone-overlay #phone-notch{display:none}
   .hl-row input{font-size:16px!important}
 }
 /* Helper console */
