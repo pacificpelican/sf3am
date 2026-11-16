@@ -116,10 +116,35 @@ export async function buildWorld(G) {
   const piers = L.pierRects, bridge = L.bridge;
   const pierY = (x, z) => { for (let i = 0; i < piers.length; i++) { const p = piers[i]; if (x >= p.x0 && x <= p.x1 && z >= Math.min(p.z0, p.z1) && z <= Math.max(p.z0, p.z1)) return p.y; } return null; };
   const heightAt = (x, z) => terrain.heightAt(x, z);
+  // The surface raster is 3 m coarse and its lot-side cell is painted grass, so the inner part of a 3.5 m sidewalk reads as lawn
+  // and characters sank 0.22 m below the visible pavement. Near sidewalks, test the real strips (same rects as ground.js walkStrip).
+  const SWID = cfg.sidewalk, wRects = [], wBuckets = new Map(), WB = 64;
+  for (const b of L.blocks) {
+    if (b.virtual) wRects.push(b.park || b.j === -1 ? [b.x0 - SWID, b.z1, b.x1 + SWID, b.z1 + SWID] : [b.x0 - SWID, b.z0 - SWID, b.x1 + SWID, b.z0]);
+    else wRects.push([b.x0 - SWID, b.z0 - SWID, b.x1 + SWID, b.z0], [b.x0 - SWID, b.z1, b.x1 + SWID, b.z1 + SWID], [b.x0 - SWID, b.z0, b.x0, b.z1], [b.x1, b.z0, b.x1 + SWID, b.z1]);
+  }
+  wRects.forEach((r, k) => {
+    for (let i = Math.floor(r[0] / WB); i <= Math.floor(r[2] / WB); i++) for (let j = Math.floor(r[1] / WB); j <= Math.floor(r[3] / WB); j++) { const key = i + ',' + j; (wBuckets.get(key) || wBuckets.set(key, []).get(key)).push(k); }
+  });
+  const onWalk = (x, z) => {
+    const a = wBuckets.get(Math.floor(x / WB) + ',' + Math.floor(z / WB)); if (!a) return false;
+    for (let n = 0; n < a.length; n++) { const r = wRects[a[n]]; if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return true; }
+    return false;
+  };
+  const nearWalk = new Uint8Array(R.data.length); // raster cells touched by a real sidewalk strip: only these need the exact test
+  for (const r of wRects) {
+    const i0 = Math.max(0, Math.floor((r[0] - R.minX) / R.res)), i1 = Math.min(R.w - 1, Math.floor((r[2] - R.minX) / R.res));
+    const j0 = Math.max(0, Math.floor((r[1] - R.minZ) / R.res)), j1 = Math.min(R.h - 1, Math.floor((r[3] - R.minZ) / R.res));
+    for (let j = j0; j <= j1; j++) nearWalk.fill(1, j * R.w + i0, j * R.w + i1 + 1);
+  }
   const groundAt = (x, z) => {
     const s = R.get(x, z), h = terrain.heightAt(x, z);
-    if (s === SURF.road) return h + R_LIFT;
     if (s === SURF.sidewalk || s === SURF.plaza) return h + S_LIFT;
+    if (s === SURF.road || s === SURF.grass || s === SURF.park) {
+      const i = Math.floor((x - R.minX) / R.res), j = Math.floor((z - R.minZ) / R.res);
+      if (i >= 0 && j >= 0 && i < R.w && j < R.h && nearWalk[j * R.w + i] && onWalk(x, z)) return h + S_LIFT;
+      if (s === SURF.road) return h + R_LIFT;
+    }
     if (s === SURF.pier) { const y = pierY(x, z); return y == null ? h : y; }
     if (s === SURF.bridge) return bridge.y;
     return h;
