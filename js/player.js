@@ -151,8 +151,10 @@ export function updatePlayer(dt) {
     const moved = Math.hypot(nx - P.pos.x, nz - P.pos.z);
     P.speed = moved / Math.max(dt, 1e-4);
     P.pos.x = nx; P.pos.z = nz;
-    const gy = sp.groundAt ? sp.groundAt(nx, nz) : 0;
-    P.pos.y = Math.abs(P.pos.y - gy) > 3 ? gy : damp(P.pos.y, gy, 18, dt);
+    let gy = sp.groundAt ? sp.groundAt(nx, nz) : 0;
+    if (sp.groundAt && P.speed > 0.4) gy = Math.max(gy, sp.groundAt(nx + Math.sin(P.heading) * 0.3, nz + Math.cos(P.heading) * 0.3)); // lead foot on a slope
+    // smooth stepping down, but never sink below the ground when climbing
+    P.pos.y = Math.abs(P.pos.y - gy) > 3 ? gy : Math.max(gy, damp(P.pos.y, gy, 18, dt));
     if (mag > 0.05 && P.speed > 0.3) P.heading += angDiff(P.heading, Math.atan2(P.vx, P.vz)) * Math.min(1, 14 * dt);
     if (!P.locked) {
       const u = P.obj.userData; if (u.setPose) u.setPose(P.speed > 0.4 ? 'walk' : 'stand');
