@@ -477,7 +477,7 @@ export function spawnHorse(x, z, o = {}) {
     def: { maxSpeed: 13, accel: 7, brake: 12, turn: 2.2, reverse: 2, len: 2.4, radius: 0.9, boost: 19, wheelR: 1, lift: 0 },
     noExitMsg: '', home: { x, z, r: 6 }, state: 'idle', timer: 2, t: rnd() * 10, idleT: 0, name: o.name || pick(['Biscuit', 'Thunder', 'Juniper', 'Marigold', 'Clover', 'Nimbus', 'Ranger']), dead: false, flying: false, wild: false,
     canExit() { return Math.abs(h.speed) < 5; },
-    onBoard() { h.state = 'ridden'; h.idleT = 0; },
+    onBoard() { h.state = 'ridden'; h.idleT = 0; if (h.obj.userData.setPose) h.obj.userData.setPose('idle'); }, // idle lets the gait follow speed; a grazing horse would otherwise stay head-down
     onExit() { h.state = 'idle'; h.timer = 3; },
   };
   h.interact = G.interact.add({
