@@ -452,13 +452,20 @@ function updateCar(c, dt, d2, frame) {
     if (toTurn < 26 && c.ne && (c.ne !== c.e)) { const dot = c.ne.dx * c.ndir * c.ux + c.ne.dz * c.ndir * c.uz; if (dot < 0.85) target = Math.min(target, 4.5 + toTurn * 0.25); }
   }
   const look = 6 + c.speed * 1.8;
-  const gap = (c.seg === 2 && c.tu < 0.6) ? 1e9 : frontGap(c, look); // the first part of a U-turn swings clear of whoever is blocking
+  let gap = (c.seg === 2 && c.tu < 0.6) ? 1e9 : frontGap(c, look); // the first part of a U-turn swings clear of whoever is blocking
+  if (c.push > 0) { c.push -= dt; gap = 1e9; target = Math.min(target, 3.5); } // pushing through a deadlock: nose past whoever is in the way
   let lim = target;
   const gs = Math.min(gap - 2.2, stopDist);
   if (gs < 1e8) lim = Math.min(lim, Math.sqrt(Math.max(0, 2 * 6 * Math.max(0, gs))) * 0.95);
   if (gap < 3.2 || (stopDist < 0.4 && !c.stopHere)) lim = 0;
   // blocked horn / patience
   if (c.speed < 0.3 && lim === 0 && gap < 6) { c.blockT = (c.blockT || 0) + dt; if (c.blockT > 3.5 && G.audio && d2 < 40 * 40 && G.time - honkT > 1.6 && gap < 4) { honkT = G.time; G.audio.sfx('honk'); c.blockT = 0; } } else c.blockT = 0;
+  // ---- deadlock breaker: cars frozen mid-junction (turning) block each other forever, and the weave/kerb/U-turn escapes below only
+  // run on straight road. After a few seconds boxed in, a car noses through (briefly ignoring whoever is ahead) so the junction clears.
+  if (c.seg !== 0 && lim === 0 && c.speed < 0.4 && !(c.push > 0)) {
+    c.jamT = (c.jamT || 0) + dt;
+    if (c.jamT > 4 + (c.temper || 1) * 3.5) { c.push = 5; c.jamT = 0; PUSHED++; }
+  } else if (c.seg === 0 || c.speed > 1) c.jamT = 0;
   // ---- growing impatience: after a personal amount of time stuck, try to weave / mount the kerb / turn around
   if (c.seg === 0 && c.speed < 0.4 && lim === 0 && !redStop && !(c.hold > 0) && !(c.stopHere && c.s1 - c.s < 1.2)) c.stuckT += dt;
   else if (c.speed > 1) c.stuckT = Math.max(0, c.stuckT - dt * 3);
@@ -520,6 +527,7 @@ function updateCar(c, dt, d2, frame) {
 // personal time (~14-36 s) it becomes more and more likely to weave around the queue in the opposite lane, mount the kerb /
 // lawn beside the road, or turn around. Nothing here changes how many cars exist.
 const MAN = { weave: 0, kerb: 0, uturn: 0 };
+let PUSHED = 0;
 function initTemper(c) {
   c.patience = (14 + rnd() * 22) * (c.robotaxi ? 0.75 : 1);   // seconds stuck before getting restless
   c.temper = 0.55 + rnd() * 0.9;                              // how quickly restlessness turns into action
@@ -1043,4 +1051,4 @@ export function update(dt) {
   }
 }
 
-export function debugState() { return { vehicles: vehicles.length, parked: parkedShown, slots: slot.n, tmpl: tmpl.size, robo: !!robo, rental: !!rental, streetcars: streetcars.length, maneuvers: { ...MAN } }; }
+export function debugState() { return { vehicles: vehicles.length, parked: parkedShown, slots: slot.n, tmpl: tmpl.size, robo: !!robo, rental: !!rental, streetcars: streetcars.length, maneuvers: { ...MAN, pushed: PUSHED } }; }
