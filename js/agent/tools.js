@@ -168,10 +168,7 @@ export const ACTIONS = {
       await until(ctx, () => !me.locked, 4);
       return ok('now outside');
     }
-    if (me.vehicle) {
-      if (me.vehicle.kind === 'robotaxi') return fail('the robotaxi will let the player out when it arrives');
-      return me.dismount() ? ok('got out of the vehicle') : fail('could not get out right now');
-    }
+    if (me.vehicle) return me.dismount() ? ok('got out of the vehicle') : fail(me.vehicle.kind === 'robotaxi' ? 'the robotaxi is still moving; try again once it has stopped' : 'could not get out right now');
     return ok('already on foot, outside');
   },
 
@@ -200,6 +197,7 @@ export const ACTIONS = {
     if (!T.robotaxiTo({ x: dest.x, z: dest.z, name: dest.name })) return fail('the robotaxi could not route there');
     ctx.status(`riding to ${dest.name}…`);
     const e = await until(ctx, () => P().vehicle !== v, 600);
+    if (v.bailed) return fail('the player got out of the robotaxi before it arrived');
     return e === 'ok' ? ok(`arrived at ${dest.name} by robotaxi`) : fail('the ride was interrupted');
   },
 

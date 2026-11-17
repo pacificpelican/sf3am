@@ -674,8 +674,18 @@ export function callRobotaxi() {
     if (G.audio) { G.audio.sfx('honk'); setTimeout(() => G.audio && G.audio.sfx('honk'), 350); }
     v.flash = 2.2;
   };
-  v.canExitHook = () => v.state === 'arrived' || v.state === 'wait';
-  v.noExitMsg = 'The robotaxi will let you out when it stops.';
+  v.canExitHook = () => v.state === 'arrived' || v.state === 'wait' || v.state === 'boarding' || (v.state === 'trip' && Math.abs(v.speed) < 1.2);
+  v.noExitMsg = 'Wait until the robotaxi has stopped, then get out.';
+  // bailing out: before a destination is chosen the taxi just waits; mid-ride you pay for the distance so far and it drives off
+  v.onExitHook = () => {
+    if (v.state === 'boarding') { v.state = 'wait'; v.waitT = 0; return; }
+    if (v.state !== 'trip') return;
+    const fare = Math.round(5 + (v.tripDist || 0) * 0.012);
+    G.addMoney(-fare);
+    v.bailed = true;
+    toast(`You got out early. Fare ${money(fare)} for the ride so far.`);
+    leaveService(v);
+  };
   addBoardable(v, 'Robotaxi', true);
   robo = v;
   toast(`Robotaxi called - ETA ${Math.round(v.eta)}s.`);
@@ -981,9 +991,27 @@ export function nearestVehicle(x, z, r = 8) {
 
 // ------------------------------------------------------------------------------------------------ update
 let frameNo = 0;
+/** On-screen "Get out" button while riding a robotaxi; usable only while the car is stopped (also reachable with the , key). */
+let exitBtn = null, exitTxt = '';
+function updateTaxiExit() {
+  const v = G.player.vehicle, on = !!(v && v.robotaxi && v.state === 'trip');
+  if (!on && !exitBtn) return;
+  if (!exitBtn) {
+    exitBtn = document.createElement('button'); exitBtn.id = 'taxi-exit'; exitBtn.type = 'button'; exitBtn.className = 'hidden';
+    exitBtn.addEventListener('click', () => G.player.dismount());
+    (document.getElementById('hud') || document.body).append(exitBtn);
+  }
+  exitBtn.classList.toggle('hidden', !on);
+  if (!on) return;
+  const still = Math.abs(v.speed || 0) < 1.2, txt = still ? '🚪 Get out here' : '🚕 Get out when stopped';
+  exitBtn.disabled = !still;
+  if (txt !== exitTxt) { exitTxt = txt; exitBtn.textContent = txt; }
+}
+
 export function update(dt) {
   if (!ready || !G.player || !G.world) return;
   frameNo++;
+  updateTaxiExit();
   if (crashCool > 0) crashCool -= dt;
   const inside = G.mode === 'inside';
   const pp = G.player.pos;
