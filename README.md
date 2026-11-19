@@ -62,6 +62,9 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 - **PHP backend:** with no `pdo_sqlite` extension it uses a flat-file store (`data_store/`); the MySQL/MariaDB driver is untested. Without PHP, accounts are local to the browser (salted SHA-256 hashes) — fine for a game, not for real security.
 - **Embedded/hidden browser tabs** do not fire `requestAnimationFrame`, so automated browser tests must override it (e.g. `window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16)` via an init script); normal browsers are unaffected.
 
+## Playthroughs and Audits
+- [Waypoint and Playability Audit](Waypoint_Audit.md) — fresh-playthrough findings, accelerated long-run observations, and prioritized improvements.
+
 ## To-do / ideas not yet done
 - Human playtest and tuning pass: race difficulty, economy (prices, tips, rewards), NPC density per district, night-time spookiness, shop stock rotation.
 - Mobile/touch testing on real devices (D-pad feel, DJ panel layout, pinch zoom, Web Share save flow for screenshots).
