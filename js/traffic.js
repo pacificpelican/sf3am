@@ -326,6 +326,7 @@ function enterEdge(c, e, dir, s, planNext = true) {
   c.laneOff = laneOff(e);
   c.s = Math.max(s, 0);
   c.vlim = (e.type === 'alley' ? 4.5 : e.type === 'avenue' || e.type === 'blvd' ? 12.5 : e.special ? 10.5 : 9.5) * (c.drv || 1);
+  if (c.robotaxi) c.vlim = Math.min(c.vlim, 8.5);
   if (c.kind === 'bike') c.vlim = Math.min(c.vlim, 5.5); if (c.kind === 'scooter') c.vlim = Math.min(c.vlim, 7.5);
   if (c.stop && c.stop.e === e && c.stop.dir === dir) { c.s1 = Math.min(c.s1, c.stop.s); c.sStop = 1e9; c.stopHere = true; } else c.stopHere = false;
   if (planNext) pickNext(c);
@@ -439,7 +440,8 @@ function updateCar(c, dt, d2, frame) {
   c.t += dt;
   if (c.patience === undefined) initTemper(c);
   // ---- decide target speed
-  let target = c.seg === 0 ? c.vlim : Math.min(c.vlim, c.seg === 2 ? 3.2 : 5.2);
+  const smoothTaxi = !!c.robotaxi && (c.state === 'approach' || c.state === 'trip' || c.state === 'arrived');
+  let target = c.seg === 0 ? c.vlim : Math.min(c.vlim, c.seg === 2 ? (smoothTaxi ? 5 : 3.2) : (smoothTaxi ? 7 : 5.2));
   if (c.hold > 0) { c.hold -= dt; target = 0; }
   let stopDist = 1e9, redStop = false;
   if (c.seg === 0) {
@@ -454,14 +456,18 @@ function updateCar(c, dt, d2, frame) {
     }
     // slow for the upcoming corner
     const toTurn = c.s1 - c.s;
-    if (toTurn < 26 && c.ne && (c.ne !== c.e)) { const dot = c.ne.dx * c.ndir * c.ux + c.ne.dz * c.ndir * c.uz; if (dot < 0.85) target = Math.min(target, 4.5 + toTurn * 0.25); }
+    if (toTurn < 26 && c.ne && (c.ne !== c.e)) {
+      const dot = c.ne.dx * c.ndir * c.ux + c.ne.dz * c.ndir * c.uz;
+      if (dot < 0.85) target = Math.min(target, (smoothTaxi ? 7 : 4.5) + toTurn * (smoothTaxi ? 0.12 : 0.25));
+    }
   }
   const look = 6 + c.speed * 1.8;
   let gap = (c.seg === 2 && c.tu < 0.6) ? 1e9 : frontGap(c, look); // the first part of a U-turn swings clear of whoever is blocking
   if (c.push > 0) { c.push -= dt; gap = 1e9; target = Math.min(target, 3.5); } // pushing through a deadlock: nose past whoever is in the way
   let lim = target;
   const gs = Math.min(gap - 2.2, stopDist);
-  if (gs < 1e8) lim = Math.min(lim, Math.sqrt(Math.max(0, 2 * 6 * Math.max(0, gs))) * 0.95);
+  const cruiseBrake = smoothTaxi ? 4.5 : 6;
+  if (gs < 1e8) lim = Math.min(lim, Math.sqrt(Math.max(0, 2 * cruiseBrake * Math.max(0, gs))) * 0.95);
   if (gap < 3.2 || (stopDist < 0.4 && !c.stopHere)) lim = 0;
   // blocked horn / patience
   if (c.speed < 0.3 && lim === 0 && gap < 6) { c.blockT = (c.blockT || 0) + dt; if (c.blockT > 3.5 && G.audio && d2 < 40 * 40 && G.time - honkT > 1.6 && gap < 4) { honkT = G.time; G.audio.sfx('honk'); c.blockT = 0; } } else c.blockT = 0;
@@ -479,7 +485,7 @@ function updateCar(c, dt, d2, frame) {
     c.tryT -= dt;
     if (c.tryT <= 0) { c.tryT = 0.7 + rnd() * 1.2; tryManeuver(c, c.stuckT - c.patience, d2); }
   }
-  const a = lim > c.speed ? c.def.accel * 0.4 : 9;
+  const a = lim > c.speed ? c.def.accel * 0.4 : (smoothTaxi && lim > 0 ? 4.5 : 9);
   c.speed += clamp(lim - c.speed, -a * dt, a * dt);
   if (c.speed < 0.02 && lim === 0) c.speed = 0;
   const adv = c.speed * dt;
