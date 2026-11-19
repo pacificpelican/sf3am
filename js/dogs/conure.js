@@ -148,6 +148,8 @@ export function restConure() {
 export function walkConure() { return startWalk(); }
 export function flyNow() { if (C.state === 'shoulder' && !G.player.vehicle && G.mode === 'outside') startFlight(); else toast('She needs open sky to stretch her wings.'); }
 export function isWalking() { return C.state === 'shoulder' || C.state === 'flying'; }
+/** For the Bird Monitor app: her name, joy, and whether she is away from the perch (on your shoulder, flying or heading home). */
+export function petInfo() { return { name: name(), joy: Math.round(joy()), out: C.state !== 'perch' }; }
 
 // ------------------------------------------------------------------------------------------------ per-frame
 export function update(dt) {
@@ -159,7 +161,7 @@ export function update(dt) {
   if (C.watching) watchFrame(dt);
 }
 
-function chirp(vol = 1) {
+export function chirp(vol = 1) {
   const a = G.audio; if (!a || !a.ready || a.muted) return;
   const base = 2300 + Math.random() * 900, n = 2 + ((Math.random() * 2) | 0);
   for (let i = 0; i < n; i++) setTimeout(() => { a.tone(base * (1 + i * 0.12), 0.07, 'triangle', 0.045 * vol + 0.01, 0.004); a.tone(base * (1.5 + i * 0.1), 0.05, 'sine', 0.025 * vol, 0.004); }, i * 85);

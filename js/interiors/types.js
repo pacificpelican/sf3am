@@ -12,12 +12,15 @@ const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 const P2 = Math.PI / 2;
 
 // ---------------------------------------------------------------- player's apartment
+/** Size + look of the player's flat; the Bird Monitor app (apps/birdcam.js) rebuilds the perch corner from the same values. */
+export const APARTMENT = {
+  w: 11, d: 9,
+  room: { floor: 'wood', floor1: 0x9a6a42, floor2: 0x7a4a2c, wall: 0xc2a8da, wall2: 0x9a7ab8, style: 'damask', wainscot: 0x4a2870, trim: 0xf6efdd, door: { x: 0 }, ceilColor: 0x5a4668 },
+  mood: { bg: 0x1a0f2c, hemiSky: 0xffe4c8, hemiGround: 0x5a3a6a, hemiI: 1.0, dirColor: 0xffd0a0, dirI: 0.9 },
+};
 function buildApartment(b, api) {
   const own = b.key === 'player_apartment';
-  const S = scaffold(b, api, 11, 9, {
-    floor: 'wood', floor1: 0x9a6a42, floor2: 0x7a4a2c, wall: 0xc2a8da, wall2: 0x9a7ab8, style: 'damask', wainscot: 0x4a2870, trim: 0xf6efdd, door: { x: 0 },
-    ceilColor: 0x5a4668,
-  }, { bg: 0x1a0f2c, hemiSky: 0xffe4c8, hemiGround: 0x5a3a6a, hemiI: 1.0, dirColor: 0xffd0a0, dirI: 0.9 });
+  const S = scaffold(b, api, APARTMENT.w, APARTMENT.d, APARTMENT.room, APARTMENT.mood);
   const { room, rec } = S;
   room.addWindow('back', -2.6, { curtain: 0x8a3a6a }); room.addWindow('back', 2.6, { curtain: 0x8a3a6a });
   room.addWindow('left', -0.5, { curtain: 0xf08a2c, w: 1.5 });
