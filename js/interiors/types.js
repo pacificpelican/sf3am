@@ -218,7 +218,7 @@ function buildGym(b, api) {
   room.addWindow('right', 0, { w: 2.0, curtains: false }); room.addWindow('back', 3, { curtains: false });
   room.addNeon('NO EXCUSES', 'back', -2.5, 2.3, 3.0, 0.8, '#f08a2c');
   room.place('rug', -2.5, 1.0, 0, { scale: 2.2 });
-  for (let i = 0; i < 3; i++) { const bench = new THREE.Group(); bench.add(box(0, 0.4, 0, 1.2, 0.12, 0.4, 0x2a2a3a)); bench.add(box(-0.5, 0.2, 0, 0.08, 0.4, 0.3, 0xb8bcc8, { metal: 0.6 })); bench.add(box(0.5, 0.2, 0, 0.08, 0.4, 0.3, 0xb8bcc8, { metal: 0.6 })); bench.add(cyl(0, 0.85, -0.3, 0.02, 1.6, 0xb8bcc8, { metal: 0.7 })).rotation.z = P2; bench.position.set(3.5, 0, -2.6 + i * 2.2); bench.rotation.y = -P2; room.group.add(bench); room.collider(3.5, -2.6 + i * 2.2, 0.5, 1.6, 0); }
+  for (let i = 0; i < 3; i++) { const bench = new THREE.Group(); bench.add(box(0, 0.4, 0, 1.2, 0.12, 0.4, 0x2a2a3a)); bench.add(box(-0.5, 0.2, 0, 0.08, 0.4, 0.3, 0xb8bcc8, { metal: 0.6 })); bench.add(box(0.5, 0.2, 0, 0.08, 0.4, 0.3, 0xb8bcc8, { metal: 0.6 })); const bar = cyl(0, 0.85, -0.3, 0.02, 1.6, 0xb8bcc8, { metal: 0.7 }); bar.rotation.z = P2; bench.add(bar); bench.position.set(3.5, 0, -2.6 + i * 2.2); bench.rotation.y = -P2; room.group.add(bench); room.collider(3.5, -2.6 + i * 2.2, 0.5, 1.6, 0); }
   for (let i = 0; i < 6; i++) { const w = new THREE.Group(); w.add(cyl(0, 0.07, 0, 0.1 + (i % 3) * 0.02, 0.05, i % 2 ? 0xf08a2c : 0x6a3aa0)); w.position.set(-5.2 + i * 0.3, 0.2, -3.9); room.group.add(w); }
   room.place('shelf', -4.2, -4.0, 0); room.place('plant', 5.4, 3.8, 0);
   { const m = mirror(3.2, 1.9); m.position.set(0, 0.4, -4.45); room.group.add(m); }
