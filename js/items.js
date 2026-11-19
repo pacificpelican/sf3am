@@ -140,6 +140,7 @@ export function useHeld() {
     case 'sound': { const m = it.melody || MELODIES.sound; playMelody(m, 0.16); toast(`♪ ${it.name} sings a little tune.`); return true; }
     case 'sparkle': { sparkleBurst(); toast('✨ Sparkles!'); return true; }
     case 'flashlight': { toast('🔦 Click. A tiny beam cuts through the fog.'); tone(880, 0.05, 'square', 0.06); return true; }
+    case 'joint': case 'edible': { const H = G.mods.herb; if (!H || !H.use) { toast(it.desc || it.name); return true; } if (H.use(it)) remove(it.uid); return true; }
     default: toast(it.desc || it.name); return true;
   }
 }
@@ -450,6 +451,7 @@ function renderBag(root) {
   root.insertBefore(card, grid);
 }
 function sellFromBag(it) {
+  if (it.noSell) { toast("That's not something you can sell."); return; }
   const I = G.interior;
   if (G.mode === 'inside' && I && I.b && I.b.interior === 'pawn') { closeModal(); setTimeout(() => openPawn(I.b, it.uid), 50); return; }
   const P = G.player, n = G.mods.npcs?.nearest?.(P.pos.x, P.pos.z, 6);
@@ -479,7 +481,7 @@ export function stockFor(kind, b) {
       list = r.shuffle(pool).slice(0, 8).map(d => ({ ...d }));
       list.push(...gens);
       for (const it of list) it.price = Math.max(2, Math.round(it.value * markupOf(kind) * (0.92 + r.next() * 0.16)));
-      if (list.length < 4) for (const d of r.shuffle(Object.values(defs).filter(d => d.value < 40)).slice(0, 4 - list.length)) list.push({ ...d, price: Math.round(d.value * markupOf(kind)) });
+      if (list.length < 4) for (const d of r.shuffle(Object.values(defs).filter(d => d.value < 40 && !d.noSell)).slice(0, 4 - list.length)) list.push({ ...d, price: Math.round(d.value * markupOf(kind)) });
     }
     stockCache.set(k, list);
   }
@@ -571,6 +573,7 @@ export function openPawn(b, presel) {
     }
   };
   const accept = (it, o) => {
+    if (it.noSell) { toast('The broker slides it back across the counter. "Not in here."'); return; }
     const rem = remove(it.uid); if (!rem) return;
     G.addMoney(o); G.state.stats.itemsSold = (G.state.stats.itemsSold || 0) + 1;
     const f = flags(); f.items_pawnStock ||= {}; const k = (b && b.id) || 'x'; (f.items_pawnStock[k] ||= []).push(rem); if (f.items_pawnStock[k].length > 6) f.items_pawnStock[k].shift();
@@ -596,6 +599,7 @@ export function sellToNpc(npc) {
   const name = (npc && (npc.name || (npc.profile && npc.profile.fullName))) || 'Passerby', nid = (npc && (npc.id || npc.name)) || name;
   const it = heldItem();
   if (!it) { say(name, 'Whatcha got? Hold something up first — open your bag with \' and pick an item.', { portrait: '🧑' }); return false; }
+  if (it.noSell) { say(name, "Whoa, put that away. I'm not buying that.", { portrait: '🙂' }); return false; }
   const f = flags(); f.items_npcTried ||= {};
   if (f.items_npcTried[nid] === G.clock.day) { say(name, 'We already did this today. Try someone else?', { portrait: '🧑' }); return false; }
   f.items_npcTried[nid] = G.clock.day;

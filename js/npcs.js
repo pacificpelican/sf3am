@@ -255,6 +255,7 @@ function createNamed(nd) {
   n.baseSpeed = nd.jogger ? 3.3 : (nd.role === 'cop' ? 1.5 : (nd.pet ? 1.4 : 1.6)); n.speed = n.baseSpeed;
   if (nd.jogger) n.kind = 'jogger'; else if (nd.role === 'cop') n.kind = 'patrol'; else if (nd.pet) n.kind = 'dogwalker'; else if (nd.id === 'wes_calloway' || nd.id === 'ziggy_flores') n.kind = 'walker'; else n.kind = 'post';
   if (nd.pet) n.pet = { ...nd.pet };
+  if (nd.hold) n.pose = nd.hold;
   n.fixed = false;
   return n;
 }
@@ -277,13 +278,14 @@ function placePost(n, p) {
     let bx = L.x, bz = L.z;
     if (bx == null && W.landmarks.streetcar_track && W.landmarks.streetcar_track.length) bx = W.landmarks.streetcar_track[Math.floor(W.landmarks.streetcar_track.length * 0.45)].x;
     if (bz == null) bz = 0;
-    x = bx + (p.dx || 0); z = bz + (p.dz || 0); ok = true; snap();
+    x = bx + (p.dx || 0); z = bz + (p.dz || 0); ok = true; if (!p.exact) snap();
+    if (p.heading != null) h = p.heading;
   } else if (p.district) { const q = districtPoint(p.district, (p.seed || 0) * 7919 + hashStr(n.id)); x = q.x; z = q.z; ok = true; }
   else if (p.x != null) { x = p.x; z = p.z; ok = true; snap(); }
   if (!ok) { const q = swp[hashStr(n.id) % swp.length] || { x: 0, z: 0 }; x = q.x; z = q.z; }
   else if (!p.district && !p.key && !p.shopKind) { /* snapped above */ }
   const c = W.collide(x, z, 0.45); x = c.x; z = c.z;
-  n.pos.set(x, W.groundAt(x, z), z); n.heading = h; n.post = { x, z, heading: h };
+  n.pos.set(x, W.groundAt(x, z) + ((n.def && n.def.lift) || 0), z); n.heading = h; n.post = { x, z, heading: h };
   n.home = { x, z }; n.district = W.district(x, z) || '';
   n.addrStreet = streetNear(x, z);
   n.profile && (n.profile.address = `${n.rs.int(1, 29) * 100 + n.rs.int(0, 99)} ${n.addrStreet}, ${n.district}`);
@@ -309,6 +311,11 @@ function spawnMesh(n, parent) {
   n.obj = obj; n.spawned = true; n.parent = parent || null;
   obj.userData.npc = n;
   obj.traverse(o => { o.castShadow = true; });
+  // scene props (drums, seats, blankets) ride along with the person: def.props = [{kind, x, y, z, rot, s}], y relative to the ground
+  if (n.def && n.def.props) for (const p of n.def.props) {
+    const f = G.models.makeFurniture(p.kind); f.position.set(p.x || 0, (p.y || 0) - (n.def.lift || 0), p.z || 0); f.rotation.y = p.rot || 0; if (p.s) f.scale.setScalar(p.s);
+    f.traverse(o => { o.castShadow = false; }); obj.add(f);
+  }
   if (list.indexOf(n) < 0) list.push(n);
   n.interact = G.interact.add({
     id: 'npc:' + n.id, pos: n.pos, r: 2.7, label: n.name, talkLabel: n.raceId ? 'Talk / Race' : 'Talk',
@@ -416,11 +423,20 @@ function spawnAmbient(initial) {
   return false;
 }
 
+/** Named people with def.hours ([from, to] in game hours; def.fair = not in the rain) are only around during their shift. */
+export function offDuty(n) {
+  const d = n.def, h = d && d.hours; if (!h) return false;
+  const t = G.clock.hour;
+  if (!(h[0] <= h[1] ? t >= h[0] && t < h[1] : t >= h[0] || t < h[1])) return true;
+  return !!d.fair && !!G.weather && G.weather.rain > 0.5;
+}
+
 function spawnNamedNear() {
   const pp = G.player.pos;
   for (const n of named) {
     if (n.spawned || n.hidden) continue;
     if (n.interior) continue;
+    if (offDuty(n)) continue;
     const dx = n.pos.x - pp.x, dz = n.pos.z - pp.z;
     if (dx * dx + dz * dz < SPAWN_R * SPAWN_R) {
       n.state = (n.kind === 'post') ? 'stand' : 'walk';
@@ -445,6 +461,8 @@ function manage(dt) {
     const n = list[i]; if (n.keep || n.interior || n.fixed && !n.named) continue;
     const dx = n.pos.x - pp.x, dz = n.pos.z - pp.z, d2 = dx * dx + dz * dz;
     if (d2 > DESPAWN_R * DESPAWN_R) { despawnMesh(n); if (!n.named) ambient--; continue; }
+    // end of shift: leave once nobody is looking
+    if (n.named && n.def && n.def.hours && !n.lock && offDuty(n) && d2 > 35 * 35 && !inView(n.pos.x, n.pos.z)) { despawnMesh(n); continue; }
     if (!n.named && ambient > target + 6 && d2 > 90 * 90 && !inView(n.pos.x, n.pos.z)) { despawnMesh(n); ambient--; continue; }
     // go home at night
     if (!n.named && G.clock.hour > 1 && G.clock.hour < 5.5 && d2 > 50 * 50 && rnd() < 0.02 && !inView(n.pos.x, n.pos.z)) { despawnMesh(n); ambient--; }
@@ -575,6 +593,10 @@ function updateNpc(n, dt, d2, frame) {
     case 'stand': {
       if (n.fixed) break;
       n.timer -= dt;
+      if (n.def && n.def.hold) { // scene people (drum circle, nappers…) keep their pose and spot; they only turn to the player while talking
+        n.pose = n.def.hold; n.heading = turnToward(n.heading, n.post.heading, 1.0 * dt);
+        break;
+      }
       if (n.kind === 'post' || n.named && n.kind === 'post') {
         // named at post: idle gestures, wave at the player
         if (near && d2 < 64 && n.cool <= 0 && !n.waving) { n.waving = 2.4; n.pose = 'wave'; n.cool = 14; applyPose(n); }
@@ -746,6 +768,7 @@ export function reactTo(x, z, radius, event) {
   let spoke = 0;
   for (let i = 0; i < list.length; i++) {
     const n = list[i]; if (n.interior || n.lock || !n.obj) continue;
+    if (n.def && n.def.hold) continue;
     const dx = n.pos.x - x, dz = n.pos.z - z, d = Math.hypot(dx, dz);
     if (d > radius) continue;
     if (event === 'crash' || event === 'shout' && d < 6) { if (d < radius * 0.7 && n.state !== 'talk') startFlee(n, x, z, 2.5 + rnd() * 2, spoke < 2 && lines.length ? pick(lines) : null); if (lines.length) spoke++; continue; }
@@ -931,6 +954,7 @@ function buildChoices(n, ctl) {
   if (n.raceId) ch.push({ label: '🏁 Race challenge', fn: () => { if (G.mods.races && G.mods.races.offer) G.mods.races.offer(n); else bus.emit('toast', `${n.name}: "Come back when the race circuit opens."`); } });
   const sp = n.def && n.def.special;
   if (sp === 'cracker') ch.push({ label: 'About that app…', keep: true, fn: (c) => crackerPitch(n, c) });
+  if (sp === 'herb' && G.mods.herb && G.mods.herb.dealerMenu) ch.push({ label: '🌿 Got anything on you?', keep: true, fn: (c) => G.mods.herb.dealerMenu(n, c, (t) => showMenu(n, c, t)) });
   if (n.def && n.def.pawn && G.mods.items && G.mods.items.openPawn) ch.push({ label: 'Pawn / sell', fn: () => G.mods.items.openPawn(n.building || (G.world.byKey && G.world.byKey.pawn_1)) });
   if (n.building && n.building.shopKind && G.mods.items && G.mods.items.openShop) ch.push({ label: 'Browse wares', fn: () => G.mods.items.openShop(n.building.shopKind, n.building) });
   if (G.mods.items && G.mods.items.sellToNpc && G.state.inventory && G.state.inventory.length && !n.def) ch.push({ label: 'Sell an item', fn: () => G.mods.items.sellToNpc(n) });

@@ -41,6 +41,7 @@
       { "name": "wharf", "x": 1000, "z": -1128, "w": 1000, "d": 24, "feather": 20, "blend": 0.9, "h": 2.2 },
       { "name": "bridge_head", "x": -1500, "z": -1215, "w": 70, "d": 80, "feather": 40, "blend": 1, "h": 25 },
       { "name": "paddock", "x": -950, "z": 520, "w": 160, "d": 70, "feather": 30, "blend": 0.9 },
+      { "name": "sharon_meadow", "x": -765, "z": 790, "w": 40, "d": 30, "feather": 30, "blend": 1 },
       { "name": "windmill_n", "x": -1480, "z": 520, "w": 60, "d": 60, "feather": 30, "blend": 0.9 },
       { "name": "windmill_s", "x": -1480, "z": 850, "w": 60, "d": 60, "feather": 30, "blend": 0.9 },
       { "name": "painted_ladies_park", "x": 560, "z": 600, "w": 120, "d": 70, "feather": 40, "blend": 0.6 },
@@ -231,8 +232,13 @@
     "marina": { "x": -50, "z": -1215 },
     "sea_lion_pier": { "x": 900, "z": -1205 },
     "painted_ladies": { "at": [480, 730] },
-    "market_street": { "z": 1180 }
+    "market_street": { "z": 1180 },
+    "sharon_meadow": { "x": -765, "z": 790 }
   },
+
+  "groves": [
+    { "name": "sharon_meadow", "x": -765, "z": 790, "rMin": 15, "rMax": 34, "n": 10, "kinds": ["oak", "oak", "round", "cypress"] }
+  ],
 
   "specialRoads": [
     { "name": "Lincoln Blvd", "type": "blvd", "pts": [{"g":[0,8]}, [-1480,-120], [-1480,-420], [-1440,-640], [-1380,-880], [-1420,-1080], [-1495,-1215]] },

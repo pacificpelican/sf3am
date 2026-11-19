@@ -317,6 +317,15 @@ export function buildLayout(cfg, terrain) {
   wood(-480, 880, -20, 1170, 18, 0.5, [['euc', 5], ['cypress', 2], ['pine', 1]], { mask: (x, z) => (x + 250) ** 2 + (z - 1030) ** 2 > 60 * 60 && terrain.heightAt(x, z) > 10 && R.get(x, z) === SURF.grass && !colliders.overlaps(x, z, 1, 1, 0, 6), density: 0.5 });
   // marina palms
   for (let x = -740; x < 500; x += 26) if (treeOK(x, -1132, 1)) addTree(x, -1132, TREE.palm, 1.1, hash2(x | 0, 3, 3));
+  // hand-placed groves (world.json "groves"): a ring of trees around a spot, leaving the middle open
+  for (const g of cfg.groves || []) {
+    const gr = new RNG(cfg.seed ^ (g.x | 0) ^ ((g.z | 0) << 8));
+    for (let k = 0; k < (g.n || 8); k++) {
+      const a = gr.next() * Math.PI * 2, r = gr.range(g.rMin || 10, g.rMax || 30), x = g.x + Math.cos(a) * r, z = g.z + Math.sin(a) * r;
+      const kind = (g.kinds || ['oak'])[Math.floor(gr.next() * (g.kinds || ['oak']).length)];
+      if (treeOK(x, z, 3)) addTree(x, z, TREE[kind] ?? TREE.oak, gr.range(0.95, 1.4), gr.next());
+    }
+  }
   // japan town cherries ringing the plaza
   for (let a = 0; a < 20; a++) { const t = (a / 20) * Math.PI * 2; const x = jBlock.cx + Math.cos(t) * 52, z = jBlock.cz + Math.sin(t) * 38; if (treeOK(x, z, 1)) addTree(x, z, TREE.cherry, 1.1, a / 20); }
 

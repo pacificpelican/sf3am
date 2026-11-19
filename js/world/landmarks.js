@@ -264,6 +264,7 @@ export function buildLandmarks(ctx) {
   for (let x = -480; x < 380; x += 14) sm.blob(x, 0.8, -1268, 7, 2.4, 3.6, x, 0x7a7a74, 0xa8a8a0, 0.3, x | 0);
   signMesh('PIER 39 · SEA LION VIEWING', 9, 1.2, 880, 3.9, -1150.5, Math.PI, { bg: '#2b1d44', fg: '#f6c36a' });
   lm.marina = { x: -50, z: -1215, w: 800 }; lm.sea_lion_pier = { x: 900, z: -1205 };
+  lm.sharon_meadow = { x: cfg.landmarks.sharon_meadow.x, z: cfg.landmarks.sharon_meadow.z };
 
   {
     const pls = L.buildings.filter(b => b.style === 'painted_lady');

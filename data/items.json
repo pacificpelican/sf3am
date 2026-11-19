@@ -57,7 +57,9 @@
     { "id": "folded_map", "name": "Folded City Map", "desc": "Hand-drawn map with several 'secret' spots circled in orange crayon.", "value": 9, "rarity": "common", "shape": "scroll", "palette": ["#e9cf9c", "#a03a4a", "#6a3aa0"], "shops": ["bookstore", "camping"] },
     { "id": "rubber_duck", "name": "Rubber Duck", "desc": "Squeaks. Wearing a tiny captain's hat.", "value": 8, "rarity": "common", "shape": "duck", "palette": ["#ffd84a", "#f08a2c", "#2b1a3f"], "fn": "squeak", "shops": ["toy", "grocery"] },
     { "id": "ginger_tin", "name": "Ginger Candy Tin", "desc": "Spicy ginger chews in a tin with a Victorian painted on it.", "value": 6, "rarity": "common", "shape": "tin", "palette": ["#a03a4a", "#f1e3c8", "#d8a030"], "fn": "eat", "shops": ["grocery", "curio"] },
-    { "id": "fortune_cookie", "name": "Fortune Cookie", "desc": "Crack it open. The paper inside is probably a fortune.", "value": 3, "rarity": "common", "shape": "cookie", "palette": ["#e0b070", "#f1e3c8", "#a03a4a"], "fn": "fortune", "shops": ["grocery", "bakery"] }
+    { "id": "fortune_cookie", "name": "Fortune Cookie", "desc": "Crack it open. The paper inside is probably a fortune.", "value": 3, "rarity": "common", "shape": "cookie", "palette": ["#e0b070", "#f1e3c8", "#a03a4a"], "fn": "fortune", "shops": ["grocery", "bakery"] },
+    { "id": "joint", "name": "Joint", "desc": "Hand-rolled and a little crooked. SF-grown, so it hits harder than it looks, and nobody can promise exactly how.", "value": 8, "rarity": "uncommon", "shape": "joint", "palette": ["#f1ead8", "#b9a47a", "#9bd04a"], "fn": "joint", "noSell": true },
+    { "id": "edible", "name": "Special Brownie", "desc": "Dense, fudgy and not entirely a brownie. It kicks in late and stays a long time. Start low, go slow.", "value": 8, "rarity": "uncommon", "shape": "edible", "palette": ["#5a3420", "#8a5236", "#9bd04a"], "fn": "edible", "noSell": true }
   ],
   "drinks": [
     { "id": "fog_cutter", "name": "Fog Cutter", "price": 9, "desc": "Rum, gin, orange, almond. Dangerous and fruity.", "strength": 1 },

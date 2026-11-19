@@ -14,6 +14,8 @@ export function overlayOpen() { return phoneOpen() && !!(current && apps.get(cur
 export function phoneBlocksGame() { return phoneOpen() && !overlayOpen(); }
 
 export function openPhone(appId) {
+  const lost = G.phoneBlocked && G.phoneBlocked();
+  if (lost) { bus.emit('toast', '📱 ' + lost); return; }
   $('#phone-root').classList.remove('hidden');
   bus.emit('phone:open');
   if (appId && apps.has(appId)) openApp(appId); else home();

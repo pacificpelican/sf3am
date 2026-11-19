@@ -265,7 +265,7 @@ function accessories(b, a, HY, hipY, shY, skin) {
 }
 
 // ------------------------------------------------------------------ pose / animate
-const POSES = { stand: 1, walk: 1, sit: 1, ride: 1, drive: 1, sleep: 1, dance: 1, wave: 1, talk: 1 };
+const POSES = { stand: 1, walk: 1, sit: 1, ride: 1, drive: 1, sleep: 1, dance: 1, wave: 1, talk: 1, drum: 1 };
 
 function makeState(bones, hipY) {
   return { bones, hipY, t: Math.random() * 10, ph: 0, pose: 'stand', amp: 0, R: new Float32Array(NB * 3), cur: new Float32Array(NB * 3), ry: 0, rx: 0, rootY: hipY, rootZ: 0, curY: hipY, curZ: 0, curRX: 0, curRY: 0, seed: 0, armK: 1 };
@@ -275,7 +275,7 @@ function targets(st, speed, a) {
   const R = st.R, t = st.t, ph = st.ph;
   R.fill(0);
   st.rx = 0; st.ry = 0; st.rootZ = 0; st.rootY = st.hipY;
-  const sit = st.pose === 'sit' || st.pose === 'drive' || st.pose === 'ride';
+  const sit = st.pose === 'sit' || st.pose === 'drive' || st.pose === 'ride' || st.pose === 'drum';
   let pose = st.pose;
   if ((pose === 'stand' || pose === 'walk') && speed > 0.45) pose = 'walk'; else if (pose === 'walk') pose = 'stand';
   // relaxed arms baseline
@@ -304,7 +304,7 @@ function targets(st, speed, a) {
       st.rootY = st.hipY + Math.cos(ph * 2) * (run ? 0.045 : 0.014) * k - (run ? 0.03 : 0);
       break;
     }
-    case 'sit': case 'drive': case 'ride': {
+    case 'sit': case 'drive': case 'ride': case 'drum': {
       const drive = pose === 'drive', ride = pose === 'ride';
       if (ride) {
         R[LLU * 3] = -0.55; R[RLU * 3] = -0.55; R[LLU * 3 + 2] = 0.5; R[RLU * 3 + 2] = -0.5; R[LLL * 3] = 0.85; R[RLL * 3] = 0.85;
@@ -322,6 +322,12 @@ function targets(st, speed, a) {
         } else {
           R[ALU * 3] = -0.4; R[ARU * 3] = -0.4; R[ALL * 3] = -1.0; R[ARL * 3] = -1.0; R[ALU * 3 + 2] = 0.12; R[ARU * 3 + 2] = -0.12;
           R[HEAD * 3] = Math.sin(t * 0.6) * 0.03; R[HEAD * 3 + 1] = Math.sin(t * 0.37) * 0.15; R[CHEST * 3] = Math.sin(t * 1.7) * 0.01;
+          if (pose === 'drum') { // hands alternate on the drum; a slow groove in the shoulders and a nodding head
+            const hit = Math.sin(t * 11), hit2 = Math.sin(t * 11 + 2.1 + Math.sin(t * 0.7));
+            R[ALU * 3] = -0.75; R[ARU * 3] = -0.75; R[ALL * 3] = -0.95 - Math.max(0, hit) * 0.55; R[ARL * 3] = -0.95 - Math.max(0, hit2) * 0.55;
+            R[HEAD * 3] = 0.1 + Math.abs(Math.sin(t * 5.5)) * 0.08; R[HEAD * 3 + 1] = Math.sin(t * 0.5) * 0.25;
+            R[CHEST * 3 + 2] = Math.sin(t * 2.75) * 0.04; R[CHEST * 3] = 0.08;
+          }
         }
         st.rootY = 0.13; R[HAIR * 3] = 0.02;
       }

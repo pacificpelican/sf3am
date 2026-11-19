@@ -65,6 +65,8 @@ const SHAPES = {
   camera: (a, b, c) => R(6, 20, 52, 32, 6, a) + R(6, 20, 52, 9, 4, b, 'stroke-width="1.5"') + R(12, 12, 14, 8, 2, a) + C(32, 38, 12, K) + C(32, 38, 8, c) + C(32, 38, 3.5, K, 'stroke="none"') + FC(29, 35, 2.2, W, 0.9) + R(46, 24, 8, 5, 1, W) + C(14, 28, 1.8, c, 'stroke-width="1"'),
   drone: (a, b, c) => N('M16 28l10 8M48 28l-10 8M16 46l10-6M48 46l-10-6', 3, a) + E(32, 38, 12, 8, a) + C(32, 44, 3.2, K) + E(14, 26, 11, 3, c, 'fill-opacity=".6"') + E(50, 26, 11, 3, c, 'fill-opacity=".6"') + E(14, 46, 11, 3, c, 'fill-opacity=".6"') + E(50, 46, 11, 3, c, 'fill-opacity=".6"') + C(32, 36, 3, b, 'stroke-width="1.5"') + C(14, 28, 1.6, K, 'stroke="none"') + C(50, 28, 1.6, K, 'stroke="none"'),
   tent: (a, b, c) => P('M4 52L32 10l28 42z', a) + P('M32 10l28 42H40z', b, 'fill-opacity=".45"') + P('M24 52c0-10 4-18 8-22 4 4 8 12 8 22z', K) + P('M28 52c0-8 2-12 4-15 2 3 4 7 4 15z', c, 'stroke="none" fill-opacity=".85"') + N('M32 10v20', 2) + N('M4 52h56', 3, '#5e3d2a') + N('M8 56l-4 4M56 56l4 4', 2, '#8a5a34'),
+  joint: (a, b, c) => '<g transform="rotate(-32 32 34)">' + P('M6 29h34l16 3.5v1L40 37H6z', a) + R(6, 29, 9, 8, 2, b, 'stroke-width="1.5"') + P('M50 31.5l8 1.8-8 2.6z', c, 'stroke-width="1.5"') + N('M22 31v6M30 30.5v6.5', 1, K, 'stroke-opacity=".35"') + F('M16 30h24v2H16z', W, 0.7) + '</g>' + N('M44 16q-4-4 0-8M52 18q-4-4 0-8', 2, W, 'stroke-opacity=".55"'),
+  edible: (a, b, c) => P('M9 30l6-9h34l6 9v17c0 3-3 6-6 6H15c-3 0-6-3-6-6z', a) + P('M9 30l6-9h34l6 9c-6 5-12 0-18 3s-10-3-14 0-10 0-14-3z', b) + P('M32 31c6 0 10 4 10 10-6 0-10-4-10-10z', c, 'stroke-width="1.5"') + N('M32 31v13M32 38l-5-3', 1.4) + FC(16, 34, 2, a, 0.5) + F('M13 33c1-4 4-7 8-8-4 4-5 8-5 14z', W, 0.25),
   sandwich: (a, b, c) => P('M6 30c2-14 14-18 26-18s24 4 26 18z', a) + P('M6 36c4-3 8 3 13 0s8 3 13 0 8 3 13 0 8 2 13 0v4H6z', b) + P('M8 40h48c0 4-4 5-6 5H14c-2 0-6-1-6-5z', c) + R(8, 44, 48, 8, 4, a) + N('M16 22l3 2M26 19l3 2M38 20l3 2M46 24l3 2', 2, '#fff0c0', 'stroke-opacity=".8"') + F('M12 28c2-8 8-12 14-12-6 4-10 8-12 12z', W, 0.3),
 };
 
@@ -82,7 +84,8 @@ function deco(seed, pal) {
 }
 
 const RC = { common: '#cfc3e8', uncommon: '#9bd04a', rare: '#6fa8ff', epic: '#ff9a3c' };
-export const shapeNames = Object.keys(SHAPES);
+const HIDDEN_SHAPES = new Set(['joint', 'edible']); // never offered to the product generator / AI
+export const shapeNames = Object.keys(SHAPES).filter(k => !HIDDEN_SHAPES.has(k));
 
 export function svg(item, o = {}) {
   const pal = (item && item.palette && item.palette.length >= 3) ? item.palette : ['#6a3aa0', '#f08a2c', '#f1e3c8'];

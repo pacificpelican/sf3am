@@ -400,6 +400,58 @@ F.perch = () => {
   b.torus([0, 1.02, 0], 0.022, 0.006, STEEL, 0, { r: [Math.PI / 2, 0, 0], ts: 8, ao: 0 });
   return { b, dims: { w: 0.5, l: 0.5, h: 1.1 }, extra: { perch: { x: 0, y: 1.0, z: 0 } } };
 };
+// ---- park scene props (Sharon Meadow drum circle); origin = ground under the prop, +Z = the front
+F.log_seat = () => {
+  const b = new Builder();
+  b.cyl([0, 0.17, 0], 0.22, 0.24, 0.34, 0x8a5a36, 0, { seg: 10 });
+  b.cyl([0, 0.341, 0], 0.2, 0.2, 0.01, 0xd8b078, 0, { seg: 10, ao: 0 });
+  b.torus([0, 0.343, 0], 0.11, 0.006, 0x8a5a36, 0, { r: [Math.PI / 2, 0, 0], ts: 10, ao: 0 });
+  return { b, dims: { w: 0.5, l: 0.5, h: 0.35 } };
+};
+F.bongos = () => {
+  const b = new Builder();
+  for (const [sx, r] of [[-0.075, 0.062], [0.075, 0.072]]) {
+    b.cyl([sx, 0.11, 0], r, r * 0.78, 0.22, 0xc9803a, 0, { seg: 12 });
+    b.cyl([sx, 0.222, 0], r * 1.02, r * 1.02, 0.012, 0xf1e3c8, 0, { seg: 12, ao: 0 });
+    b.torus([sx, 0.214, 0], r, 0.008, STEEL, 0, { r: [Math.PI / 2, 0, 0], ts: 12, ao: 0 });
+  }
+  b.box([0, 0.13, 0], [0.09, 0.03, 0.035], DWOOD, 0);
+  return { b, dims: { w: 0.3, l: 0.16, h: 0.24 } };
+};
+F.djembe = () => {
+  const b = new Builder();
+  b.cyl([0, 0.4, 0], 0.17, 0.08, 0.3, 0xa0643a, 0, { seg: 12 });
+  b.cyl([0, 0.17, 0], 0.08, 0.12, 0.34, 0x8a5230, 0, { seg: 12 });
+  b.cyl([0, 0.555, 0], 0.17, 0.17, 0.012, 0xf1e3c8, 0, { seg: 14, ao: 0 });
+  b.torus([0, 0.545, 0], 0.17, 0.01, 0x3a2a1c, 0, { r: [Math.PI / 2, 0, 0], ts: 14, ao: 0 });
+  b.cyl([0, 0.3, 0], 0.115, 0.115, 0.03, 0x3a2a1c, 0, { seg: 12, ao: 0 });
+  return { b, dims: { w: 0.36, l: 0.36, h: 0.56 } };
+};
+F.blanket = () => {
+  const b = new Builder(), cs = [0xd8507a, 0xf08a2c, 0xffd05a, 0x6fc3a0, 0x5a8ad8, 0x8a5ac8];
+  b.box([0, 0.012, 0], [1.2, 0.024, 2.1], 0xf1e3c8, 0, { ao: 0 });
+  for (let i = 0; i < 6; i++) b.box([-0.5 + i * 0.2, 0.026, 0], [0.16, 0.006, 2.0], cs[i], 0, { ao: 0 });
+  for (let i = 0; i < 4; i++) b.box([0, 0.03, -0.75 + i * 0.5], [1.1, 0.006, 0.07], cs[(i + 2) % 6], 0, { ao: 0 });
+  return { b, dims: { w: 1.2, l: 2.1, h: 0.03 } };
+};
+F.round_rug = () => {
+  const b = new Builder(), cs = [0x8a5ac8, 0xd8507a, 0xf08a2c, 0xffd05a, 0x6fc3a0, 0x5a8ad8];
+  for (let i = 0; i < 6; i++) b.cyl([0, 0.008 + i * 0.003, 0], 1.7 - i * 0.26, 1.7 - i * 0.26, 0.01, cs[i], 0, { seg: 24, ao: 0 });
+  return { b, dims: { w: 3.4, l: 3.4, h: 0.03 } };
+};
+F.cooler = () => {
+  const b = new Builder();
+  b.box([0, 0.15, 0], [0.62, 0.3, 0.38], 0x2f7fa6, 0);
+  b.box([0, 0.32, 0], [0.64, 0.05, 0.4], 0xf1ece0, 0);
+  b.box([0, 0.355, 0], [0.18, 0.025, 0.05], 0x8a8a94, 0, { ao: 0 });
+  return { b, dims: { w: 0.64, l: 0.4, h: 0.36 } };
+};
+F.bake_sign = () => {
+  const b = new Builder();
+  b.cyl([0, 0.4, 0], 0.012, 0.012, 0.8, WOOD, 0, { seg: 5, ao: 0 });
+  b.box([0, 0.72, 0], [0.5, 0.3, 0.012], 0xe9d6a6, 0, { ao: 0 });
+  return { b, dims: { w: 0.5, l: 0.05, h: 0.9 }, label: { text: ["Goldie's", 'Baked Goods'], pos: [0, 0.72, 0.008], size: [0.46, 0.27] } };
+};
 F.dog_crate = () => {
   const b = new Builder(), w = 0.9, d = 0.6, h = 0.65;
   b.box([0, 0.03, 0], [w, 0.06, d], 0x2a2433, 0);
@@ -487,7 +539,7 @@ export function makeFurniture(kind) {
   const fn = F[kind];
   if (!fn) throw new Error('makeFurniture: unknown kind ' + kind);
   const e = cached('furn_' + kind, () => {
-    const o = fn(), out = { dims: o.dims, extra: o.extra, poster: o.poster };
+    const o = fn(), out = { dims: o.dims, extra: o.extra, poster: o.poster, label: o.label };
     out.geo = o.b.build(false); out.dbl = !!o.dbl;
     if (o.glow) out.glow = o.glow.build(false);
     if (o.neon) out.neon = o.neon.build(false);
@@ -503,6 +555,13 @@ export function makeFurniture(kind) {
     const i = posterN++ % 3;
     const mat = posterMats[i] || (posterMats[i] = new THREE.MeshStandardMaterial({ map: posterTex(i), roughness: 0.7 }));
     const p = new THREE.Mesh(cached('posterPlane', () => new THREE.PlaneGeometry(0.54, 0.84)), mat); p.position.set(0, 0.45, 0.009); g.add(p);
+  }
+  if (e.label) {
+    const L = e.label, mat = cached('label_' + kind, () => new THREE.MeshStandardMaterial({ roughness: 0.8, map: canvasTex(256, 150, (x, w, h) => {
+      x.fillStyle = '#e9d6a6'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a2a1c'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      L.text.forEach((ln, i) => { x.font = `bold ${i ? 34 : 40}px sans-serif`; x.fillText(ln, w / 2, h * (0.32 + i * 0.38)); });
+    }) }));
+    const p = new THREE.Mesh(cached('labelPlane_' + kind, () => new THREE.PlaneGeometry(L.size[0], L.size[1])), mat); p.position.set(...L.pos); g.add(p);
   }
   g.userData.dims = { ...e.dims };
   if (e.extra) Object.assign(g.userData, JSON.parse(JSON.stringify(e.extra)));
