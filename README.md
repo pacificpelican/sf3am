@@ -32,7 +32,7 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 
 **Messages app:** after a longer chat some locals offer to swap numbers; they then appear in Messages, where you can text them (newest message at the top, under the input), they sometimes text you first, and each contact can be muted, deleted or blocked. Messages written by the AI carry a tiny gray `AI` label.
 
-**Tips app:** the objective tip at the top of the screen has a ✕ to dismiss it (it stays dismissed, and is saved with the game). The Tips app lists every objective in order with a ✔ when done, can bring a dismissed tip back, and can set a waypoint for the current one.
+**Life Coach goals:** the objective tip at the top of the screen has a ✕ to dismiss it (it stays dismissed, and is saved with the game). The Goals list in the Life Coach app shows every objective in order with a ✔ when done, can bring a dismissed tip back, and can set a waypoint for the current one.
 
 **Life Coach app:** a compact progress view for story goals, completed milestones, race records, saved friendships, installed apps, and unlocked activities. Current goals can set their own waypoint from the app.
 

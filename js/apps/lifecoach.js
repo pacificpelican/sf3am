@@ -1,6 +1,7 @@
 // Life Coach app: a compact overview of goals, milestones, records, friendships, apps, and unlocks.
 import { G, el, money } from '../core.js';
 import { contactList } from './messages.js';
+import { closePhone } from '../phoneshell.js';
 
 function section(root, title) {
   root.append(el('h4', { style: 'margin:12px 0 3px;color:var(--amber)' }, title));
@@ -40,8 +41,10 @@ export function renderLifeCoach(root) {
       el('span', { class: 'tip-ico' }, tip.state === 'done' ? '✔' : tip.state === 'now' ? '➤' : '○'),
       el('div', { style: 'flex:1' },
         el('div', { class: 'tip-txt' }, tip.text),
-        tip.state === 'now' && tip.target && G.mods.apps?.setWaypoint
-          ? el('button', { class: 'btn small', style: 'margin-top:6px', onclick: () => G.mods.apps.setWaypoint(tip.target.x, tip.target.z, tip.target.name || 'Current goal') }, '📍 Set waypoint')
+        tip.state === 'now' && (tip.hidden || (tip.target && G.mods.apps?.setWaypoint))
+          ? el('div', { class: 'row', style: 'gap:6px;margin-top:6px;flex-wrap:wrap' },
+            tip.hidden ? el('button', { class: 'btn small', onclick: () => { G.mods.story.showTip(); closePhone(); } }, 'Show on screen') : null,
+            tip.target && G.mods.apps?.setWaypoint ? el('button', { class: 'btn small', onclick: () => G.mods.apps.setWaypoint(tip.target.x, tip.target.z, tip.target.name || 'Current goal') }, '📍 Set waypoint') : null)
           : null));
     root.append(card);
   }

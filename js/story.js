@@ -104,7 +104,7 @@ function objectives() {
   if (txt !== lastText) { lastText = txt; setObjective(txt, 'story:' + st.id, s.hidden === st.id); }
 }
 
-/** For the Tips app: every objective with its state ('done' | 'now' | 'todo'). */
+/** For the Life Coach app: every objective with its state ('done' | 'now' | 'todo'). */
 export function tips() {
   const s = SS();
   return STEPS.map((st, i) => ({ id: st.id, text: st.text, state: i < s.step ? 'done' : i === s.step ? 'now' : 'todo', hidden: s.hidden === st.id, target: st.target ? st.target() : null }));

@@ -113,7 +113,7 @@ export function setObjective(text, key = text, hidden = null) {
   if (hidden === true) objDismissed = key; else if (hidden === false) objDismissed = null;
   objKey = key;
   o.innerHTML = '';
-  o.append(el('span', { class: 'obj-txt' }, text), el('button', { class: 'obj-x', type: 'button', 'aria-label': 'Dismiss tip', title: 'Dismiss (find it again in the Tips app)', onclick: () => { objDismissed = objKey; o.classList.add('hidden'); bus.emit('objective:dismiss', objKey); } }, '✕'));
+  o.append(el('span', { class: 'obj-txt' }, text), el('button', { class: 'obj-x', type: 'button', 'aria-label': 'Dismiss tip', title: 'Dismiss (find it again in Life Coach)', onclick: () => { objDismissed = objKey; o.classList.add('hidden'); bus.emit('objective:dismiss', objKey); } }, '✕'));
   o.classList.toggle('hidden', objDismissed === key);
 }
 
