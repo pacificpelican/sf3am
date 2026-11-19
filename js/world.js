@@ -343,7 +343,7 @@ export async function buildWorld(G) {
   for (const e of roads.edges) {
     if (e.type === 'alley' || e.len < 60 || cr.next() > 0.45) continue;
     const A = nodes[e.a], t = cr.range(20, e.len - 20), s = cr.chance(0.5) ? 1 : -1;
-    const dx = e.dx * s, dz = e.dz * s, off = e.width / 4; // right-hand traffic: right of travel = (-dz, dx)
+    const dx = e.dx * s, dz = e.dz * s, off = Math.min(Math.max(e.width * 0.2, 1.8), 4.2); // matches traffic.js laneOff; right-hand traffic: right of travel = (-dz, dx)
     carSpawns.push({ x: A.x + e.dx * t - dz * off, z: A.z + e.dz * t + dx * off, heading: Math.atan2(dx, dz), edge: e.id, a: s > 0 ? e.a : e.b, b: s > 0 ? e.b : e.a });
   }
 

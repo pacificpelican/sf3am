@@ -45,7 +45,7 @@ const _s = [];
 let streetStands = [];
 
 const axisOf = (e) => e.axis || (Math.abs(e.dx) > Math.abs(e.dz) ? 'ew' : 'ns');
-const laneOff = (e) => (e.type === 'alley' ? 1.5 : clamp(e.width * 0.25, 1.9, 4.2));
+const laneOff = (e) => (e.type === 'alley' ? 1.5 : clamp(e.width * 0.2, 1.8, 4.2));
 const edgeKerb = (e) => e.width / 2 - 1.1;
 
 function prepRoads() {
