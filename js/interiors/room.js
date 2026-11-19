@@ -297,7 +297,8 @@ export function makeRoom(w, d, o = {}) {
     if (wo.curtains !== false) {
       const cc = stdMat(wo.curtain ?? 0x8a3a6a, { rough: 1, side: THREE.DoubleSide });
       for (const sx of [-1, 1]) { const c = mesh(PLANE(), cc, sx * (ww / 2 + 0.05), 0.08, 0.06, 0.34, wh + 0.3, 1, false); c.rotation.z = sx * 0.04; g.add(c); }
-      g.add(mesh(CYL(), stdMat(0xd8a030, { metal: 0.5, rough: 0.4 }), 0, wh / 2 + 0.2, 0.08, 0.025, ww + 0.9, false)).rotation.z = Math.PI / 2;
+      const rod = mesh(CYL(), stdMat(0xd8a030, { metal: 0.5, rough: 0.4 }), 0, wh / 2 + 0.2, 0.08, 0.025, ww + 0.9, false);
+      rod.rotation.z = Math.PI / 2; g.add(rod);
     }
     if (wo.plant !== false) { const pl = models.makeFurniture('plant'); pl.scale.setScalar(0.55); pl.position.set(0, -wh / 2 - 0.1, 0.2); g.add(pl); pl.position.y = -wh / 2 - 0.03; }
     return g;
