@@ -21,6 +21,17 @@ export function initCracker() {
   document.body.append(layer);
   layer.classList.toggle('hidden', !isOn());
   bus.on('phone:close', () => { view = { mode: 'home', id: null }; });
+  bus.on('interior:enter', clearLabels);
+  bus.on('interior:exit', clearLabels);
+  bus.on('state:loaded', clearLabels);
+  bus.on('game:start', clearLabels);
+}
+
+function clearLabels() {
+  cands.length = 0;
+  candT = 0;
+  for (const label of pool) label.style.display = 'none';
+  if (layer) layer.style.display = 'none';
 }
 
 const npcsList = () => G.mods.npcs?.list || [];
@@ -62,8 +73,8 @@ export function updateCracker(dt) {
   const cam = G.camera, W = innerWidth, H = innerHeight;
   let used = 0;
   for (let i = 0; i < cands.length; i++) {
-    const { n, d2 } = cands[i], o = n.obj;
-    if (!o.parent) continue;
+    const { n, d2 } = cands[i], o = n?.obj;
+    if (!o?.parent || o.visible === false || n.spawned === false) continue;
     const hgt = (o.userData && (o.userData.height || (o.userData.dims && o.userData.dims.h))) || 1.75;
     _v.set(o.position.x, o.position.y + hgt + 0.35, o.position.z).project(cam);
     if (_v.z > 1 || _v.z < -1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) continue;

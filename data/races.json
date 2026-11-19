@@ -4,7 +4,7 @@
   "vehicles": {
     "racer":  { "maxSpeed": 31, "boost": 39, "accel": 13, "brake": 26, "turn": 2.2, "reverse": 7, "len": 4.3, "radius": 1.5, "wheelR": 0.34, "lift": 0 },
     "hotrod": { "maxSpeed": 27, "boost": 35, "accel": 11, "brake": 22, "turn": 2.0, "reverse": 7, "len": 4.2, "radius": 1.4, "wheelR": 0.45, "lift": 0 },
-    "horse":  { "maxSpeed": 15, "boost": 19, "accel": 7.5, "brake": 14, "turn": 2.9, "reverse": 2, "len": 2.4, "radius": 1.0, "wheelR": 0.35, "lift": 0 }
+    "horse":  { "maxSpeed": 15, "boost": 19, "accel": 7.5, "brake": 14, "turn": 2.15, "reverse": 2, "len": 2.4, "radius": 1.0, "wheelR": 0.35, "lift": 0 }
   },
   "crowdLines": [
     "Go go go!", "Is that a race?!", "Whoa, watch it!", "You've got this!", "Light-blue lights again, must be Tuesday.",
@@ -19,7 +19,7 @@
       "vehicle": "racer",
       "unlock": null,
       "laps": 1,
-      "route": { "mode": "road", "anchors": [[-537, -1100], [413, -1100], [413, -996], [-537, -996]] },
+      "route": { "mode": "road", "cornerRadius": 16, "anchors": [[-537, -1100], [413, -1100], [413, -996], [-537, -996]] },
       "reward": { "money": 300, "points": 50 },
       "rival": { "name": "Dex Okafor", "skill": 0.82, "color": "#ff8a2b", "vehicle": "racer" },
       "field": [{ "name": "Marina Local", "skill": 0.58, "color": "#6b3fa0" }],

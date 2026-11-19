@@ -1,5 +1,9 @@
 # Waypoint and Playability Audit
 
+**Audit date:** November 18, 2026
+
+**Most recent commit at playthrough:** `bf6dcfbc971b055a1e418c6e04a61aa2accfaa35` (`bf6dcfb`, `add Waypoint_Audit.md with results of AI playthrough`)
+
 ## Playtest context
 
 This audit is based on a fresh browser playthrough plus an accelerated long-run simulation of SF3AM.

@@ -117,6 +117,7 @@ function scan() {
     if (d2 > r * r) continue;
     let d = Math.sqrt(d2);
     if (d > 0.01) d -= ((dx * fx + dz * fz) / d) * 0.6; // prefer what you're facing
+    d -= it.priority || 0;
     if (d < bd) { bd = d; best = it; }
   }
   cand = best;
@@ -178,6 +179,10 @@ export function updatePlayer(dt) {
 
 function driveVehicle(v, dt, steer, throttle) {
   const d = v.def || (v.def = { maxSpeed: 22, accel: 9, brake: 18, turn: 1.9, reverse: 6, len: 4 });
+  if (v.kind === 'horse') {
+    v.steer = damp(v.steer || 0, steer, 8, dt);
+    steer = v.steer;
+  }
   let s = v.speed || 0;
   if (v.noControl) { throttle = 0; steer = 0; }
   if (throttle > 0.05) s += (s < 0 ? d.brake : d.accel) * throttle * dt;

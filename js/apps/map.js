@@ -150,7 +150,7 @@ export function renderMap(root, api) {
     info.innerHTML = '';
     info.append(
       el('div', { class: 'row sp' }, el('b', {}, `${poiIcon(p.kind)} ${p.name}`), el('span', { class: 'tag' }, dist)),
-      el('div', { class: 'fine' }, `${W.district(p.x, p.z) || 'San Francisco'}${p.kind === 'race' ? ' · race start' : ''}`),
+      el('div', { class: 'fine' }, `${W.district(p.x, p.z) || 'San Francisco'}${p.kind === 'race' ? ' · meet the race host' : ''}`),
       el('div', { class: 'row', style: 'gap:6px;margin-top:6px;flex-wrap:wrap' },
         el('button', { class: 'btn small primary', onclick: () => { setWaypoint(p.x, p.z, p.name); select(p); } }, '📍 Set waypoint'),
         el('button', { class: 'btn small', onclick: () => { G.mods.apps?.taxiTo?.({ x: p.x, z: p.z, name: p.name }); } }, '🚕 Robotaxi here'),

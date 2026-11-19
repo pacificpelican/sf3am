@@ -32,8 +32,9 @@ function makeBeacon() {
   return g;
 }
 
-export function setWaypoint(x, z, name) {
+export function setWaypoint(x, z, name, options = {}) {
   G.waypoint = { x, z, name: name || 'Waypoint' };
+  if (options.source) G.waypoint.source = options.source;
   G.state.flags.apps_waypoint = { ...G.waypoint };
   if (!beacon) beacon = makeBeacon();
   if (!beacon.parent) G.worldGroup.add(beacon);

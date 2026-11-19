@@ -11,6 +11,10 @@ const dist = (x, z) => Math.hypot(x - G.player.pos.x, z - G.player.pos.z);
 const poi = pred => (G.world.pois || []).filter(pred);
 const nearestOf = list => { let b = null, bd = 1e18; for (const p of list) { const d = dist(p.x, p.z); if (d < bd) { bd = d; b = p; } } return b; };
 const door = key => G.world.byKey?.[key]?.door;
+const raceTarget = id => {
+  const r = G.mods.races?.list?.().find(q => q.id === id);
+  return r && { x: r.x, z: r.z, name: `${r.npcName} · ${r.name}` };
+};
 
 const STEPS = [
   { id: 'phone', text: 'Press P (or tap 📱) to open your phone and read the welcome message.', done: () => !!SS().phoneOpened },
@@ -27,13 +31,13 @@ const STEPS = [
   },
   {
     id: 'race', text: 'Find Dex Okafor at the Marina and accept his race challenge.',
-    target: () => { const r = G.mods.races?.list?.().find(q => q.id === 'marina_sprint'); return r && { x: r.x, z: r.z, name: 'Marina Sprint start' }; },
+    target: () => raceTarget('marina_sprint'),
     done: () => !!SS().raced,
   },
   { id: 'finish', text: 'Follow the light-blue flares and finish your race.', done: () => !!SS().raceDone || !!G.state.flags.races_firstRaceDone },
   {
     id: 'horse', text: 'Ride the Polo Derby with Marguerite at the Polo Field in Golden Gate Park.',
-    target: () => { const l = G.world.landmarks.polo_field; return l && { x: l.x, z: l.z + 60, name: 'Polo Field grandstand' }; },
+    target: () => raceTarget('polo_derby'),
     done: () => !!G.state.flags.races_firstHorseRaceDone,
   },
   {
@@ -87,7 +91,14 @@ function objectives() {
   }
   if (s.step >= STEPS.length) { if (lastText !== '-') { lastText = '-'; setObjective(''); } return; }
   const st = STEPS[s.step], tg = st.target && st.target();
-  if (tg && !s.wp[st.id] && !G.waypoint && G.mods.apps?.setWaypoint) { s.wp[st.id] = true; G.mods.apps.setWaypoint(tg.x, tg.z, tg.name || 'Objective'); }
+  const source = 'story:' + st.id;
+  const moveAutoWp = G.waypoint?.source === source && (Math.abs(G.waypoint.x - tg?.x) > 1 || Math.abs(G.waypoint.z - tg?.z) > 1);
+  const legacyWp = (st.id === 'race' && G.waypoint?.name === 'Marina Sprint start')
+    || (st.id === 'horse' && G.waypoint?.name === 'Polo Field grandstand');
+  if (tg && (!s.wp[st.id] || moveAutoWp || legacyWp) && (!G.waypoint || moveAutoWp || legacyWp) && G.mods.apps?.setWaypoint) {
+    s.wp[st.id] = true;
+    G.mods.apps.setWaypoint(tg.x, tg.z, tg.name || 'Objective', { source });
+  }
   let txt = st.text;
   if (tg && G.mode !== 'inside') { const d = dist(tg.x, tg.z); txt += ` (${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m'})`; }
   if (txt !== lastText) { lastText = txt; setObjective(txt, 'story:' + st.id, s.hidden === st.id); }

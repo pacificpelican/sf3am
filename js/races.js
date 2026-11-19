@@ -12,7 +12,7 @@ const routes = new Map();
 let VEH = {
   racer: { maxSpeed: 31, boost: 39, accel: 13, brake: 26, turn: 2.2, reverse: 7, len: 4.3, radius: 1.5, wheelR: 0.34, lift: 0 },
   hotrod: { maxSpeed: 27, boost: 35, accel: 11, brake: 22, turn: 2.0, reverse: 7, len: 4.2, radius: 1.4, wheelR: 0.45, lift: 0 },
-  horse: { maxSpeed: 15, boost: 21, accel: 7.5, brake: 14, turn: 2.4, reverse: 2, len: 2.4, radius: 1.0, wheelR: 0.35, lift: 0 },
+  horse: { maxSpeed: 15, boost: 21, accel: 7.5, brake: 14, turn: 2.15, reverse: 2, len: 2.4, radius: 1.0, wheelR: 0.35, lift: 0 },
 };
 let CROWD = ['Go go go!'];
 let hudEl = null, countEl = null, quitArm = 0, starting = false, lastEnd = 0;
@@ -32,6 +32,7 @@ export async function init() {
     if (data.vehicles) VEH = { ...VEH, ...data.vehicles };
     if (data.crowdLines) CROWD = data.crowdLines;
     for (const d of data.races || []) defs.set(d.id, d);
+    buildRegistrationStands();
   }
   injectCss();
   hudEl = $('#race-hud');
@@ -79,12 +80,43 @@ function routeFor(def) {
   return routes.get(def.id);
 }
 export function previewRoute(id) { const d = defs.get(id), r = d && routeFor(d); return r ? { ...auditRoute(r), laps: d.laps || 1, closed: r.closed, start: { x: r.X[0], z: r.Z[0] } } : null; }
-/** [{id,name,npcName,vehicle,district,reward,unlocked,won,best,x,z}] for UI (Map app etc). */
+function hostFor(def) {
+  return G.mods.npcs?.named?.find(n => n.raceId === def.id) || G.mods.npcs?.byName?.(def.npcName) || null;
+}
+
+function buildRegistrationStands() {
+  if (!G.models?.makeFurniture) return;
+  for (const def of defs.values()) {
+    const host = hostFor(def), post = host?.post;
+    if (!post) continue;
+    const h = post.heading || 0, sh = Math.sin(h), ch = Math.cos(h);
+    const place = (kind, side, fwd) => {
+      const o = G.models.makeFurniture(kind);
+      o.position.set(post.x + ch * side + sh * fwd, G.world.groundAt(post.x, post.z) + 0.02, post.z - sh * side + ch * fwd);
+      o.rotation.y = h;
+      o.scale.setScalar(0.9);
+      G.worldGroup.add(o);
+    };
+    try {
+      place('table', 2.7, -0.15);
+      place('cooler', 2.0, 1.5);
+      place('bake_sign', 3.5, 1.8);
+    } catch (e) { console.warn('[races] registration stand unavailable', def.id, e); }
+  }
+}
+
+/** [{id,name,npcName,vehicle,district,reward,unlocked,won,best,x,z,startX,startZ}] for UI (Map app etc). */
 export function list() {
   const rs = RS();
   return [...defs.values()].map(d => {
     const r = routeFor(d);
-    return { id: d.id, name: d.name, npcName: d.npcName, vehicle: d.vehicle, district: d.district, reward: d.reward?.money || 0, unlocked: unlocked(d), won: rs.won[d.id] || 0, best: rs.best[d.id] || null, x: r ? r.X[0] : 0, z: r ? r.Z[0] : 0 };
+    const host = hostFor(d), post = host?.post || host?.pos;
+    return {
+      id: d.id, name: d.name, npcName: d.npcName, vehicle: d.vehicle, district: d.district,
+      reward: d.reward?.money || 0, unlocked: unlocked(d), won: rs.won[d.id] || 0, best: rs.best[d.id] || null,
+      x: post?.x ?? (r ? r.X[0] : 0), z: post?.z ?? (r ? r.Z[0] : 0),
+      startX: r ? r.X[0] : 0, startZ: r ? r.Z[0] : 0,
+    };
   });
 }
 
@@ -347,6 +379,7 @@ export function update(dt) {
   if (R.st === 'racing') {
     stamina(R, dt);
     trackPlayer(R);
+    assistPlayer(R, dt);
     passCheckpoints(R);
     computeRank(R);
     placeRivals(R, dt, true);
@@ -366,6 +399,25 @@ export function update(dt) {
   }
   jumpPlayer(R);
   R.hudT -= dt; if (R.hudT <= 0) { R.hudT = 0.12; updateHud(R); }
+}
+
+function assistPlayer(R, dt) {
+  const v = R.veh, r = R.route;
+  if (!v?.obj || v.noControl || R.lat >= 24) return;
+  sampleRoute(r, R.sP, _s);
+  const dx = _s.x - v.obj.position.x, dz = _s.z - v.obj.position.z, lateral = Math.hypot(dx, dz);
+  if (lateral < 1) return;
+  const targetHeading = _s.h;
+  if (R.kind === 'horse') {
+    const strength = clamp((lateral - 1.2) / 8, 0, 0.55);
+    v.heading += angDiff(v.heading, targetHeading) * Math.min(1, dt * 2.8 * strength);
+  } else if (Math.abs(v.speed) < 5 && input.axis.y > 0.1 && lateral > r.hw * 0.45) {
+    const step = Math.min(lateral, dt * 6);
+    v.obj.position.x += dx / lateral * step;
+    v.obj.position.z += dz / lateral * step;
+    v.heading += angDiff(v.heading, targetHeading) * Math.min(1, dt * 2.4);
+    v.speed = Math.max(v.speed, 3.5);
+  }
 }
 
 function stamina(R, dt) {

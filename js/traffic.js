@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { G, bus, clamp, damp, hashStr, money } from './core.js';
 import { say, toast } from './ui.js';
 import { h3, stream, Grid, turnToward, wrapAng, d2p, inView, projT, TAU } from './entities/common.js';
+import { input } from './input.js';
 
 export const vehicles = [];
 export const streetcars = [];
@@ -247,9 +248,13 @@ function removeVeh(v) {
 
 function addBoardable(v, label, passenger, seat) {
   v.enterable = true;
+  const robotaxi = v.kind === 'robotaxi';
   v.interact = G.interact.add({
-    id: 'veh:' + v.id, pos: v.obj.position, r: v.kind === 'streetcar' ? 9 : 8, label, talkLabel: passenger ? 'Ride' : 'Get in', actLabel: passenger ? 'Ride' : 'Get in',
-    talk: () => boardVeh(v, passenger, seat), act: () => boardVeh(v, passenger, seat),
+    id: 'veh:' + v.id, pos: v.obj.position, r: v.kind === 'streetcar' ? 9 : 8, label,
+    priority: robotaxi ? 8 : 0,
+    talkLabel: robotaxi ? null : (passenger ? 'Ride' : 'Get in'),
+    actLabel: robotaxi ? 'Ride taxi' : (passenger ? 'Ride' : 'Get in'),
+    talk: robotaxi ? null : () => boardVeh(v, passenger, seat), act: () => boardVeh(v, passenger, seat),
     active: () => !v.dead && !G.player.vehicle && G.mode !== 'inside' && !G.uiBusy() && (v.kind !== 'robotaxi' || v.state === 'wait'),
   });
 }
@@ -678,7 +683,7 @@ export function callRobotaxi() {
   v.eta = (v.routeLen || 200) / 8.5;
   v.onArrive = () => {
     v.state = 'wait'; v.noControl = true; v.waitT = 0;
-    bus.emit('toast', 'Your robotaxi has arrived. Press / to ride.');
+    bus.emit('toast', 'Your robotaxi has arrived. Press . to ride.');
     if (G.audio) { G.audio.sfx('honk'); setTimeout(() => G.audio && G.audio.sfx('honk'), 350); }
     v.flash = 2.2;
   };
@@ -999,8 +1004,27 @@ export function nearestVehicle(x, z, r = 8) {
 
 // ------------------------------------------------------------------------------------------------ update
 let frameNo = 0;
-/** On-screen "Get out" button while riding a robotaxi; usable only while the car is stopped (also reachable with the , key). */
-let exitBtn = null, exitTxt = '';
+/** On-screen robotaxi pickup guidance and "Get out" control. */
+let exitBtn = null, exitTxt = '', taxiGuide = null;
+function updateTaxiGuide() {
+  const v = robo;
+  const on = !!(v && !v.dead && !v.hasPlayer && (v.state === 'approach' || v.state === 'wait') && G.mode === 'outside' && !G.paused && !G.mods.races?.isRacing?.());
+  if (!on && !taxiGuide) return;
+  if (!taxiGuide) {
+    taxiGuide = document.createElement('div'); taxiGuide.id = 'taxi-guide'; taxiGuide.className = 'hidden';
+    taxiGuide.innerHTML = '<span class="taxi-arrow">➤</span><span class="taxi-guide-text"></span>';
+    (document.getElementById('hud') || document.body).append(taxiGuide);
+  }
+  taxiGuide.classList.toggle('hidden', !on);
+  if (!on) return;
+  const dx = v.obj.position.x - G.player.pos.x, dz = v.obj.position.z - G.player.pos.z, d = Math.hypot(dx, dz);
+  const status = v.state === 'wait'
+    ? (d < 8 ? 'Robotaxi waiting here · press . to ride' : `Robotaxi waiting · ${Math.round(d)} m · follow the arrow`)
+    : `Robotaxi arriving · ${Math.round(d)} m · ETA ${Math.max(5, Math.round(v.eta || d / 8.5))} s`;
+  taxiGuide.querySelector('.taxi-guide-text').textContent = status;
+  taxiGuide.querySelector('.taxi-arrow').style.transform = `rotate(${((input.cam.yaw - Math.atan2(dx, dz)) * 180 / Math.PI).toFixed(0)}deg)`;
+}
+
 function updateTaxiExit() {
   const v = G.player.vehicle, on = !!(v && v.robotaxi && v.state === 'trip');
   if (!on && !exitBtn) return;
@@ -1019,6 +1043,7 @@ function updateTaxiExit() {
 export function update(dt) {
   if (!ready || !G.player || !G.world) return;
   frameNo++;
+  updateTaxiGuide();
   updateTaxiExit();
   if (crashCool > 0) crashCool -= dt;
   const inside = G.mode === 'inside';

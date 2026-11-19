@@ -32,6 +32,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #objective .obj-x{flex:none;background:rgba(255,255,255,.12);border:0;border-radius:50%;width:22px;height:22px;font-size:11px;line-height:22px;padding:0;color:inherit}
 #taxi-exit{position:absolute;left:50%;bottom:calc(150px + var(--safe-b));transform:translateX(-50%);pointer-events:auto;background:var(--glass2);border:1px solid #7fdcff;border-radius:999px;padding:9px 18px;font-size:14px;font-weight:700;color:var(--cream);box-shadow:0 0 14px rgba(127,220,255,.3)}
 #taxi-exit:disabled{opacity:.55;border-color:rgba(255,255,255,.25);box-shadow:none}
+#taxi-guide{position:absolute;top:calc(138px + var(--safe-t));left:calc(8px + var(--safe-l));display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid rgba(127,220,255,.55);border-radius:999px;padding:5px 10px;font-size:12px;max-width:62vw;box-shadow:0 0 14px rgba(127,220,255,.25)}
+#taxi-guide .taxi-arrow{display:inline-block;color:#7fdcff;font-size:17px;text-shadow:0 0 8px #4fc3ff;transition:transform .1s}
 /* Tips app */
 .tip-row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:5px 0;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:13px;line-height:1.35}
 .tip-row .tip-ico{flex:none;width:22px;text-align:center;font-weight:800}

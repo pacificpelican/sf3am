@@ -1,4 +1,4 @@
-// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Tips (objective checklist), Bird Monitor (pet cam), Bag, Camera.
+// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Tips, Life Coach, Bird Monitor, Bag, Camera.
 // API: init, update, setWaypoint(x,z,name), clearWaypoint(), taxiTo(dest), openProfile(npc), setCrackerOn(bool), pushMessage({from,text}), notify({title,body}), unreadNews(), allPois().
 import { G, bus, el, esc, clockStr, $ } from './core.js';
 import { registerApp, openPhone, closePhone } from './phoneshell.js';
@@ -12,6 +12,7 @@ import { renderMessages, unreadCount as unreadMsgs, init as initMessages, update
 import { renderHelper, closeHelper, initHelper, updateHelper } from './apps/helper.js';
 import { renderTips } from './apps/tips.js';
 import { renderBirdCam, closeBirdCam } from './apps/birdcam.js';
+import { renderLifeCoach } from './apps/lifecoach.js';
 
 export const setWaypoint = _setWp;
 export const clearWaypoint = _clrWp;
@@ -40,6 +41,7 @@ export async function init() {
   registerApp({ id: 'messages', name: 'Messages', icon: '💬', color: '#3a8f5a', badge: unreadMsgs, render: renderMessages });
   registerApp({ id: 'helper', name: 'Helper', icon: '>_', color: '#0b2914', iconStyle: 'color:#33ff66;font:800 22px Consolas,monospace;text-shadow:0 0 8px #33ff66', overlay: true, render: renderHelper, onClose: closeHelper });
   registerApp({ id: 'tips', name: 'Tips', icon: '💡', color: '#c98a1b', render: renderTips });
+  registerApp({ id: 'lifecoach', name: 'Life Coach', icon: '🌱', color: '#2f8f5a', render: renderLifeCoach });
   registerApp({ id: 'birdcam', name: 'Bird Monitor', icon: '🦜', color: '#2f8f6a', render: renderBirdCam, onClose: closeBirdCam });
   registerApp({ id: 'bag', name: 'Bag', icon: '🎒', color: '#7a2f8f', render(root) { root.append(el('p', { class: 'fine', style: 'text-align:center;margin-top:40px' }, 'Opening your bag…')); setTimeout(() => { closePhone(); if (G.mods.items?.openBag) G.mods.items.openBag(); else toast('Your bag is empty.'); }, 60); } });
   registerApp({ id: 'camera', name: 'Camera', icon: '📷', color: '#5a4a8f', render: renderCamera });
