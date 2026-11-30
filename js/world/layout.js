@@ -114,6 +114,7 @@ export function buildLayout(cfg, terrain) {
     const near = s.near;
     let cands = buildings.filter(b => !b.key && b.style !== 'painted_lady' && (!specialMinW[s.style] || b.w >= specialMinW[s.style]) && b.row !== 'W' && b.row !== 'E');
     if (s.style === 'victorian') cands = cands.filter(b => b.style === 'victorian');
+    if (s.style === 'industrial') cands = cands.filter(b => b.style === 'industrial' && b.w >= 20);
     if (s.style === 'club' || s.style === 'garage') cands = cands.filter(b => b.style === 'industrial' || b.style === 'apartment' || b.style === 'tower' || b.style === 'shop');
     cands.sort((a, b) => ((a.x - near[0]) ** 2 + (a.z - near[1]) ** 2) - ((b.x - near[0]) ** 2 + (b.z - near[1]) ** 2));
     const b = cands[0]; if (!b) { console.warn('[world] no site for special', s.key); continue; }
@@ -135,6 +136,8 @@ export function buildLayout(cfg, terrain) {
       if (b.style === 'shop' || b.style === 'bar' || b.style === 'pawn' || b.style === 'electronics') {
         const ns = 0.6, shift = b.setback - ns; b.d += shift; b.x += b.f[0] * shift / 2; b.z += b.f[1] * shift / 2; b.setback = ns; if (b.floors < 2) b.floors = 2;
         b.doorLat = r.pick([-1, 1]) * Math.min(b.w / 2 - 1.6, 2);
+      } else if (b.style === 'industrial') {
+        b.doorLat = -Math.min(b.w * 0.3, 7); // the roll-up door texture sits on the other side of the front
       } else if (b.style === 'hotel' || b.style === 'club' || b.style === 'library' || b.style === 'garage') {
         const ns = b.style === 'library' ? 4 : 1.2, shift = b.setback - ns; b.d += shift; b.x += b.f[0] * shift / 2; b.z += b.f[1] * shift / 2; b.setback = ns; b.doorLat = 0;
         if (b.style === 'club') { b.floors = 2; b.colors = { ...b.colors, body: 0x3b2c52, trim: 0xf08a3c, roof: 0x2a2433 }; }

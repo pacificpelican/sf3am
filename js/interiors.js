@@ -27,7 +27,7 @@ export function registerType(name, builder, opts = {}) { types.set(name, builder
 export const hasType = (name) => types.has(name);
 
 // ---------------------------------------------------------------- opening hours
-const HOURS = { bar: [15, 3], cardroom: [16, 5], shop: [8, 22], pawn: [9, 21], library: [9, 21], electronics: [10, 21], cafe: [7, 20], bakery: [6, 18], bookstore: [9, 21], gym: [5, 23], museum: [10, 17] };
+const HOURS = { bar: [15, 3], comedy: [10, 2], cardroom: [16, 5], shop: [8, 22], pawn: [9, 21], library: [9, 21], electronics: [10, 21], cafe: [7, 20], bakery: [6, 18], bookstore: [9, 21], gym: [5, 23], museum: [10, 17] };
 const fmtH = (h) => { const ap = h >= 12 && h < 24 ? 'PM' : 'AM'; return `${((h + 11) % 12) + 1} ${ap}`; };
 export function hoursOf(b) {
   if (!b || b.key === 'player_apartment') return null;
@@ -162,6 +162,8 @@ export async function enter(b, o = {}) {
   if (P.vehicle) { toast('Get out of the vehicle first.'); return false; }
   const type = b.interior || 'home';
   if (!external.has(type) && !isOpen(b)) { G.audio?.sfx?.('beep'); toast(`${b.name || 'It'} is closed right now (open ${hoursText(b)}).`); return false; }
+  const barred = G.mods.comedy?.entryBlocked?.(b);
+  if (barred) { G.audio?.sfx?.('beep'); toast(barred); return false; }
   if (b.interior === 'home' && b.key !== 'player_apartment') { toast('Nobody answers the door.'); return false; }
   transitioning = true; P.lock && P.lock('door');
   G.audio?.sfx?.('door');

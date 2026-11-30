@@ -229,7 +229,7 @@ export const SIGN_STYLES = {
   bar: [['#2a1c14', '#f3c46a'], ['#1d2a22', '#f6e7b8']], pawn: [['#f2c230', '#201a10']], library: [['#efe4c8', '#3a2f55']],
   hotel: [['#2b1d44', '#f6c36a']], club: [['#0b0715', '#ff9a3c', true]], electronics: [['#0d2a33', '#6fe8ff', true]], police: [['#1d2a52', '#f4f6ff']],
   cafe: [['#f3e7d0', '#6a3b20'], ['#3a5a4a', '#fff4d8']], museum: [['#e8dcc4', '#2f3d5e']], shelter: [['#d8e8c8', '#3a5a2a']], gym: [['#222233', '#ffd24a']],
-  apartment: [['#d9d2e6', '#3a2f55']], default: [['#f3e1c4', '#4a3470']],
+  apartment: [['#d9d2e6', '#3a2f55']], comedy: [['#1a0a2a', '#ffd23c', true]], default: [['#f3e1c4', '#4a3470']],
 };
 export function drawSign(g, W, H, text, o = {}) {
   const bg = o.bg || '#f3e1c4', fg = o.fg || '#3a2f55', neon = !!o.neon;

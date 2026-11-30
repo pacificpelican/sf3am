@@ -6,7 +6,7 @@ const STOP = new Set(['the', 'a', 'an', 'to', 'at', 'in', 'of', 'my', 'me', 'go'
   'walk', 'run', 'drive', 'ride', 'head', 'get', 'find', 'taxi', 'robotaxi', 'robo', 'cab', 'uber', 'call', 'then', 'now', 'there', 'over', 'out', 'up', 'down', 'into', 'inside', 'enter', 'can', 'you', 'us', 'let', 'lets', 'bring', 'wanna', 'would', 'like']);
 const KINDS = {
   cafe: ['cafe', 'coffee', 'espresso', 'latte'], bakery: ['bakery', 'pastry', 'pastries', 'bread'], bar: ['bar', 'pub', 'cocktail', 'cocktails', 'drink', 'drinks'],
-  club: ['club', 'nightclub', 'dance'], park: ['park', 'garden'], shop: ['shop', 'store'], bookstore: ['bookstore', 'books', 'book'],
+  club: ['club', 'nightclub', 'dance'], comedy: ['comedy', 'comedian', 'standup', 'giggles', 'jokes'], park: ['park', 'garden'], shop: ['shop', 'store'], bookstore: ['bookstore', 'books', 'book'],
   pawn: ['pawn', 'pawnshop'], electronics: ['electronics', 'gadget', 'gadgets'], hotel: ['hotel', 'motel', 'inn'], library: ['library'], museum: ['museum'],
   gym: ['gym', 'fitness', 'workout'], police: ['police', 'cop', 'cops'], shelter: ['shelter', 'kennel'], cardroom: ['cardroom', 'cards', 'poker', 'casino'],
   race: ['race', 'racing', 'races'], landmark: ['landmark', 'landmarks', 'sight', 'sights', 'attraction'], apartment: ['apartment', 'apartments'],

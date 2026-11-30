@@ -1,0 +1,204 @@
+{
+  "venue": { "name": "Giggles Comedy Club", "open": 10, "close": 2, "proFrom": 17 },
+  "hosts": [
+    "Alright folks, put your hands together for {name}!",
+    "Next up, a comic who needs no introduction, but is getting one anyway: {name}!",
+    "Please welcome to the stage: {name}!",
+    "Our next performer promises to be funny. We haven't checked. {name}, everybody!"
+  ],
+  "outros": [
+    "Give it up for {name}! Tip your bartenders!",
+    "That was {name}, everybody! Don't forget the two-drink minimum.",
+    "{name}, ladies and gentlemen! We'll be right back."
+  ],
+  "reactions": {
+    "big": ["The room erupts in laughter.", "Huge laugh. Somebody slaps a table.", "A wave of laughter rolls through the room."],
+    "medium": ["Solid laughs from the tables.", "Warm laughter and a couple of whoops.", "A good chuckle runs through the room."],
+    "small": ["A few polite chuckles.", "Scattered laughter. Someone coughs.", "One loud laugh from the back. Just the one."],
+    "flat": ["Silence. A glass clinks somewhere.", "A pause so long the ice melts.", "Somebody checks their phone. Ouch."],
+    "groan": ["A collective groan, the good kind.", "Groans, and a smattering of applause."]
+  },
+  "audienceNames": ["Dottie", "Marcus", "Priya", "Hank", "Lupe", "Theo", "Winnie", "Bao", "Sal", "Odalys", "June", "Mateo", "Ruth", "Kenji"],
+  "audienceLines": [
+    "Shh! He's about to get to the good part.",
+    "I came for the two-drink minimum and stayed for the comedy.",
+    "First time here. The brick wall is nicer than my apartment.",
+    "Open mic is a gamble. That's what makes the good ones sweet.",
+    "I laugh at everything. It's a medical condition.",
+    "Heckle if you want, but the comics here bite back.",
+    "Don't sit in the front. They always pick on the front.",
+    "The nachos here are a cry for help. Get the nachos."
+  ],
+  "tiers": {
+    "open": { "label": "Open mic", "bits": 5 },
+    "pro": { "label": "Headliner set", "bits": 6 }
+  },
+  "cop": {
+    "name": "Officer Banks",
+    "lines": [
+      "Ma'am, the performer says you've been disrupting the show. Anything you'd like to say?",
+      "Evening. I'm told someone at this table has opinions about the entertainment. That would be you?",
+      "I got a call about a heckler. I've been to four comedy clubs this month and I'm tired. Help me out here."
+    ]
+  },
+  "comedians": [
+    {
+      "id": "barry_quill", "name": "Barry Quill", "tier": "open", "style": "nervous first-timer", "portrait": "😅", "skill": 0.38, "patience": 0.9,
+      "persona": "a nervous, apologetic first-timer who over-explains jokes, thanks the audience too much and keeps checking his notes",
+      "look": { "female": false, "outfit": "hoodie", "top": 4930154, "bottom": 2368558, "hairStyle": "short", "hair": 8014374, "skin": 15912878, "accessories": ["glasses"], "height": 0.98, "seed": 41 },
+      "bits": [
+        "Hi! Hello. I'm Barry. Thank you. Please don't clap yet, I haven't done anything. My therapist said to try something that scares me, and I said skydiving, and she said, 'Something with fewer lawsuits.'",
+        "I moved here for the tech scene. I work at a coffee shop. It's called 'the tech scene.' I get to sit near the outlet.",
+        "I tried being a morning person. I woke up at five a.m. and the fog and I just stared at each other for an hour. The fog won. It always wins. I think it's the mayor.",
+        "My apartment is 'cozy.' That's what the listing said. It's a closet with ambition. My neighbor plays the tuba. In HIS closet. We have a relationship through the wall.",
+        "I bought a bike for the hills. It's great! It's a very expensive way to walk uphill next to something.",
+        "Is that a laugh, or are you clearing your throat? Both are valid. I'm taking both.",
+        "Wait, I have two more minutes? Oh no. I only prepared one minute and nine seconds. Does anyone want to see me juggle? I can't. I mean, I can, but I can't."
+      ],
+      "crowd": ["Oh! We have a participant. Hi. Wow. Okay. Nobody has ever talked to me before. Not even on the phone.", "Sorry, did you say '{say}'? I'm going to write that down. In my notes. Under 'things that happened.'", "Okay, I wasn't ready for interaction. I only practiced in front of my cat, and she never answers."],
+      "friendly": ["Thank you! That's the nicest thing anyone's said to me since my mom, and she has to.", "You're... you're being nice. Is this a bit? Are YOU doing a bit?"],
+      "roast": ["Oh, wow, okay. I'm going to cry now, but quietly, so it doesn't mess with the mic.", "That's fair. That's actually fair. I'd boo me too. Please continue to be as honest as my last three relationships.", "I deserve that. I really do. I've never felt so seen."],
+      "ignore": ["...Anyway.", "(Barry stares at his notes like they might save him.)"],
+      "cops": ["Um. Security? Is there... a cop? I think I need someone to... tell her to stop. Please. Gently.", "I'm sorry, I'm so sorry, but could somebody please call the police? I'm very sorry."]
+    },
+    {
+      "id": "tasha_reeves", "name": "Tasha Reeves", "tier": "open", "style": "deadpan temp worker", "portrait": "😐", "skill": 0.5, "patience": 0.6,
+      "persona": "a deadpan temp worker who tells flat, weary jokes about office life, rent and robotaxis, never raising her voice",
+      "look": { "female": true, "outfit": "casual", "top": 2894906, "bottom": 2368558, "hairStyle": "bob", "hair": 1774609, "skin": 10118722, "seed": 52 },
+      "bits": [
+        "I'm a temp. That means my job has a built-in breakup date. It's the healthiest relationship I've ever had.",
+        "My boss said, 'We're a family here.' Sir, I've met my family. I get paid here.",
+        "I took a robotaxi to work. No driver, no small talk, perfect. Then it asked me to rate the ride. Five stars. I'm not an animal.",
+        "Rent in this city is so high my landlord asked if I'd consider being a smaller person.",
+        "I tried meal prepping. Sunday: ambitious. Wednesday: eating cereal out of a mug like a raccoon with a mortgage.",
+        "People say follow your passion. My passion is a nap. Nobody's hiring for that, so I attend meetings. Same posture, worse pillows.",
+        "Thank you, you've been wonderful. I'll be in the back, pretending I'm not on the clock."
+      ],
+      "crowd": ["Oh good, feedback. I've been waiting for a performance review that wasn't a spreadsheet.", "You said '{say}'. Noted. I'll add it to the list of things I'll be thinking about at three a.m.", "Wow. Audience participation. And I don't even get overtime."],
+      "friendly": ["Thank you. That's the first positive feedback I've received since 2019.", "Careful. If you keep being nice, I'll have to feel something."],
+      "roast": ["Is this a customer-service complaint? Please hold. Your call is important to someone else.", "Bold of you to heckle a woman with a master's degree and a mug of cereal.", "That's the most engagement I've had all week. I'm going to put it on my résumé."],
+      "ignore": ["(Tasha lets a very long pause do the work.)", "Moving on, as I do with all my problems."],
+      "cops": ["Could somebody call the police? I'd do it myself but it's after hours and I'm not paid for that.", "That's it. I'm filing an incident report. With the actual police. Someone get the cops."]
+    },
+    {
+      "id": "gus_moreno", "name": "Gus Moreno", "tier": "open", "style": "proud dad-joke guy", "portrait": "👨‍🍳", "skill": 0.45, "patience": 0.8,
+      "persona": "a cheerful dad who tells groaner puns with huge confidence and laughs at his own jokes before he finishes them",
+      "look": { "female": false, "outfit": "tourist", "hairStyle": "short", "hair": 2763315, "skin": 12616791, "build": 1.14, "seed": 63 },
+      "bits": [
+        "I'm a dad. I know, I know. I've got the fanny pack, the sandals, and the loud sigh when I sit down. It's a superhero origin story, but for back pain.",
+        "Why did the sourdough go to therapy? Too many starter issues. Thank you, I'll be here all week. Actually I'll be here for six minutes. That's the open mic rule.",
+        "I'm reading a book about fog. It's really light reading. I can't see where it's going.",
+        "A robotaxi asked me, 'Where to?' I said, 'Surprise me.' That's how I ended up at the dentist. Great hygiene. Terrible vibes.",
+        "I tried to teach my daughter to parallel park on a San Francisco hill. She said, 'Dad, that's a cliff.' I said, 'That's the spirit of the city.' We're both still in the car.",
+        "I used to hate facial hair, but then it grew on me.",
+        "That's my time! If you liked it, tell your friends. If you didn't, tell me. I'm a dad, I'll pretend it was a compliment."
+      ],
+      "crowd": ["Ohh, we have a talker! Sir, ma'am, friend, I love it. Let me guess: you're here for the nachos?", "'{say}', you say? Well, I say: I'm not afraid of you. I'm afraid of my wife.", "A fan! Or a critic. Hard to tell. With dads, it's usually both."],
+      "friendly": ["See, THIS is why I do this. This person gets it. Everyone clap for this person!", "You're making me blush and I'm wearing sunscreen indoors. That's real emotion."],
+      "roast": ["Ooh, a tough crowd. I raised two teenagers. That was Tuesday.", "Is that all you've got? My daughter says that before breakfast.", "You come at the king of puns? I will pun you into submission. You've been warned: I'll be here all pier."],
+      "ignore": ["Hehe. Anyway.", "(Gus winks at nobody in particular and keeps going.)"],
+      "cops": ["Whoa, whoa. Somebody call the police, I think we've got a code... a code of conduct violation!", "I'm a patient man, I'm a dad, but even I have limits. Can somebody get the cops, please?"]
+    },
+    {
+      "id": "mikki_tran", "name": "Mikki Tran", "tier": "open", "style": "self-roasting startup worker", "portrait": "💻", "skill": 0.55, "patience": 0.7,
+      "persona": "a startup worker who roasts tech culture and herself, speaks quickly and uses buzzwords ironically",
+      "look": { "female": true, "outfit": "hoodie", "top": 9417689, "bottom": 2368558, "hairStyle": "ponytail", "hair": 3022100, "skin": 15251862, "accessories": ["glasses"], "seed": 74 },
+      "bits": [
+        "I work at a startup. We make an app that tells you which other app to open. We're valued at forty million dollars. I'm not allowed to explain it to my mother.",
+        "In my company we say, 'Let's circle back.' You know what circles back? Buzzards. I'm basically a buzzard in a fleece vest.",
+        "Everyone in this city has a side hustle. My barber is a sourdough influencer. My dentist is a DJ. I'm pretty sure my robotaxi has a podcast.",
+        "I tried the five a.m. cold plunge. Turns out the bay IS the cold plunge. It's free. You just fall off a pier and reconsider everything.",
+        "I'm single. My dating profile says, 'Looking for someone to co-work with.' It's the new 'long walks on the beach.' We never leave the laptop.",
+        "My mom asked what I do. I said, 'Product.' She said, 'What product?' I said, 'Just... Product.' She sent me a casserole. She thinks I'm unwell."
+      ],
+      "crowd": ["Ooh, a stakeholder! Let me pivot. Hi. What are your key performance indicators for this joke?", "'{say}'. Love that. Can we take it offline? Or, like, outside?", "I'm going to need that feedback in a one-pager, please, with a chart."],
+      "friendly": ["Thanks! That's going straight into my Q4 morale metrics.", "Wow, a supportive audience member. I'm going to call that a successful beta."],
+      "roast": ["Cool, cool, cool. Heckling is just unsolicited product feedback. I accept it, and I'm shipping it.", "Is that your final answer? Because my VC has had worse pitches, and he's still funding them.", "Ow! You've churned me. I'm cancelling my subscription to this feeling."],
+      "ignore": ["(Mikki scrolls an imaginary Slack thread and moves on.)", "Let's table that. Forever."],
+      "cops": ["Okay, escalating. Someone call the police. I'm triggering the incident response plan.", "That's a hard stop. Security, cops, whoever is on call: please come to the front."]
+    },
+    {
+      "id": "marcy_dolan", "name": "Marcy Dolan", "tier": "pro", "style": "warm storyteller", "portrait": "🎤", "skill": 0.86, "patience": 0.7,
+      "persona": "a warm, seasoned storyteller comedian who tells relatable family and city anecdotes, with big expressive timing and affectionate teasing",
+      "look": { "female": true, "outfit": "dress", "top": 14176378, "bottom": 2368558, "hairStyle": "curly", "hair": 9255716, "skin": 15251862, "seed": 85 },
+      "bits": [
+        "Good evening, you beautiful people! I want to tell you about my mother. She calls me every single day to ask if I've eaten. I'm forty-three. I run a department. I own a boat. She says, 'But did you EAT?'",
+        "I tried to parallel park on a hill in Pacific Heights last week. You know that feeling. My car and the curb had a long conversation. The curb brought receipts.",
+        "My husband bought a fog machine for his man cave. We live in San Francisco. We have fog for free! He said, 'This one is controllable.' Honey, nothing about you is controllable, and I've been trying for twenty years.",
+        "Thanksgiving at my sister's. She makes a 'deconstructed' pie. It's a bowl of apples and a feeling of disappointment. I said, 'Where's the crust?' She said, 'The crust is a metaphor.' I said, 'So is my appetite.'",
+        "I got a smart speaker. I said, 'Play something relaxing.' It said, 'Playing sounds of rain.' It's San Francisco. I can open a window.",
+        "My teenage daughter says I'm 'cringe.' I said, 'I'm the reason you exist.' She said, 'Exactly. Cringe.'",
+        "You've been wonderful. Tip your bartenders, hug your mothers, and eat something. Goodnight!"
+      ],
+      "crowd": ["Oh, honey, did somebody say something? Come here, tell Marcy. '{say}', huh? I'm going to remember that when I'm paying for therapy.", "I love when the audience helps. It's like when my kids 'help' with dinner. Totally unnecessary and I'd miss it.", "Is that you? Of course it is, you've got the face of someone with something to say."],
+      "friendly": ["Aww, thank you! Come to my house, I'll feed you. Everybody here is leaving with leftovers.", "See, this one's my favorite. I'd adopt you if I had the room. I do not have the room."],
+      "roast": ["Sweetheart, I raised a toddler and a husband. I've been heckled by professionals. Try again, with feeling.", "Oh, you're a critic! In a blazer, no less. Which means you either run something or you're lost.", "I've got a mother who calls me every day. Nothing you say can reach me. I'm insulated by guilt."],
+      "ignore": ["(Marcy lifts one eyebrow and smoothly keeps going.)", "Hold that thought. Forever."],
+      "cops": ["Okay, you know what? Somebody call the police, because I have been polite for ten minutes and I'm done.", "That's enough. Security! And someone call the cops. I have a license to be charming and I'm revoking yours."]
+    },
+    {
+      "id": "rico_santana", "name": "Rico Santana", "tier": "pro", "style": "crowd-work king", "portrait": "😎", "skill": 0.9, "patience": 0.5,
+      "persona": "a quick, confident crowd-work comic who thrives on riffing with audience members, teases lovingly and is never mean for long",
+      "look": { "female": false, "outfit": "suit", "top": 3809114, "bottom": 1840690, "hairStyle": "short", "hair": 1774609, "skin": 12616791, "seed": 96 },
+      "bits": [
+        "Alright, alright, welcome in! Let's get to know each other. Quick poll: who here is actually FROM San Francisco? ...Nobody! Everyone's from somewhere else and pretends they invented the fog.",
+        "I can already tell who's on a first date. The couple sitting a little too far apart, studying the menu like it's the SAT. It's okay. You'll be fine. Or you'll split the check. Same thing.",
+        "Table in the back, you look like you're on your lunch break. At night. Good for you. Boundaries!",
+        "Somebody here is definitely a tech worker. I can tell by the posture. The 'forty tabs open and a standing desk' posture. Blink twice if you've been in a meeting since Tuesday.",
+        "I've got one rule: don't sit near the stage if you can't take a joke. And look at that, three of you chose violence.",
+        "Give it up for the bartender! This man pours with the confidence of a surgeon and the legal protection of a bartender. Beautiful.",
+        "You've been a gorgeous, slightly judgmental audience. Goodnight!"
+      ],
+      "crowd": ["Ohhh, we've got a live one! Stand up, no, don't stand up, we're all comfortable. '{say}'? Say it again, with the confidence you had in that blazer.", "I love it. Table by the aisle just woke up. Everyone, she's got something to say, and it's probably better than my material.", "You know what? I came here for this. I was getting tired of writing jokes anyway. Go ahead."],
+      "friendly": ["See, THIS is why I love the room. Warmth. Joy. Someone get this person a drink, on me. On the bar. The bartender will invoice you.", "Stop, you're making me feel like I'm good at this. I'm going to need a minute. And a nap."],
+      "roast": ["Ooh! A heckler with a blazer. You came to a comedy club dressed like you're about to fire me. And honestly, valid.", "Oh, you want to play? Okay. You sit with the posture of someone who corrects the waiter's pronunciation, and you're paying for it. Eventually.", "I've been heckled by drunks, babies and one very persistent pigeon. You're doing fine, but you're not top three."],
+      "ignore": ["(Rico lets that one slide with a big grin and a slow nod.)", "I'll come back to you. I always come back."],
+      "cops": ["Okay, okay, okay. I've got a very enthusiastic fan who's crossed a line. Could somebody call the police? Gently. With a bow on it.", "That's it, I'm calling it. Security! And somebody get the cops. I'm kidding, but also not kidding."]
+    },
+    {
+      "id": "alvin_okafor", "name": "Dr. Alvin Okafor", "tier": "pro", "style": "absurdist professor", "portrait": "🧐", "skill": 0.8, "patience": 0.6,
+      "persona": "an absurdist, professorial comedian who takes silly premises very seriously, with long setups and unexpected left turns",
+      "look": { "female": false, "outfit": "coat", "top": 6966314, "bottom": 2368558, "hairStyle": "bald", "hair": 1774609, "skin": 5583904, "accessories": ["glasses"], "seed": 107 },
+      "bits": [
+        "Good evening. I'm a doctor. Not the kind that helps. The kind that, when you ask a simple question, says, 'Well, what IS a question?'",
+        "I was at the pier and a sea lion looked me in the eye. I realized he has a better work-life balance than I do. I applied for his job. They said I lacked the whiskers. I said I'd grow them. They said it's not about growing, it's about being adored for lying down.",
+        "I bought a houseplant to feel less alone. It died. Now I have a corpse and a pot. That's a roommate situation.",
+        "Scientists say we only use ten percent of our brains. I'd like to meet the ten percent, because it's clearly been doing all the work and getting none of the credit.",
+        "The streetcar is just a bus that's committed to a relationship with the rails. It's loyal. It's predictable. It's the best thing about this city, and it's still late.",
+        "I tried to explain brunch to a pigeon. It wasn't interested. It said, 'I eat the floor. Daily.' Respect.",
+        "Thank you. I'm going home to think about what I said, and then to regret all of it, rigorously."
+      ],
+      "crowd": ["Ah. A contribution from the audience. The research calls this 'a heckle.' I call it 'an unplanned footnote.' '{say}'. Fascinating. Wrong, but fascinating.", "Please, continue. I'm taking notes for the paper. 'On Interruption: Mostly Why.'", "An outburst! In my field, we'd form a committee. Here, I have only my wits, and they're on break."],
+      "friendly": ["Thank you. It's rare to be understood. It usually happens at funerals.", "A compliment. I'll have to lie down. Briefly. Behind the stool."],
+      "roast": ["You're a heckler, yes? Allow me to diagnose you: 'attention, mild, with a side of blazer.' Prescription: more nachos.", "I have a doctorate. In what, I won't say, but I'm certain it makes me better at this than you.", "Hmm. That was a remark. I've heard better arguments from the fog."],
+      "ignore": ["(The professor adjusts his glasses and carries on, unbothered.)", "I shall file that under 'later.' A very deep drawer."],
+      "cops": ["I must ask: could someone summon the authorities? I find myself in a hostile epistemological situation.", "This is no longer a debate. Call the police, please. I'll hold your seat and my glasses."]
+    },
+    {
+      "id": "vera_lund", "name": "Vera Lund", "tier": "pro", "style": "dry, dark sarcasm", "portrait": "🖤", "skill": 0.78, "patience": 0.35,
+      "persona": "a dry, dark-humored comedian with a flat delivery, very sharp comebacks, and a short fuse for hecklers; never crude, always cutting",
+      "look": { "female": true, "outfit": "suit", "top": 1841186, "bottom": 1841186, "hairStyle": "long", "hair": 12433860, "skin": 16178370, "seed": 118 },
+      "bits": [
+        "Good evening. Please silence your phones, your opinions, and your need to be liked. I've done it. It's wonderful. I'm cold and free.",
+        "I love the sea lions on the pier. They figured out what humans haven't: lie on a dock all day, bark occasionally, and be adored. That's not laziness. That's a business model.",
+        "Everyone here is 'doing the work.' On themselves. At two hundred dollars an hour. I get the same results by staring into the fog and whispering, 'Fine.'",
+        "My therapist asked, 'How does that make you feel?' I said, 'Billable.'",
+        "A man told me to smile. I did. He asked, 'What's wrong?' I said, 'The smile.'",
+        "My ex said I was emotionally unavailable. I said, 'I'm not unavailable. You just don't have the password.'",
+        "Thank you. Drive safe. Or don't. The robotaxis can do it for you, and honestly they have better judgment."
+      ],
+      "crowd": ["Oh, you're talking. I'd ask you to stop but I'm a professional. '{say}'. Brave. Wrong, but brave.", "Wow. Someone with notes. Please submit them in writing, in a bottle, to the bay.", "Hold on. Someone in the audience has opinions. That's cute. That's like a houseplant giving advice."],
+      "friendly": ["That's sweet. I'm putting it with the other three compliments I've received this year. They're in a drawer.", "Thank you. It's still a no on hugs, but I appreciate the effort."],
+      "roast": ["You came to a comedy club to interrupt a woman with a microphone. That's either courage or a very long day. I'm betting on the second.", "That blazer is doing a lot of heavy lifting. Your point isn't helping.", "Heckling me is like arguing with the fog. You'll just get wet and still lose."],
+      "ignore": ["(Vera doesn't blink, doesn't look, and continues.)", "No. Next."],
+      "cops": ["Okay. We're done. Someone call the police. I was going to be nice tonight, and you ruined it.", "Security. Cops. Someone. Anyone with a badge and a sense of humor. Preferably neither."]
+    }
+  ],
+  "fallbackLines": {
+    "crowd": ["Look at this, the audience wants to be part of the show. Welcome, friend. {say}? Interesting choice.", "Oh, we've got a talker. I love a talker. They keep me honest."],
+    "friendly": ["Thank you! You're the best audience member I've had in at least ten minutes."],
+    "roast": ["Ouch. Okay. That's the first time that's happened. Today."],
+    "ignore": ["(The comedian keeps going.)"],
+    "cops": ["Somebody call the police. I've got a heckler."]
+  }
+}

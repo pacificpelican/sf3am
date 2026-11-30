@@ -27,3 +27,26 @@
 - News app on phone offers a record of notifications and announcements
 - there should be plenty of parks mixed into the city along with the two big ones; one of them should have a dog shelter in it where you can visit inside with a bunch of dogs running around: also you can volunteer to walk one and then you take the dog around the neighborhood before returning it (there should be golden, retrievers, standard poodles, dalmatians, and staffordshire pit bull terriers and the dog you get is random each time 
 - You have a pet green cheek conure at your place and you can watch it on its perch when you are at home and can walk it like you can walk the shelter dogs 
+
+---
+
+# phone games for Sf3am
+- coder's challenge: you complete a character or two in a simple HTML element and when that happens the element does a cool melting graphic and you get points and when you are wrong it goes on fire (can recycle front end code from the game)*
+- Tokyo Harbor game (as described in another draft)
+- AR headset game where you see dinosaurs and colors turn light and tropical
+- Prediction markets app where you bet on horse races and over/under on the BPM at Foundation Nightclub and how many times the streetcar will be late that day and whether it will rain in a given day*
+- Sendro app where you can request money from people you know or pay them
+- an app version of the game's current poker mini-game 
+- Gossip Boss app where NPCs post stuff they saw and heard* (neighbor app)
+- Scaffold - the music streaming app from the Foundation nightclub--choose between the default current game music, or a couple other channels: House Pride and Trance Station: there would be AI powered automated generative music*
+- Comedy Decentralized app which has a live stream of comedy clubs, including the still-to-be-created Giggles Comedy Club in the city
+- blackjack - an app version of the blackjack game that is already available at a card room* 
+
+* AI assisted where possible (other apps may also use AI)
+
+# Tokyo harbor game
+- evade all the other boats and ships in your vessel
+- the player is in a small ship that is larger than most boats but much smaller than large container ships
+- The player sees a third person view of the ship from above
+- The missions start as they approach the mouth of the harbor and soon many NPC ships and boats are coming and going--not in some absurd buildup, but numerous enough that the player needs to move around a good number on their journey to the port
+- there is a radio app that allows the user to open up text chats with nearby and passing boats, the conversations should be written by AI when the AI api is available

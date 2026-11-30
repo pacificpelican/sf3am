@@ -7,6 +7,7 @@ import { sleepMenu } from './sleep.js';
 import { scaffold, person, hotspot, patrons, LOOKS, box, sphere, cyl, glowSphere, mirror, pedestal } from './kit.js';
 import { buildShop, buildPawn, buildElectronics } from './shops.js';
 import { buildBar, buildCardroom, buildLibrary } from './bars.js';
+import { buildComedy } from './comedy.js';
 
 const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 const P2 = Math.PI / 2;
@@ -237,5 +238,5 @@ export function registerBuiltins(reg) {
   R('police', buildPolice); R('museum', buildMuseum); R('gym', buildGym);
   for (const k of ['shop', 'cafe', 'bakery', 'bookstore']) R(k, buildShop);
   R('pawn', buildPawn); R('electronics', buildElectronics);
-  R('bar', buildBar); R('cardroom', buildCardroom); R('library', buildLibrary);
+  R('bar', buildBar); R('cardroom', buildCardroom); R('library', buildLibrary); R('comedy', buildComedy);
 }

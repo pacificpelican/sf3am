@@ -212,6 +212,7 @@
     { "key": "pawn_2", "near": [880, 1130], "style": "pawn", "interior": "pawn", "type": "pawn", "name": "Golden Gate Pawn & Loan", "sign": "GOLDEN GATE PAWN", "enterable": true },
     { "key": "bar_1", "near": [-600, 940], "style": "bar", "interior": "bar", "type": "bar", "name": "The Gilded Anchor", "sign": "GILDED ANCHOR", "enterable": true },
     { "key": "bar_2", "near": [700, 1000], "style": "bar", "interior": "bar", "type": "bar", "name": "Barrel & Fog", "sign": "BARREL & FOG", "enterable": true },
+    { "key": "giggles_comedy_club", "near": [1548, 321], "style": "industrial", "interior": "comedy", "type": "comedy", "name": "Giggles Comedy Club", "sign": "GIGGLES COMEDY CLUB", "enterable": true },
     { "key": "cardroom_1", "near": [1050, 1000], "style": "bar", "interior": "cardroom", "type": "cardroom", "name": "Lucky Seven Card Room", "sign": "LUCKY 7 CARD ROOM", "enterable": true },
     { "key": "garage_rental", "near": [-150, 1000], "style": "garage", "interior": null, "type": "garage", "name": "Haight Garage & Rentals", "sign": "GARAGE · RENTALS", "enterable": false },
     { "key": "music_shop", "near": [-620, 1100], "style": "shop", "interior": "shop", "type": "shop", "shopKind": "record", "name": "Wax & Wire Records", "sign": "WAX & WIRE RECORDS", "enterable": true },

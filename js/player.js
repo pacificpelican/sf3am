@@ -6,8 +6,8 @@ import { setPrompt, closeDialogue, dialogueOpen, toast } from './ui.js';
 
 const WALK = 3.4, RUN = 7.2;
 const _col = { x: 0, z: 0 };
-const _tmp = new THREE.Vector3();
-let scanT = 0, cand = null, camPos = null, camTarget = null, camInit = false;
+const _tmp = new THREE.Vector3(), _fpos = new THREE.Vector3(), _flook = new THREE.Vector3();
+let scanT = 0, cand = null, camPos = null, camTarget = null, camInit = false, focusOn = false;
 
 // Interactable registry. Modules add objects:
 // {id, pos:{x,z}(live), r, label, talkLabel, actLabel, talk(), act(), active():bool}
@@ -230,6 +230,19 @@ export function updateCamera(dt) {
   const sp = P.space();
   const gy = sp.groundAt ? sp.groundAt(cx, cz) : 0;
   if (cy < gy + 0.9) cy = gy + 0.9;
+  const F = G.camFocus;
+  if (F && inside) {
+    // seated shot: just behind the player's head, looking at F; the owning module narrows the field of view
+    const ex = P.pos.x, ey = P.pos.y + (F.eye ?? 1.0), ez = P.pos.z;
+    let dx = F.x - ex, dz = F.z - ez; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    const back = F.back ?? 1.2, side = F.side ?? 0.3;
+    if (!focusOn) { focusOn = true; _fpos.copy(cam.position); _flook.copy(camTarget); }
+    _fpos.x = damp(_fpos.x, ex - dx * back - dz * side, 4.5, dt); _fpos.y = damp(_fpos.y, ey + (F.up ?? 0.3), 4.5, dt); _fpos.z = damp(_fpos.z, ez - dz * back + dx * side, 4.5, dt);
+    _flook.x = damp(_flook.x, F.x, 6, dt); _flook.y = damp(_flook.y, F.y, 6, dt); _flook.z = damp(_flook.z, F.z, 6, dt);
+    cam.position.copy(_fpos); cam.lookAt(_flook);
+    return;
+  }
+  focusOn = false;
   cam.position.set(cx, cy, cz);
   cam.lookAt(camTarget);
 }
