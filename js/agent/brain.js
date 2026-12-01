@@ -9,7 +9,16 @@ import { knownPlaces, resolvePlace } from './places.js';
 export const AGENT_NAME = 'Karl';
 const MAX_STEPS = 6, MAX_ACTIONS = 4;
 
-const SYSTEM = `You are ${AGENT_NAME}, the Helper app on the player's phone in SF3AM, a game set in a simplified western San Francisco. The player types requests and you carry them out by controlling the player's character with actions.
+/** Who is answering: the Helper app (Karl) or the Bloopy app from Bloopy Labs. They share the same actions and loop. */
+export const PERSONAS = {
+  karl: { name: AGENT_NAME, app: 'Helper', extra: '' },
+  bloopy: {
+    name: 'Bloopy', app: 'Bloopy',
+    extra: `\nYou are a cheerful, adorable little monster mascot who calls the player "boss". Keep "say" chirpy and short ("Right away, boss!"). Also add "mood": one of happy, thinking, worried, sad, proud (how you feel about the result).`,
+  },
+};
+
+const systemFor = p => `You are ${p.name}, the ${p.app} app on the player's phone in SF3AM, a game set in a simplified western San Francisco. The player types requests and you carry them out by controlling the player's character with actions.
 Reply with ONE JSON object only: {"say":"short friendly reply, max 140 chars","actions":[...],"done":true}
 - "done":true means nothing more is needed after these actions. Use "done":false if you must see how things turned out first.
 - If the request is impossible or outside the game (leaving San Francisco, other cities or countries, flying, real-world tasks, cheating, hurting people, anything the actions cannot do) set "refuse":true, politely say so in "say" (e.g. "That is out of the scope of what I can do for you."), and give no actions.
@@ -35,8 +44,8 @@ Player request: take a robo taxi to Golden Gate Park
 Player request: get me a coffee
 {"say":"Heading to the closest cafe.","actions":[{"do":"walk_to","place":"cafe"},{"do":"enter"}],"done":true}
 Player request: drive me to Italy
-{"say":"That is out of the scope of what I can do for you.","refuse":true,"actions":[]}`;
-if (SYSTEM.length > 3900) console.warn('[agent] system prompt exceeds the PHP proxy limit', SYSTEM.length);
+{"say":"That is out of the scope of what I can do for you.","refuse":true,"actions":[]}${p.extra}`;
+for (const p of Object.values(PERSONAS)) if (systemFor(p).length > 3900) console.warn('[agent] system prompt exceeds the PHP proxy limit', p.name, systemFor(p).length);
 
 let current = null;
 const memory = [];   // one-line summaries of earlier requests so "and then go home" works
@@ -70,9 +79,9 @@ function normalize(plan) {
   return { ...plan, actions: acts };
 }
 
-async function ask(msgs) {
+async function ask(msgs, system) {
   for (let i = 0; i < 2; i++) {
-    const res = await ai.chat({ system: SYSTEM, messages: msgs, json: true, max_tokens: 500, timeout: 40000 });
+    const res = await ai.chat({ system, messages: msgs, json: true, max_tokens: 500, timeout: 40000 });
     if (!res) return null;
     const plan = normalize(ai.parseJSON(res.text));
     if (plan && typeof plan === 'object') return plan;
@@ -82,12 +91,13 @@ async function ask(msgs) {
 }
 
 /**
- * run(prompt, ui) with ui = {say(text), status(text), note(result), end(outcome)}.
+ * run(prompt, ui, who = 'karl') with ui = {say(text), status(text), note(result), end(outcome), mood?(name)} and who a key of PERSONAS.
  * outcome: 'done' | 'refused' | 'offline' | 'cancelled' | 'limit'.
  */
-export async function run(prompt, ui) {
+export async function run(prompt, ui, who = 'karl') {
   if (current) cancel();
   const ctx = { cancelled: false, status: t => ui.status(t) };
+  const system = systemFor(PERSONAS[who] || PERSONAS.karl);
   current = ctx;
   let outcome = 'done', spoken = '';
   try {
@@ -99,10 +109,11 @@ export async function run(prompt, ui) {
       if (ctx.cancelled) { outcome = 'cancelled'; break; }
       if (step >= MAX_STEPS) { outcome = 'limit'; break; }
       ui.status('thinking…');
-      const plan = await ask(msgs);
+      const plan = await ask(msgs, system);
       if (ctx.cancelled) { outcome = 'cancelled'; break; }
       if (!plan) { outcome = 'offline'; break; }
       msgs = [...msgs, { role: 'assistant', content: JSON.stringify(plan).slice(0, 1500) }];
+      if (ui.mood && plan.mood) ui.mood(String(plan.mood).toLowerCase());
       if (plan.say) { spoken = String(plan.say).slice(0, 220); ui.say(spoken); }
       const acts = Array.isArray(plan.actions) ? plan.actions.slice(0, MAX_ACTIONS) : [];
       if (plan.refuse) { outcome = 'refused'; break; }

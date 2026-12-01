@@ -1,4 +1,4 @@
-// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Life Coach, Bird Monitor, Coder's Challenge, BlackHorse, Scaffold, NextGossip, Sendro, AR Headset, Data Broker, Tokyo Harbor, Bag, Camera.
+// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Bloopy (installed at Bloopy Labs), Developer (only while plugged into the LENNY computer), Life Coach, Bird Monitor, Coder's Challenge, BlackHorse, Scaffold, NextGossip, Sendro, AR Headset, Data Broker, Tokyo Harbor, Bag, Camera.
 // API: init, update, setWaypoint(x,z,name), clearWaypoint(), taxiTo(dest), openProfile(npc), setCrackerOn(bool), pushMessage({from,text}), notify({title,body}), unreadNews(), allPois().
 import { G, bus, el, esc, clockStr, $ } from './core.js';
 import { registerApp, openPhone, closePhone } from './phoneshell.js';
@@ -22,6 +22,9 @@ import { renderSendro, initSendro, updateSendro, pendingRequests } from './apps/
 import { renderAR, initAR, updateAR, isWearing, removeHeadset } from './apps/ar.js';
 import { renderBroker, closeBroker, initBroker, unread as unreadBroker } from './apps/databroker.js';
 import { renderHarbor, closeHarbor } from './apps/harbor.js';
+import { renderBloopy, closeBloopy } from './apps/bloopy.js';
+import { renderDeveloper, closeDeveloper, updateDeveloper, isConnected as developerConnected } from './apps/developer.js';
+import { resetSales } from './apps/salesdesk.js';
 
 export const arActive = isWearing;
 export { removeHeadset };
@@ -52,6 +55,8 @@ export async function init() {
   registerApp({ id: 'cracker', name: 'Cracker', icon: '⌗', color: '#1d3b2a', hidden: () => !G.state.flags.crackerOwned, render: renderCracker });
   registerApp({ id: 'messages', name: 'Messages', icon: '💬', color: '#3a8f5a', badge: unreadMsgs, render: renderMessages });
   registerApp({ id: 'helper', name: 'Helper', icon: '>_', color: '#0b2914', iconStyle: 'color:#33ff66;font:800 22px Consolas,monospace;text-shadow:0 0 8px #33ff66', overlay: true, render: renderHelper, onClose: closeHelper });
+  registerApp({ id: 'bloopy', name: 'Bloopy', icon: '👾', color: '#2f6bff', hidden: () => !G.state.flags.bloopyOwned, overlay: true, render: renderBloopy, onClose: closeBloopy });
+  registerApp({ id: 'developer', name: 'Developer', icon: '⚙', color: '#1b1f2e', iconStyle: 'color:#9fd0ff', hidden: () => !developerConnected(), render: renderDeveloper, onClose: closeDeveloper });
   registerApp({ id: 'lifecoach', name: 'Life Coach', icon: '🌱', color: '#2f8f5a', render: renderLifeCoach });
   registerApp({ id: 'birdcam', name: 'Bird Monitor', icon: '🦜', color: '#2f8f6a', render: renderBirdCam, onClose: closeBirdCam });
   registerApp({ id: 'comedy', name: 'Comedy Decentralized', icon: '🎭', color: '#b5367a', render: renderComedyApp, onClose: closeComedyApp });
@@ -68,7 +73,7 @@ export async function init() {
 
   bus.on('news', n => { if (n && !n.fromApps) { pushNews(n); if (!n.silent) toast(`📰 ${n.title}`); } });
   bus.on('newday', () => { ensureDaily(); });
-  bus.on('state:loaded', () => { syncWaypoint(); setOn(isOn()); ensureDaily(); });
+  bus.on('state:loaded', () => { syncWaypoint(); setOn(isOn()); ensureDaily(); resetSales(); });
   bus.on('game:start', () => { ensureDaily(); });
   hookedStart = true;
 }
@@ -91,6 +96,7 @@ export function update(dt) {
   updateGossip(dt);
   updateSendro(dt);
   updateAR(dt);
+  updateDeveloper();
 }
 
 function injectCss() {

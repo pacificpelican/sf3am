@@ -132,6 +132,7 @@ export function buildLayout(cfg, terrain) {
       b.doorLat = (b.bayLat ? -b.bayLat : 1) * (b.w / 2 - 1.9);
     } else {
       b.style = s.style; b.upper = (wasStyle === 'victorian' || wasStyle === 'japanese') ? wasStyle : 'apartment';
+      if (s.colors) b.colors = { ...b.colors, ...s.colors };
       if (s.floors) b.floors = s.floors;
       if (b.style === 'shop' || b.style === 'bar' || b.style === 'pawn' || b.style === 'electronics') {
         const ns = 0.6, shift = b.setback - ns; b.d += shift; b.x += b.f[0] * shift / 2; b.z += b.f[1] * shift / 2; b.setback = ns; if (b.floors < 2) b.floors = 2;

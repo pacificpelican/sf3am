@@ -15,6 +15,7 @@ This is for anyone forking the project, adding content, or working on the game l
    - [Add an item](#add-an-item)
    - [Add a race](#add-a-race)
    - [Add a comedian or a comedy channel](#add-a-comedian-or-channel)
+   - [Change Bloopy Labs (the startup)](#change-bloopy-labs-the-startup)
    - [Add news](#add-news)
    - [Add a landmark, park or point of interest](#add-a-landmark-park-or-map-point)
    - [Change the story objectives](#change-the-story-objectives)
@@ -31,7 +32,7 @@ This is for anyone forking the project, adding content, or working on the game l
 3. Open the browser console. A bad JSON file or a missing reference usually shows up as a `[world]`/`[sf3am]` warning. `JSON.parse` errors on a data file silently give the game an empty object for that file, so always validate (see [Checking your changes](#checking-your-changes)).
 4. Start a **New Game** for most world changes. See [Saves and compatibility](#saves-and-compatibility).
 
-Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialogue`, `news`, `comedy` and `comedy_channels` into `G.data.<name>` at boot (the `DATA` list). [`data/races.json`](data/races.json) is read by [`js/races.js`](js/races.js) itself. A new JSON file needs its name added to `DATA` before the game will load it.
+Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialogue`, `news`, `comedy`, `comedy_channels` and `startup` into `G.data.<name>` at boot (the `DATA` list). [`data/races.json`](data/races.json) is read by [`js/races.js`](js/races.js) itself. A new JSON file needs its name added to `DATA` before the game will load it.
 
 ## Where things live
 
@@ -46,6 +47,7 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | Races (cars and horses), rivals, rewards | [`data/races.json`](data/races.json) | Each race needs an NPC with a matching `raceId`. |
 | Comedy club: comedians, hosts, reactions, cop | [`data/comedy.json`](data/comedy.json) | |
 | Comedy Decentralized's other channels | [`data/comedy_channels.json`](data/comedy_channels.json) | |
+| Bloopy Labs: its people, robots, sales desk, Bloopy/LENNY lines | [`data/startup.json`](data/startup.json) | See [Change Bloopy Labs](#change-bloopy-labs-the-startup). |
 | News headlines and daily events | [`data/news.json`](data/news.json) | |
 | Story objectives (the tip at the top of the screen) | [`js/story.js`](js/story.js) `STEPS` | Code, not data. |
 | Phone apps | [`js/apps.js`](js/apps.js), [`js/apps/`](js/apps/) | `registerApp(...)`. |
@@ -87,12 +89,12 @@ Named, enterable buildings are entries in `data/world.json` → `specials`. At l
 | `type` | Category used for the map icon and some logic. Usually the same as `interior`. |
 | `shopKind` | For `interior: "shop"` (and cafe/bakery/bookstore): picks the stock. Valid kinds are the `shops` values used in `items.json` (`toy`, `curio`, `electronics`, `hardware`, `camping`, `grocery`, `bakery`, `cafe`, `boutique`, `bookstore`, `record`). |
 | `name`, `sign` | Display name (map, door label) and the text on the sign. |
-| `colors` | Optional `{ body, trim, roof }` as integers (decimal of `0xRRGGBB`). |
+| `colors` | Optional `{ body, trim, roof }` as integers (decimal of `0xRRGGBB`). Applies to any style except where the style sets its own palette (`club`, `library`, `hotel`). |
 | `floors` | Optional. |
 | `enterable` | `true` makes a door you can use. |
 | `free`, `at`, `w`, `d`, `rot` | For a building placed at exact coordinates instead of converting a generated one (see `museum_gg`). |
 
-Built-in `interior` types ([`js/interiors/types.js`](js/interiors/types.js)): `home`, `apartment`, `hotel`, `generic`, `police`, `museum`, `gym`, `shop`, `cafe`, `bakery`, `bookstore`, `pawn`, `electronics`, `bar`, `cardroom`, `library`, `comedy`. A building registers its own behaviour with `registerType` (see [Add an interior type](#add-an-interior-type)). The club and dog shelter are registered by [`js/club.js`](js/club.js) and [`js/dogs.js`](js/dogs.js).
+Built-in `interior` types ([`js/interiors/types.js`](js/interiors/types.js)): `home`, `apartment`, `hotel`, `generic`, `police`, `museum`, `gym`, `shop`, `cafe`, `bakery`, `bookstore`, `pawn`, `electronics`, `bar`, `cardroom`, `library`, `comedy`, `startup`. A building registers its own behaviour with `registerType` (see [Add an interior type](#add-an-interior-type)). The club and dog shelter are registered by [`js/club.js`](js/club.js) and [`js/dogs.js`](js/dogs.js).
 
 Things that go with a new building:
 - **Opening hours** are in `HOURS` in [`js/interiors.js`](js/interiors.js), keyed by interior type (24h `[open, close]`, a close earlier than the open means after midnight). Groceries are 7–23. Types with no entry are always open.
@@ -243,6 +245,20 @@ Races use roads from the generated map: after changing `world.json`, re-check th
 - Other channels in the Comedy Decentralized phone app: [`data/comedy_channels.json`](data/comedy_channels.json) → `channels`: `id`, `name`, `place`, `flag`, `tz` (hours added to the game clock to get that city's local time, which decides LIVE vs RERUN), `subs`, a stage `theme` (`wall`, `base`, `neon`, `neonColor`, `curtain`, `floor`) and `comedians` (`id`, `name`, `style`, `skill`, `look`, `bits`).
 - With the AI engine, sets and heckle reactions are written live (tagged `AI`); the JSON material is the fallback and the "Giggles Classics" reruns.
 
+### Change Bloopy Labs (the startup)
+The startup building (`bloopy_labs` in `world.json` → `specials`, interior `startup`, open 8 AM–11 PM in `HOURS`) is built by [`js/interiors/startup.js`](js/interiors/startup.js) and almost all of its words and numbers are in [`data/startup.json`](data/startup.json):
+
+| Key | Controls |
+|---|---|
+| `pay` | Sales commission range (`min`, `max`), deals per day (`perDay`), messages per lead (`maxMessages`) and the CEO's one-time `bonus` after `bonusAfter` deals. |
+| `people.ceo`, `people.dev` | The two named staff: `name`, `title`, `look` (same fields as a comedian's), `persona` (AI prompt), `greet`, `lines`, `topics` (regex → reply, as for named NPCs) and the answers behind their menu buttons. The CEO also has `work`, `lenny`, `bonus`, `status` (tokens `{deals}`, `{today}`, `{rival}`). |
+| `snacks` | Fridge choices: `id` must be an item in `items.json` (the three `startup_*` items have `shops: []` so no shop sells them). One of each per player per day. |
+| `robots` | Each robot: `name`, `color`/`eye` (integers), `tool` (`shovel`, `hammer` or `both`), starting `x`/`z` inside the pen, `greet`, `persona`, `lines` (the Chat button) and `fail` (what they say when a tool gets away). `robotQuips` are their short idle mutterings. |
+| `lenny`, `bloopy` | The LENNY computer's greeting/quips/persona, and Bloopy's acknowledgements, idle lines, per-outcome messages and `typing` (a word in what you are typing → the monster's mood: `happy`, `proud`, `worried`, `sad`, `curious`). |
+| `sales` | Contact names, roles and pain points per business type (`pain.<interior or shopKind>`), the benefit/spam/rude word lists used by the offline scorer, openers, follow-ups, the warm/lukewarm/cold replies, accept/decline lines and the always-no `rival` lead (Glimmr, where Mikki Tran works). Tokens: `{contact}`, `{biz}`, `{pain}`, `{me}`, `{pay}`. |
+
+With the AI engine the business owners (and Bloopy) answer live; the JSON is the fallback. **Bloopy** is the phone app unlocked by `flags.bloopyOwned`, installed from the **Developer** app ([`js/apps/developer.js`](js/apps/developer.js)), which is only listed while the phone is plugged into the LENNY computer. Bloopy shares the Helper's agent loop; a new assistant personality is an entry in `PERSONAS` in [`js/agent/brain.js`](js/agent/brain.js) and `run(prompt, ui, 'yourkey')`.
+
 ### Add news
 [`data/news.json`](data/news.json): `headlines` are templates by category (`city`, `weather`, `wildlife`, `transit`, `food`, `sports`, `culture`, `tech`) using `{district}`, `{place}`, and the word lists in `tokens`. `events` are timed stories (`id`, `title`, `body`, `when`, `weight`). `rain` holds the start/stop messages, `welcome` the first message, and `daily.count` how many stories the app creates each day.
 
@@ -270,7 +286,7 @@ registerApp({ id: 'notes', name: 'Notes', icon: '📝', color: '#7a2f8f',
   render(root, api) { root.append(el('p', {}, 'Hello')); /* api.setBack(fn), api.refresh(), api.home */ },
   onClose() {}, badge: () => 0, hidden: () => false, overlay: false });
 ```
-Put the code in `js/apps/yourapp.js` and import it. A per-frame hook can be called from `update(dt)` at the bottom of `apps.js`. `overlay: true` keeps the game playable underneath (as the Helper does). Holding the **●** home button takes a screenshot of whatever is on the phone.
+Put the code in `js/apps/yourapp.js` and import it. A per-frame hook can be called from `update(dt)` at the bottom of `apps.js`. `overlay: true` keeps the game playable underneath (as the Helper and Bloopy do). `hidden: () => bool` hides an app from the home screen (Cracker, Bloopy and the Developer app use it; the Developer app is only reachable by opening it directly while connected). Holding the **●** home button takes a screenshot of whatever is on the phone.
 
 ### Add an interior type
 Register from any module's `init`:

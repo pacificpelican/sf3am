@@ -1,0 +1,165 @@
+{
+  "company": { "name": "Bloopy Labs", "product": "Bloopy", "codename": "LENNY", "rival": "Glimmr", "rivalProduct": "Glimmr Assist" },
+  "pay": { "min": 18, "max": 45, "perDay": 3, "bonusAfter": 3, "bonus": 100, "maxMessages": 3 },
+
+  "people": {
+    "ceo": {
+      "name": "Daphne Rourke", "title": "CEO & Founder", "portrait": "🧑‍💼",
+      "look": { "female": true, "outfit": "casual", "top": 3099018, "bottom": 2368558, "hairStyle": "ponytail", "hair": 5911336, "accessories": ["glasses"], "seed": 313 },
+      "persona": "Daphne Rourke, the founder and CEO of Bloopy Labs, a small San Francisco startup that makes Bloopy, an adorable AI phone assistant. Relentlessly upbeat, speaks in startup buzzwords, a little sleep-deprived, genuinely kind, and terrified of the rival company Glimmr.",
+      "greetFirst": "You made it! Daphne, CEO. Welcome to Bloopy Labs. We're pre-revenue, post-snack, and fully committed to the vision. Do you consult? Please say you consult.",
+      "greet": ["Hey, boss! Wait, you're my boss? I'm not sure who works for who here. Great energy though.", "Good to see you. We're moving fast and breaking only a few things. The robots are in the corner. On purpose.", "Welcome back. We just had an all-hands. It was just me and a robot. Quorum achieved."],
+      "lines": [
+        "Our runway is eleven months, or four hundred snacks. Whichever comes first.",
+        "I tell investors we're \"AI-native.\" It means I own a laptop.",
+        "Everything in this city is a startup. My dentist is a startup. I'm checking on that.",
+        "We don't have a ping pong table. We have a robot table. It just stands there, shaking.",
+        "Ship it. Then fix it. Then apologize. In that order."
+      ],
+      "topics": {
+        "lenny|bloopy|karl": "LENNY is our half-finished replacement for Karl, and Bloopy is what LENNY wants to be when it grows up. Plug your phone into the LENNY computer and Gideon's developer console will let you install the beta.",
+        "glimmr|rival|competitor|compet|mikki": "Glimmr is across town. They make a monster too, but theirs doesn't blink. Also they poached Mikki Tran, who now does stand-up about startups at Giggles. About OUR kind of startups. About her own, technically. It's a lot.",
+        "robot": "The robots are an R&D investment. They have anxiety. I cannot afford therapy for them, so we do group affirmations on Fridays.",
+        "money|pay|commission|salary|equity": "Sales pays commission per deal, cash. Equity is also on the table. It's 0.0001 percent. The table is also equity.",
+        "sales|deal|desk": "The sales desk is in the corner. Text a business, make your pitch, close the deal. The trick is to be specific. Everyone's tired of 'revolutionary.'"
+      },
+      "work": "Here's the job: sit at the sales desk and text businesses around the city. Pitch Bloopy, get them to say yes, and you earn a commission. Be specific. Be warm. Be brief. Also, there's a fridge.",
+      "lenny": "See that computer with the cute blue monster? That's LENNY. It's not done. Walk up, press the connect button with your phone, and the Developer console lets you install Bloopy, which actually works.",
+      "bonus": "Three deals! Okay. That is officially the best quarter in company history. Here's a bonus, from my personal account. Do not tell the investors. Do not tell me where it came from.",
+      "status": ["We've closed {deals} with you on the team, {today} today. Glimmr closed {rival}. I am not looking at their numbers. I am looking at their numbers.", "{deals} so far. Don't tell Glimmr. Actually, tell Glimmr. Make them nervous."]
+    },
+    "dev": {
+      "name": "Gideon Platt", "title": "Staff Engineer", "portrait": "🧑‍💻",
+      "look": { "female": false, "outfit": "hoodie", "top": 2829114, "bottom": 2368558, "hairStyle": "curly", "hair": 3022100, "accessories": ["glasses", "headphones"], "seed": 419 },
+      "persona": "Gideon Platt, a programmer at Bloopy Labs who built LENNY and Bloopy. A lovable geek: precise, anxious, dry, talks in programming jokes and gets defensive about the monster's face, which was a design decision he was not consulted on.",
+      "greet": ["Oh. Hi. Don't look at the left monitor. It's... a feature branch.", "Sorry, one sec, a build is failing. It's fine. It's always fine. It's a Tuesday.", "Hey. You're the consultant? I'm the one who actually knows how this works. By which I mean nobody does."],
+      "lines": [
+        "It works on my machine. My machine is the only machine. This is the problem.",
+        "LENNY's face wasn't in the spec. Marketing added eyebrows. Now it judges me.",
+        "I wrote Bloopy in a weekend. I've spent three months making it say 'right away boss' the right way.",
+        "The robots keep trying the shovels. I keep telling them: shovels are an anti-pattern.",
+        "Tabs. Obviously. I'm not a monster. Well, we have one. It's blue."
+      ],
+      "topics": {
+        "lenny|bloopy|install|app": "Bloopy is the real build; LENNY is the half-finished prototype. Plug your phone into the LENNY computer and I'll have my developer console wait for you. There's one button. I made it big.",
+        "glimmr|rival|mikki|compet": "Glimmr? Their monster has legs. We argued about legs for two weeks and shipped without. Mikki's over there now. She's still funny, so I follow her. Don't tell Daphne.",
+        "robot": "Please don't hand them shovels. Or hammers. Or anything heavier than a feather. We have lost three hammers and some of my faith.",
+        "code|bug|program": "Every bug I've ever fixed has a sibling hiding in the next function. It's like squirrels.",
+        "karl|helper": "Karl's lovely. Green screen, classic. He's the one LENNY wants to replace, but it's like replacing a good typewriter with a very cute printer."
+      }
+    }
+  },
+
+  "snacks": [
+    { "id": "startup_cold_brew", "label": "🥤 Cold brew can" },
+    { "id": "startup_kombucha", "label": "🍾 Mystery kombucha" },
+    { "id": "startup_cookie", "label": "🍪 Protein cookie" }
+  ],
+  "fridge": {
+    "greet": "The company fridge. Cold brew, kombucha, and a cookie that claims to be protein. A sticky note says: 'LABEL YOUR OAT MILK. — D.'",
+    "taken": "You already took that today. The note says: 'ONE PER PERSON. WE ARE A SERIES-A COMPANY, NOT A SOUP KITCHEN.'",
+    "full": "Your bag is full. The fridge hums, disappointed."
+  },
+
+  "robots": [
+    {
+      "name": "Dennis", "color": 10333144, "eye": 5241855, "tool": "shovel", "x": -7.2, "z": -4.2,
+      "greet": "Oh! Hi! Please don't — are you here to hand me a shovel? Please don't hand me a shovel. Unless you were going to. I'm okay either way. I'm not okay.",
+      "persona": "Dennis, a prototype maintenance robot at a startup who is extremely anxious, sweet, and apologizes constantly. He has been asked to dig with a shovel and has not succeeded yet.",
+      "lines": ["I held the shovel for eleven seconds yesterday. Nobody clapped. That's fine.", "What if the dirt doesn't want to be moved?", "Daphne says I'm 'a work in progress.' Which I think means unfinished. Which I am.", "I have 3,000 sensors and every one of them is worried."],
+      "fail": ["I had it! I definitely had it.", "The shovel and I have different goals.", "That's the floor. That's — I'm sorry. I'm sorry, floor.", "It slipped. It slipped on purpose. I think."]
+    },
+    {
+      "name": "Pebble", "color": 16757888, "eye": 6684927, "tool": "hammer", "x": -5.4, "z": -4.9,
+      "greet": "Hammer. Please. No. Wait. Maybe. I'm not afraid of hammers. I'm afraid of what hammers WANT.",
+      "persona": "Pebble, a small experimental robot at a startup who is paralyzed by anxiety about tools, speaks in nervous fragments, and secretly dreams of hanging a single picture.",
+      "lines": ["I've hit the same nail forty times. I've missed it forty times. We're in a relationship.", "Dennis is brave. He holds the shovel.", "What if I swing, and the hammer swings back?", "My dream is hanging one picture frame. Level. Just one."],
+      "fail": ["Too hard! Too soft! Too — hammer!", "I hit the wall. The WALL! It's okay. It's okay. It's not okay.", "I think the nail moved.", "That wasn't me, that was the hammer's idea."]
+    },
+    {
+      "name": "Marge-9", "color": 8453888, "eye": 16744192, "tool": "both", "x": -3.9, "z": -3.0,
+      "greet": "I've calculated 4,000 ways this conversation goes wrong. Hello! You seem nice. Statistically.",
+      "persona": "Marge-9, an overthinking experimental robot at a startup who catastrophizes in statistics, is polite to a fault, and tries to use both a shovel and a hammer at once.",
+      "lines": ["I ran a risk assessment on lunch. Lunch scored a nine.", "I can do two tools. At the same time. I can't do either of them, but I can do both.", "Pebble says it's okay to fail. I scheduled a meeting about it.", "My therapist is a spreadsheet."],
+      "fail": ["Probability of success was 0.2 percent. Rounded up. Generously.", "I used both tools. That was the problem.", "Note to self: it's a lot of tools.", "That went exactly as predicted. Also not."]
+    }
+  ],
+  "robotQuips": ["...", "oh no", "is it me?", "what if...", "sorry", "I got this", "I don't got this", "hmm", "okay okay okay"],
+
+  "lenny": {
+    "greet": "LENNY v0.3 (ALPHA). Karl's replacement! Ask me anything. Terms and conditions: I am not finished.",
+    "ack": ["Right away, boss!", "On it, boss!", "You got it, boss!", "Ooh! Okay! One sec!"],
+    "unsupported": "I can't drive the city yet! Real Bloopy can. Connect your phone, install Bloopy from the developer app, and I'll finally be useful!",
+    "quips": [
+      "Right away, boss! ...I forgot what you asked. Right away!",
+      "Beep boop! (Gideon says I shouldn't say 'beep boop.')",
+      "Processing! Please enjoy this blinking.",
+      "I've been told I'm 'a vibe.' I don't know what that means. I like it!",
+      "You're my favorite boss. Don't tell the other bosses."
+    ],
+    "persona": "LENNY, the half-finished prototype AI assistant for Bloopy Labs: an adorable blue-and-pink monster that calls the user boss, is eager, sweet, a bit scatterbrained, answers in one or two short chirpy sentences, and cannot control the game yet."
+  },
+
+  "bloopy": {
+    "ack": ["Right away, boss!", "On it, boss!", "Ooh, sure thing, boss!", "Bloopy's on the case!", "Yes yes yes, boss!"],
+    "typing": { "please": "happy", "thanks": "proud", "thank": "proud", "love": "proud", "stop": "worried", "hate": "sad", "bad": "sad", "?": "curious" },
+    "idle": ["Psst, boss, what's next?", "I'm ready when you are!", "Bloopy is listening!", "Type something! Anything! Even 'hi'!"],
+    "offline": "zzz... My brain is unplugged. Plug in the AI service and wake me up, boss.",
+    "end": { "offline": "I can't reach my brain, boss! (Check the AI service.)", "cancelled": "Okay okay, stopping!", "limit": "Too many steps! I got dizzy!", "refused": "Aww, I can't do that one, boss.", "done": "All done, boss!" }
+  },
+
+  "sales": {
+    "intro": "Pick a business, text them, and pitch Bloopy. You get three messages to win them over.",
+    "contacts": ["Rosa", "Hank", "Priya", "Miguel", "Tamika", "Ollie", "Bea", "Desmond", "Yuki", "Fern", "Calvin", "Noor", "Gus", "Lucia", "Arjun", "Mabel"],
+    "roles": { "cafe": "owner", "bakery": "baker", "bar": "manager", "bookstore": "owner", "pawn": "broker", "electronics": "manager", "shop": "owner", "gym": "owner", "hotel": "front desk lead", "museum": "curator", "library": "librarian", "cardroom": "floor boss", "comedy": "booker", "club": "promoter", "default": "manager" },
+    "pain": {
+      "cafe": ["long morning lines", "mixing up orders"],
+      "bakery": ["early morning rush", "running out of croissants"],
+      "bar": ["tracking tabs", "last-call chaos"],
+      "bookstore": ["finding books for customers", "slow weekday traffic"],
+      "pawn": ["pricing odd items", "regular haggling"],
+      "electronics": ["customers' questions", "returns"],
+      "shop": ["inventory", "foot traffic", "scheduling"],
+      "gym": ["class bookings", "no-shows"],
+      "hotel": ["late check-ins", "guest requests"],
+      "museum": ["visitor questions", "tour scheduling"],
+      "library": ["lost holds", "visitor questions"],
+      "cardroom": ["seat waitlists", "table assignments"],
+      "comedy": ["open mic sign-ups", "ticket questions"],
+      "club": ["guest lists", "line management"],
+      "default": ["scheduling", "customer questions", "wasted time"]
+    },
+    "benefits": ["save", "time", "easy", "free", "trial", "customers", "faster", "simple", "help", "answers", "automatic", "cheap", "support", "schedule", "price", "less"],
+    "spam": ["act now", "limited time", "guarantee", "!!!", "revolutionary", "disrupt", "synergy"],
+    "rude": ["stupid", "idiot", "shut up", "dumb", "hate you"],
+    "openers": [
+      "Hi {contact}, it's {me} from Bloopy Labs. Could {biz} use a free AI assistant for a week? Bloopy is simple and saves time.",
+      "Hey {contact}! I'm {me}. We built a tiny AI helper for busy places like {biz}. Want to try it free?",
+      "Hello {contact}, {me} here. Bloopy answers questions so your team has more time. Quick demo?"
+    ],
+    "follow": [
+      "What's the biggest headache at {biz} right now? Bloopy can take care of that.",
+      "It's free for a week and takes two minutes to set up. Want me to send the link?",
+      "Bloopy can answer questions for you, so your team gets time back. It's easy and friendly."
+    ],
+    "reply": {
+      "cold": ["Sorry, not really our thing.", "We get a lot of pitches. What does this actually do for {biz}?", "Hmm. I'm busy. Can you be more specific?", "No thanks, we've got a system. It's paper. It works."],
+      "lukewarm": ["Okay, that's a little interesting. How would it help with {pain}?", "Maybe. Does it cost anything?", "I'm listening. Keep it short.", "We've tried apps before. What makes this different?"],
+      "warm": ["Ooh, that actually sounds useful for {pain}. Tell me more!", "My staff would love that. What's the next step?", "Okay, you've got my attention. Is there a trial?"]
+    },
+    "accept": ["Fine, you've convinced me. Send me the link, {me}. We'll try Bloopy.", "Okay, let's do it! {biz} is in. Thanks for being straightforward.", "Deal. Honestly, the monster is what sold me."],
+    "decline": ["I'll pass for now, but thanks for the messages, {me}.", "Thanks, but {biz} will stick with what we have. Good luck out there!", "Not for us. Send my regards to the monster."],
+    "rival": {
+      "biz": "Glimmr", "contact": "Mikki Tran", "role": "growth lead", "kind": "startup", "pain": ["being outsold by Bloopy Labs"],
+      "replies": [
+        "Lol. Nice try. I work for the competition now. Go sell Bloopy to a barista.",
+        "I can't believe you texted me. I do stand-up about this. Hang on, writing it down.",
+        "Glimmr says hi! Also Glimmr says no. Also Glimmr says your monster is 'a bit much.'",
+        "We're not buying. We ARE building a better monster. It has a hat."
+      ],
+      "final": "Pass. Come to Giggles, though. I'll roast you personally."
+    },
+    "won": ["Deal closed with {biz}! +{pay} commission.", "{biz} signed up! +{pay}.", "{contact} said yes! +{pay}."],
+    "quota": "You've hit today's quota. Go have a snack. The fridge is right there."
+  }
+}

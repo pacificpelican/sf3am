@@ -55,6 +55,8 @@ export function renderLifeCoach(root) {
     ['First race', !!flags.races_firstRaceDone],
     ['Polo Derby', !!flags.races_firstHorseRaceDone],
     ['Cracker installed', !!flags.crackerOwned],
+    ['Bloopy installed', !!flags.bloopyOwned],
+    ['Closed a Bloopy Labs deal', (flags.startup_deals || 0) > 0],
     ['Foundation friend', !!flags.club_friend],
     ['Read White Fang', !!flags.items_readWhiteFang],
     ['Dog walks', (stats.dogsWalked || 0) > 0],
@@ -83,6 +85,7 @@ export function renderLifeCoach(root) {
   const unlocks = [
     ['Life Coach', true, 'Goals and progress'],
     ['Cracker', !!flags.crackerOwned, 'Profile scanner from Fillmore Circuits'],
+    ['Bloopy', !!flags.bloopyOwned, 'AI assistant: plug into LENNY at Bloopy Labs (South of Market)'],
     ['Hot Rod rental', !!flags.races_firstRaceDone, 'Complete your first race'],
     ['Horse rental', !!flags.races_firstHorseRaceDone, 'Complete the Polo Derby'],
     ['Foundation guest list', !!flags.club_friend, 'Perform a crowd-pleasing DJ set'],

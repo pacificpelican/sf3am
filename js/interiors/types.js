@@ -1,5 +1,5 @@
 // Built-in interior types: apartment (player's flat), hotel, generic/home, apartment lobby, police, museum, gym.
-// Shops, pawn, electronics live in shops.js; bar, cardroom, library in bars.js.
+// Shops, pawn, electronics live in shops.js; bar, cardroom, library in bars.js; comedy in comedy.js; startup (Bloopy Labs) in startup.js.
 import * as THREE from 'three';
 import { G, hashStr, money } from '../core.js';
 import { toast, say } from '../ui.js';
@@ -8,6 +8,7 @@ import { scaffold, person, hotspot, patrons, LOOKS, box, sphere, cyl, glowSphere
 import { buildShop, buildPawn, buildElectronics } from './shops.js';
 import { buildBar, buildCardroom, buildLibrary } from './bars.js';
 import { buildComedy } from './comedy.js';
+import { buildStartup } from './startup.js';
 
 const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 const P2 = Math.PI / 2;
@@ -238,5 +239,5 @@ export function registerBuiltins(reg) {
   R('police', buildPolice); R('museum', buildMuseum); R('gym', buildGym);
   for (const k of ['shop', 'cafe', 'bakery', 'bookstore']) R(k, buildShop);
   R('pawn', buildPawn); R('electronics', buildElectronics);
-  R('bar', buildBar); R('cardroom', buildCardroom); R('library', buildLibrary); R('comedy', buildComedy);
+  R('bar', buildBar); R('cardroom', buildCardroom); R('library', buildLibrary); R('comedy', buildComedy); R('startup', buildStartup);
 }

@@ -217,7 +217,8 @@
     { "key": "garage_rental", "near": [-150, 1000], "style": "garage", "interior": null, "type": "garage", "name": "Haight Garage & Rentals", "sign": "GARAGE · RENTALS", "enterable": false },
     { "key": "music_shop", "near": [-620, 1100], "style": "shop", "interior": "shop", "type": "shop", "shopKind": "record", "name": "Wax & Wire Records", "sign": "WAX & WIRE RECORDS", "enterable": true },
     { "key": "police_station", "near": [900, 640], "style": "plain", "interior": "police", "type": "police", "name": "SFPD Northern Station", "sign": "SFPD", "enterable": true },
-    { "key": "museum_gg", "free": true, "at": [-742, 600], "w": 30, "d": 20, "rot": 1.5708, "style": "library", "interior": "museum", "type": "museum", "name": "Garden Museum", "sign": "GARDEN MUSEUM", "enterable": true, "floors": 2 }
+    { "key": "museum_gg", "free": true, "at": [-742, 600], "w": 30, "d": 20, "rot": 1.5708, "style": "library", "interior": "museum", "type": "museum", "name": "Garden Museum", "sign": "GARDEN MUSEUM", "enterable": true, "floors": 2 },
+    { "key": "bloopy_labs", "near": [1480, 1255], "style": "industrial", "interior": "startup", "type": "startup", "name": "Bloopy Labs", "sign": "BLOOPY LABS", "colors": { "body": 3107327, "trim": 16119280, "roof": 4802898 }, "enterable": true }
   ],
 
   "landmarks": {

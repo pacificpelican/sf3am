@@ -19,7 +19,7 @@ G.clock = {
   daylight() { const h = this.hour; return smoothstep(5.2, 7.6, h) * (1 - smoothstep(17.8, 20.2, h)); },
 };
 const MODULES = ['npcs', 'traffic', 'animals', 'items', 'interiors', 'apps', 'races', 'club', 'dogs', 'story', 'herb', 'meadow', 'comedy'];
-const DATA = ['world', 'npcs', 'items', 'dialogue', 'news', 'comedy', 'comedy_channels'];
+const DATA = ['world', 'npcs', 'items', 'dialogue', 'news', 'comedy', 'comedy_channels', 'startup'];
 
 // ---------------------------------------------------------------- state
 function defaultState() {

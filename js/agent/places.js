@@ -9,7 +9,7 @@ const KINDS = {
   club: ['club', 'nightclub', 'dance'], comedy: ['comedy', 'comedian', 'standup', 'giggles', 'jokes'], park: ['park', 'garden'], shop: ['shop', 'store'], bookstore: ['bookstore', 'books', 'book'],
   pawn: ['pawn', 'pawnshop'], electronics: ['electronics', 'gadget', 'gadgets'], hotel: ['hotel', 'motel', 'inn'], library: ['library'], museum: ['museum'],
   gym: ['gym', 'fitness', 'workout'], police: ['police', 'cop', 'cops'], shelter: ['shelter', 'kennel'], cardroom: ['cardroom', 'cards', 'poker', 'casino'],
-  race: ['race', 'racing', 'races'], landmark: ['landmark', 'landmarks', 'sight', 'sights', 'attraction'], apartment: ['apartment', 'apartments'],
+  race: ['race', 'racing', 'races'], startup: ['startup', 'startups', 'bloopy', 'lenny', 'labs'], landmark: ['landmark', 'landmarks', 'sight', 'sights', 'attraction'], apartment: ['apartment', 'apartments'],
 };
 
 const norm = s => String(s || '').toLowerCase().replace(/[’']s\b/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();

@@ -28,7 +28,7 @@ const SPEC = {
   electronics: { g: TILE.store, gm: 4.5, u: null, um: 0 },
   market: { g: TILE.store, gm: 4.5, u: null, um: 0 },
 };
-const SIGN_STYLE = { shop: 'shop', cafe: 'cafe', bakery: 'cafe', bar: 'bar', cardroom: 'bar', pawn: 'pawn', library: 'library', hotel: 'hotel', club: 'club', electronics: 'electronics', police: 'police', museum: 'museum', shelter: 'shelter', gym: 'gym', apartment: 'apartment', bookstore: 'shop', home: 'apartment', garage: 'shop', comedy: 'comedy' };
+const SIGN_STYLE = { shop: 'shop', cafe: 'cafe', bakery: 'cafe', bar: 'bar', cardroom: 'bar', pawn: 'pawn', library: 'library', hotel: 'hotel', club: 'club', electronics: 'electronics', police: 'police', museum: 'museum', shelter: 'shelter', gym: 'gym', apartment: 'apartment', bookstore: 'shop', home: 'apartment', garage: 'shop', comedy: 'comedy', startup: 'startup' };
 const DOORS = [0x5a3d9a, 0xe27a2c, 0x2e7d8a, 0x7a3b1f, 0x3a2f55, 0x3c8f5e, 0x8a4fb8];
 const BRICK = 0xa5593d, STONE = 0xcfc6b8;
 

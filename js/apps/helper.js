@@ -34,6 +34,9 @@ export function updateHelper(dt) {
 
 const clip = (s, n = 150) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
 
+/** Lets another agent app (Bloopy) reuse the floating "working…" pill. */
+export function hudText(t) { if (pillTxt) pillTxt.textContent = clip(t, 48); }
+
 function draw() {
   if (pillTxt) pillTxt.textContent = clip(stat || `${AGENT_NAME} is working…`, 48);
   if (!view || !view.out.isConnected) return;

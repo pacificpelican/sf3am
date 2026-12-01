@@ -101,11 +101,11 @@
     },
     {
       "id": "mikki_tran", "name": "Mikki Tran", "tier": "open", "style": "self-roasting startup worker", "portrait": "💻", "skill": 0.55, "patience": 0.7,
-      "persona": "a startup worker who roasts tech culture and herself, speaks quickly and uses buzzwords ironically",
+      "persona": "a startup worker at Glimmr, a rival of the startup Bloopy Labs, who roasts tech culture and herself, speaks quickly and uses buzzwords ironically",
       "look": { "female": true, "outfit": "hoodie", "top": 9417689, "bottom": 2368558, "hairStyle": "ponytail", "hair": 3022100, "skin": 15251862, "accessories": ["glasses"], "seed": 74 },
       "bits": [
-        "I work at a startup. We make an app that tells you which other app to open. We're valued at forty million dollars. I'm not allowed to explain it to my mother.",
-        "In my company we say, 'Let's circle back.' You know what circles back? Buzzards. I'm basically a buzzard in a fleece vest.",
+        "I work at Glimmr. We make an app that tells you which other app to open. We're valued at forty million dollars. Our rival, Bloopy Labs, makes a little blue monster that says 'right away, boss.' They're valued at forty-one. I have never been so angry at a mascot.",
+        "In my company we say, 'Let's circle back.' You know what circles back? Buzzards. I'm basically a buzzard in a fleece vest. At Glimmr, the fleece vest is mandatory. At Bloopy Labs, I hear it's a hoodie. We have a dress code war. I'm losing.",
         "Everyone in this city has a side hustle. My barber is a sourdough influencer. My dentist is a DJ. I'm pretty sure my robotaxi has a podcast.",
         "I tried the five a.m. cold plunge. Turns out the bay IS the cold plunge. It's free. You just fall off a pier and reconsider everything.",
         "I'm single. My dating profile says, 'Looking for someone to co-work with.' It's the new 'long walks on the beach.' We never leave the laptop.",

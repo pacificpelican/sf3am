@@ -264,7 +264,7 @@ export async function buildWorld(G) {
   // ------------------------------------------------------------------ buildings, keys, POIs
   const buildings = L.buildings, byKey = {}, byId = {};
   for (const b of buildings) { byId[b.id] = b; if (b.key) byKey[b.key] = b; }
-  const KIND = { shop: 'shop', cafe: 'cafe', bar: 'bar', club: 'club', hotel: 'hotel', library: 'library', shelter: 'shelter', pawn: 'pawn', cardroom: 'cardroom', electronics: 'electronics', bakery: 'bakery', bookstore: 'bookstore', museum: 'museum', gym: 'gym', police: 'police', apartment: 'apartment', home: 'home', comedy: 'comedy' };
+  const KIND = { shop: 'shop', cafe: 'cafe', bar: 'bar', club: 'club', hotel: 'hotel', library: 'library', shelter: 'shelter', pawn: 'pawn', cardroom: 'cardroom', electronics: 'electronics', bakery: 'bakery', bookstore: 'bookstore', museum: 'museum', gym: 'gym', police: 'police', apartment: 'apartment', home: 'home', comedy: 'comedy', startup: 'startup' };
   const pois = [];
   const lmP = LM.landmarks;
   const addPoi = (name, x, z, kind, extra) => pois.push({ name, x, z, kind, ...extra });
