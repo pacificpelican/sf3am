@@ -16,7 +16,7 @@ const PROOF = {
   crash: 'A real collision happened near you.', race: 'You started a race around then.', racewin: 'You won that race.', racelose: 'You finished that race.',
   dogwalk: 'You really were out walking a shelter dog.', dj: 'You really took the booth at Foundation.', tent: 'You pitched that tent.',
   sleepHotel: 'You did check into the hotel.', sleepHome: 'You did go to bed.', sleepTent: 'You did sleep in the tent.', enter: 'You walked in there.',
-  rental: 'You did pick up a ride.', robotaxi: 'You called that robotaxi.', honk: 'You did honk.', talk: 'You did chat with them.',
+  rental: 'You did pick up a ride.', robotaxi: 'You called that robotaxi.', honk: 'You did honk.', talk: 'You did chat with them.', ar: 'You really did put on the AR headset.',
 };
 
 let feedBox = null, tab = 'everywhere', refreshFeed = null;
@@ -152,6 +152,7 @@ export function initGossip() {
   bus.on('interior:enter', rec => { if (rec && rec.name && rateOk('enter', 150000, 0.35)) seen('enter', { slots: { venue: rec.name } }); });
   bus.on('rental', r => { if (rateOk('rental', 120000, 0.7)) seen('rental', { slots: { kind: (r && r.kind) || 'car' } }); });
   bus.on('player:honk', () => { if (rateOk('honk', 150000, 0.4)) seen('honk'); });
+  bus.on('ar:on', () => { if (rateOk('ar', 120000, 0.8)) seen('ar', { delay: rng.int(8000, 20000) }); });
   bus.on('npc:talk', n => {
     if (!n || !n.profile || !rateOk('talk', 60000, 0.5)) return;
     seen('talk', { author: authorRec(n), delay: rng.int(15000, 40000) });

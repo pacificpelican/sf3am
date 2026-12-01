@@ -54,6 +54,11 @@ export const SEEN = {
     'Who keeps honking on {street}? (It was {who}, I saw the whole thing.)',
     'Honk honk on {street}. {who} has opinions about traffic.',
   ],
+  ar: [
+    '{who} is wandering {place} in a giant headset, waving at things that are not there.',
+    'Saw {who} near {place} with a headset on, talking to what I can only assume is a dinosaur.',
+    'There is a person in an AR headset at {place}. Tech bro? Tourist? Both?',
+  ],
   talk: [
     '{who} just stopped me near {place} to chat. Nice person, honestly.',
     'Had a nice little chat with {who} by {place}. She asked good questions.',

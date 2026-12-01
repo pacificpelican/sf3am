@@ -33,10 +33,11 @@
 # phone games for Sf3am
 - coder's challenge: you complete a character or two in a simple HTML element and when that happens the element does a cool melting graphic and you get points and when you are wrong it goes on fire (can recycle front end code from the game or wherever; please no "foo bar")* ☑️
 - Tokyo Harbor game (as described in another draft)
-- AR headset game where you see dinosaurs and colors turn light and tropical; and people make comments when they see you with it on, usually "whatever tech bro" type of attitude but sometimes enthusiastic drivel like "that's edge tech yo"
+- AR headset game where you see dinosaurs and colors turn light and tropical; and people make comments when they see you with it on, usually "whatever tech bro" type of attitude but sometimes enthusiastic drivel like "that's edge tech yo" ☑️
 - Prediction markets app where you bet on horse races and over/under on the BPM at Foundation Nightclub and how many times the streetcar will be late that day and whether it will rain in a given day, etc.*
 - Sendro app where you can request money from people you know or pay them ☑️
 - an app version of the game's current blackjack mini-game, with horse graphic themes, called BlackHorse ☑️
+- an app called OpSec which has the motto "everything the system knows about you" and is actually just a chronological timestamped log of all the stuff that happened in the game (of significance or whatever, not "turned left on foot" more like "entered race--finished first" or "walked dog--dalmation (Lenny)" or whatever) just like a journal of what the player has done and when, simplified
 - NextGossip app where NPCs post stuff they saw and heard (maybe also made up)* (neighborhood app) ☑️
 - Scaffold - the music streaming app from the Foundation nightclub--this app allows users to switch the in-game music they hear--make sure to keep current default unchanged and the default (it could be called Music for SFO); choose between the default current game music, or a couple other channels: LA Pride (house music), Bruxelles Central (trance), New Orleans Depot (old school jazz): where possible these would be AI powered automated generative music* ☑️
 - Comedy Decentralized app which has a live stream of comedy clubs, including the still-to-be-created Giggles Comedy Club in the city ☑️

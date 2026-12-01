@@ -12,6 +12,8 @@ const KEYS = [
   K(18.9, 0x3a2878, 0xf0743c, 0xff8a48), K(19.8, 0x1c1348, 0x8a3e78, 0xc87a9a), K(20.8, 0x100c30, 0x3e2458, 0x8aa0ff), K(24, 0x0b0922, 0x2a1a48, 0x8aa0ff),
 ];
 const RAIN_ZEN = new THREE.Color(0x5b5f78), RAIN_HOR = new THREE.Color(0x8b8aa0), RAIN_NIGHT = new THREE.Color(0x15122a);
+// AR headset look (G.arTint 0..1): a bright, light tropical day whatever the real hour or weather
+const TROP_ZEN = new THREE.Color(0x2fd0f0), TROP_HOR = new THREE.Color(0xffd6b4), TROP_SUN = new THREE.Color(0xfff3c4), TROP_HEMI = new THREE.Color(0xd2f8ff), TROP_GROUND = new THREE.Color(0xe0c08e), AR_SUN_DIR = new THREE.Vector3(0.32, 0.82, 0.3).normalize();
 const C_WHITE = new THREE.Color(0xffffff), C_MOON = new THREE.Color(0x9fb4ff), C_GROUND_DAY = new THREE.Color(0x6a5a48), C_GROUND_NIGHT = new THREE.Color(0x3a2a4a), C_GREY = new THREE.Color(0x707486);
 
 const DOME_VS = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w * 0.99999; }`;
@@ -104,7 +106,8 @@ export function createSky(G, scene, camera) {
 
   S.update = (dt, focus) => {
     const inside = G.mode === 'inside' || !S.enabled;
-    const hour = clock.hour, day = clock.daylight(), W = G.weather;
+    const ar = G.arTint || 0;
+    const hour = clock.hour, day = lerp(clock.daylight(), 1, ar), W = G.weather;
     S.weatherT -= dt;
     if (S.weatherT <= 0) {
       if (S.raining) { S.raining = false; S.weatherT = 150 + Math.random() * 200; W.target = 0; }
@@ -113,13 +116,14 @@ export function createSky(G, scene, camera) {
     }
     W.rain += (W.target - W.rain) * Math.min(1, dt * 0.35);
     if (Math.abs(W.rain - W.target) < 0.004) W.rain = W.target;
-    const wet = W.rain;
+    const wet = W.rain * (1 - 0.9 * ar);
     U.uWet.value += (clamp(wet * 1.5, 0, 1) - U.uWet.value) * Math.min(1, dt * 0.25);
     U.uTime.value += dt;
 
     keyColors(hour, S.tmpZ, S.tmpH, S.tmpS);
     const rainGrey = wet * 0.7;
     S.tmpZ.lerp(day > 0.3 ? RAIN_ZEN : RAIN_NIGHT, rainGrey); S.tmpH.lerp(day > 0.3 ? RAIN_HOR : RAIN_NIGHT, rainGrey * 0.85);
+    if (ar > 0) { S.tmpZ.lerp(TROP_ZEN, ar * 0.9); S.tmpH.lerp(TROP_HOR, ar * 0.85); S.tmpS.lerp(TROP_SUN, ar * 0.8); }
     const night = clamp(1 - day * 1.25, 0, 1);
     S.nightness = night;
     U.uNight.value = clamp(Math.max(night, wet * 0.4 * day), 0, 1);
@@ -127,6 +131,7 @@ export function createSky(G, scene, camera) {
     const a = (hour - 5.5) / 13.5 * Math.PI;
     S.sunDir.set(Math.cos(a), Math.sin(a) * 0.86 + 0.05, 0.32).normalize();
     S.moonDir.set(-Math.cos(a), -Math.sin(a) * 0.8 + 0.12, -0.3).normalize();
+    if (ar > 0) S.sunDir.lerp(AR_SUN_DIR, ar).normalize();
 
     const du = dome.material.uniforms;
     du.uZen.value.copy(S.tmpZ); du.uHor.value.copy(S.tmpH); du.uSunDir.value.copy(S.sunDir); du.uSunCol.value.copy(S.tmpS); du.uMoonDir.value.copy(S.moonDir);
@@ -144,6 +149,7 @@ export function createSky(G, scene, camera) {
     sun.intensity = Math.max(sunI, moonI);
     hemi.color.copy(S.tmpZ).lerp(S.tmpH, 0.5).lerp(C_WHITE, 0.35 * day);
     hemi.groundColor.copy(C_GROUND_DAY).lerp(C_GROUND_NIGHT, night * 0.7);
+    if (ar > 0) { hemi.color.lerp(TROP_HEMI, ar * 0.6); hemi.groundColor.lerp(TROP_GROUND, ar * 0.7); }
     hemi.intensity = lerp(0.58, 1.05, day) * (1 - wet * 0.15);
 
     if (focus) S.focus.set(Math.round(focus.x / 3) * 3, focus.y, Math.round(focus.z / 3) * 3);

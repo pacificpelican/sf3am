@@ -84,6 +84,7 @@ function onBtn(name) {
   if (name === 'stop') {
     if (open) return closeDialogue();
     if (player.vehicle) return void player.dismount();
+    if (G.mods.apps && G.mods.apps.arActive && G.mods.apps.arActive()) return void G.mods.apps.removeHeadset();
     if (!player.locked && G.mods.club && G.mods.club.api && G.mods.club.api.tryDance && G.mods.club.api.tryDance()) return;
     bus.emit('player:no');
     return;
