@@ -10,8 +10,9 @@ export const audio = {
     this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.8; this.master.connect(ctx.destination);
     this.ambient = ctx.createGain(); this.ambient.gain.value = 0.5; this.ambient.connect(this.master);
     this.music = ctx.createGain(); this.music.gain.value = 1; this.music.connect(this.master);
-    // drone pad
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.connect(this.ambient);
+    // drone pad (routed through its own gain so Scaffold channels can fade it; 1 = unchanged default)
+    this.drone = ctx.createGain(); this.drone.gain.value = 1; this.drone.connect(this.ambient);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.connect(this.drone);
     [55, 82.41, 110.0, 164.81].forEach((f, i) => {
       const o = ctx.createOscillator(); o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = (i - 1.5) * 6;
       const g = ctx.createGain(); g.gain.value = 0.05; o.connect(g); g.connect(lp); o.start();
@@ -26,6 +27,8 @@ export const audio = {
     this.nextHorn = 20 + rng.range(10, 40);
   },
   resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  /** Level of the ambient drone pad (1 = the default Music for SFO bed). */
+  setDrone(level, tc = 0.6) { if (this.drone) this.drone.gain.setTargetAtTime(level, this.ctx.currentTime, tc); },
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.8, this.ctx.currentTime, 0.05); },
   update(dt) {
     if (!this.ready) return;

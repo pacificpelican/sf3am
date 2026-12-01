@@ -1,0 +1,93 @@
+// Scaffold app: the Foundation nightclub's streaming service. Pick a channel; "Music for SFO" is the default city bed.
+import { G, el } from '../core.js';
+import { ai } from '../ai.js';
+import { CHANNELS, DEFAULT_CHANNEL, setChannel, setVolume, skip, nowPlaying, keyName } from '../music/scaffold.js';
+
+let poll = null;
+
+function trackMeta(ch, t) {
+  if (ch.engine === 'jazz') return `${keyName(t.key, true)} ${t.form === 'blues' ? 'blues' : t.form === 'minor' ? 'minor' : 'major'} · ${t.bpm} BPM`;
+  return `${keyName(t.key)} minor · ${t.bpm} BPM`;
+}
+
+export function renderScaffold(root, api) {
+  injectCss(); closeScaffold();
+  const now = nowPlaying(), ch = now.channel, isDefault = ch.id === DEFAULT_CHANNEL;
+
+  const art = el('div', { class: 'sc-art' }, ch.icon);
+  const title = el('div', { class: 'sc-title' }), artist = el('div', { class: 'sc-artist' }), meta = el('div', { class: 'sc-meta' });
+  const bars = [0, 1, 2, 3, 4, 5].map(() => el('i'));
+  const eq = el('div', { class: 'sc-eq' + (isDefault ? ' idle' : '') }, bars);
+  const prog = el('i'), progWrap = el('div', { class: 'sc-prog' }, prog);
+  const status = el('div', { class: 'sc-status' });
+  const card = el('div', { class: 'sc-now', style: `--c:${ch.color}` },
+    el('div', { class: 'row', style: 'gap:12px;align-items:center' }, art, el('div', { style: 'flex:1;min-width:0' }, title, artist, meta), eq),
+    isDefault ? null : progWrap, status);
+  root.append(
+    el('div', { class: 'row sp' }, el('h3', { style: 'margin:4px 0;color:#c9b3ff' }, '🎧 Scaffold'), el('span', { class: 'tag', style: 'background:#2b1a63' }, 'from Foundation')),
+    card);
+
+  const controls = el('div', { class: 'row', style: 'gap:10px;margin:8px 0 4px' });
+  const vol = el('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(now.volume * 100), 'aria-label': 'Channel volume', style: 'flex:1' });
+  vol.addEventListener('input', () => setVolume(vol.value / 100));
+  if (!isDefault) {
+    controls.append(el('span', { class: 'fine', style: 'margin:0' }, '🔈'), vol, el('button', { class: 'btn small', onclick: () => { skip(); tick(); } }, '⏭ Next'));
+    root.append(controls);
+  }
+
+  root.append(el('h4', { style: 'margin:12px 0 4px;color:var(--amber)' }, 'Channels'));
+  for (const c of CHANNELS) {
+    const on = c.id === ch.id;
+    root.append(el('button', { class: 'sc-ch' + (on ? ' on' : ''), style: `--c:${c.color}`, onclick: () => { if (!on) { setChannel(c.id); api.refresh(); } } },
+      el('span', { class: 'sc-ico' }, c.icon),
+      el('span', { style: 'flex:1;text-align:left;min-width:0' }, el('b', {}, c.name), el('span', { class: 'sc-genre' }, c.genre), el('span', { class: 'fine', style: 'display:block;margin:2px 0 0' }, c.blurb)),
+      on ? el('span', { class: 'tag' }, '▶ On') : null));
+  }
+  root.append(el('p', { class: 'fine' }, ai.available
+    ? '✨ AI is writing new tracks for the generative channels.'
+    : 'Offline mode: the channels still generate music live, with tracks named locally.'));
+
+  let n = 0;
+  function tick() {
+    const s = nowPlaying(), t = s.track;
+    n++;
+    if (isDefault) { title.textContent = ch.name; artist.textContent = ch.genre; meta.textContent = 'The city\u2019s own bed. Nothing else is playing.'; }
+    else if (t) { title.textContent = t.title; artist.textContent = t.artist; meta.textContent = `${trackMeta(ch, t)} · ${t.ai ? '✨ AI-written' : 'generated live'}`; prog.style.width = `${Math.round(s.progress * 100)}%`; }
+    else { title.textContent = 'Tuning in…'; artist.textContent = ch.name; meta.textContent = ''; }
+    const a = G.audio;
+    status.textContent = s.clubActive && !isDefault ? '🎶 Foundation is live nearby, so Scaffold is paused.' : a && a.muted ? '🔇 Game sound is muted.' : a && !a.ready ? 'Tap anywhere to enable sound.' : '';
+    if (!isDefault && s.level) {
+      const l = Math.min(1, s.level.all * 2.4), b = Math.min(1, s.level.bass * 1.6);
+      bars.forEach((e, i) => { e.style.height = `${14 + 86 * Math.min(1, (i % 2 ? l : b) * (0.55 + 0.45 * Math.abs(Math.sin(n * 0.5 + i * 1.3))))}%`; });
+    }
+  }
+  tick();
+  if (!isDefault) poll = setInterval(tick, 120);
+}
+
+export function closeScaffold() { if (poll) { clearInterval(poll); poll = null; } }
+
+function injectCss() {
+  if (document.getElementById('scaffold-css')) return;
+  const s = document.createElement('style'); s.id = 'scaffold-css';
+  s.textContent = `
+.sc-now{border-radius:16px;padding:12px;background:linear-gradient(150deg,var(--c),#120a26 80%);border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.sc-art{width:62px;height:62px;border-radius:14px;display:grid;place-items:center;font-size:32px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.sc-title{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-artist{font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-meta{font-size:11px;opacity:.65;margin-top:2px}
+.sc-eq{display:flex;align-items:flex-end;gap:3px;height:34px;width:40px}
+.sc-eq i{flex:1;background:#fff;opacity:.85;border-radius:2px;height:14%;transition:height .12s}
+.sc-eq.idle i{animation:sc-idle 2.4s ease-in-out infinite}
+.sc-eq.idle i:nth-child(2n){animation-delay:-.8s}.sc-eq.idle i:nth-child(3n){animation-delay:-1.5s}
+@keyframes sc-idle{0%,100%{height:18%}50%{height:46%}}
+.sc-prog{height:4px;background:rgba(255,255,255,.2);border-radius:3px;margin-top:10px;overflow:hidden}
+.sc-prog i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .3s linear}
+.sc-status{font-size:11px;opacity:.8;min-height:14px;margin-top:6px}
+.sc-ch{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;text-align:left}
+.sc-ch:hover{background:rgba(255,255,255,.12)}
+.sc-ch.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
+.sc-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--c)}
+.sc-genre{margin-left:8px;font-size:11px;opacity:.7}`;
+  document.head.append(s);
+}

@@ -1,0 +1,164 @@
+// Scaffold: channel controller for the in-game music streaming app.
+// 'sfo' (Music for SFO) is the untouched default bed from audio.js. The other channels run a generative engine on audio.music,
+// feeding it an endless queue of "tracks" (key, tempo, feel, title, artist) that the AI writes when available and a local generator otherwise.
+import { G, bus, rng } from '../core.js';
+import { ai } from '../ai.js';
+import { DJEngine } from '../club/engine.js';
+import { JazzEngine, FORMS } from './jazz.js';
+
+export const DEFAULT_CHANNEL = 'sfo';
+export const CHANNELS = [
+  { id: 'sfo', name: 'Music for SFO', genre: 'Ambient', icon: '🌉', color: '#2f6d8f', blurb: 'The default sound of the city: fog, wind and a low drone.' },
+  {
+    id: 'lapride', name: 'LA Pride', genre: 'House', icon: '🏳️‍🌈', color: '#c1389a', blurb: 'Sunny four-on-the-floor house with big stabs and bigger hearts.',
+    engine: 'house', bpm: [120, 126], keys: [9, 2, 7, 4, 0, 11, 5], len: 48, drops: [20],
+    place: ['Silver Lake', 'Venice', 'Sunset Strip', 'Echo Park', 'Santa Monica', 'Weho', 'Culver City'],
+    words: ['Golden Hour', 'Parade', 'Heartbeat', 'Skyline', 'Glitter', 'Block Party', 'Neon Palms', 'Late Brunch', 'Lights', 'Rainbow Road'],
+    artists: ['Lola Vega', 'Coral Echo', 'The Strobes', 'Kai Moreno', 'Sunset Choir', 'Marina Bay', 'Dane Alvarez'],
+  },
+  {
+    id: 'bruxelles', name: 'Bruxelles Central', genre: 'Trance', icon: '🚉', color: '#3a63d8', blurb: 'Night-train trance: rolling arps, long builds, huge drops.',
+    engine: 'trance', bpm: [134, 140], keys: [9, 2, 4, 7, 11, 6, 0], len: 56, drops: [12, 36],
+    place: ['Gare du Midi', 'Grand-Place', 'Ixelles', 'Atomium', 'Schuman', 'Sablon', 'Saint-Gilles'],
+    words: ['Night Train', 'Departure', 'Platform Nine', 'Aurora', 'Horizon', 'Ascension', 'Signal', 'Voltage', 'Lumière', 'Euphoria'],
+    artists: ['Luc Verhaegen', 'Anouk Vandamme', 'Midi Express', 'Elise Dumont', 'Aurore', 'Tomas Peeters'],
+  },
+  {
+    id: 'neworleans', name: 'New Orleans Depot', genre: 'Old-school jazz', icon: '🎺', color: '#b8862b', blurb: 'Smoky swing from a trio and a muted horn, crackle included.',
+    engine: 'jazz', bpm: [104, 156], keys: [10, 5, 3, 0, 7, 8, 2], len: 0,
+    place: ['Bourbon Street', 'Frenchmen Street', 'Treme', 'Rampart Street', 'Magazine Street', 'The Bayou'],
+    words: ['Rendezvous', 'Stomp', 'Shuffle', 'Lullaby', 'Strut', 'Blues', 'Second Line', 'After Hours', 'Mood', 'Parade'],
+    artists: ['The Rampart Five', 'Delphine Marchand Trio', 'Big Eddie Thibodeaux', 'Cora Lee Dupree Quartet', 'Louis Fontenot Sextet', 'Sweets Beaumont'],
+  },
+];
+export const byId = id => CHANNELS.find(c => c.id === id) || CHANNELS[0];
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+export const keyName = (k, flats = false) => (flats ? FLAT_NAMES : NOTE_NAMES)[((k % 12) + 12) % 12];
+const MOOD_TIMBRE = { warm: 0.35, bright: 0.75, dark: 0.22, dreamy: 0.5 };
+const ADJ = {
+  house: ['Sunny', 'Velvet', 'Midnight', 'Electric', 'Soft', 'Hot'], trance: ['Endless', 'Distant', 'Silver', 'Hollow', 'Rising', 'Last'],
+  jazz: ['Blue', 'Lazy', 'Smoky', 'Sweet', 'Back Alley', 'Satin'],
+};
+
+const S = { channel: DEFAULT_CHANNEL, volume: 0.8, engine: null, engineChannel: null, track: null, queue: [], startBar: 0, dropped: new Set(), level: -1, fetching: false, coolUntil: 0, clubActive: false };
+
+const flagsOf = () => (G.state && G.state.flags ? (G.state.flags.scaffold ||= { channel: DEFAULT_CHANNEL, volume: 0.8 }) : null);
+
+function parseKey(s) {
+  const m = /^\s*([A-Ga-g])\s*([#b♯♭]?)/.exec(String(s || '')); if (!m) return null;
+  const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1].toUpperCase()];
+  return (base + (m[2] === '#' || m[2] === '♯' ? 1 : m[2] ? -1 : 0) + 12) % 12;
+}
+
+function localTrack(ch) {
+  const kind = ch.engine, r = rng;
+  const title = r.chance(0.5) ? `${r.pick(ch.place)} ${r.pick(ch.words)}` : `${r.pick(ADJ[kind])} ${r.pick(ch.words)}`;
+  const t = { id: `${ch.id}:${Math.floor(r.next() * 1e9).toString(36)}`, title, artist: r.pick(ch.artists), key: r.pick(ch.keys), bpm: r.int(ch.bpm[0], ch.bpm[1]), timbre: 0.3 + r.next() * 0.5, ai: false };
+  return finishTrack(ch, t);
+}
+function finishTrack(ch, t) {
+  if (ch.engine === 'jazz') {
+    t.form = rng.pick(['blues', 'standard', 'minor']);
+    t.len = FORMS[t.form].length * (t.form === 'blues' ? 3 : 4);
+  } else { t.len = ch.len; t.drops = ch.drops; }
+  return t;
+}
+
+async function fetchAITracks(ch) {
+  if (S.fetching || !ai.available || performance.now() < S.coolUntil) return;
+  S.fetching = true;
+  try {
+    const res = await ai.chat({
+      system: `You are the programmer of "${ch.name}", a fictional ${ch.genre} radio channel inside a San Francisco video game. Reply with JSON only.`,
+      messages: [{ role: 'user', content: `Invent 3 new tracks for this channel as {"tracks":[{"title":"2-4 words","artist":"made-up artist, not a real musician","key":"e.g. A or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy"}]}. Flavor: ${ch.blurb}` }],
+      json: true, max_tokens: 260, timeout: 9000,
+    });
+    const j = res && ai.parseJSON(res.text);
+    for (const x of (j && Array.isArray(j.tracks) ? j.tracks : [])) {
+      const key = parseKey(x && x.key), bpm = Math.round(+(x && x.bpm));
+      if (!x || typeof x.title !== 'string' || typeof x.artist !== 'string' || key == null || !Number.isFinite(bpm)) continue;
+      const title = x.title.trim().slice(0, 40), artist = x.artist.trim().slice(0, 40);
+      if (title.length < 2 || artist.length < 2) continue;
+      S.queue.push(finishTrack(ch, { id: `${ch.id}:ai:${Math.floor(Math.random() * 1e9).toString(36)}`, title, artist, key, bpm: Math.max(ch.bpm[0], Math.min(ch.bpm[1], bpm)), timbre: MOOD_TIMBRE[x.mood] ?? 0.5, ai: true }));
+    }
+  } catch { /* the local generator keeps the music going */ }
+  S.fetching = false; S.coolUntil = performance.now() + 20000;
+}
+
+function nextTrackFor(ch) {
+  if (S.queue.length < 2) fetchAITracks(ch);
+  return S.queue.length && S.queue[0].id.startsWith(ch.id + ':') ? S.queue.shift() : localTrack(ch);
+}
+
+function applyTrack(e, ch, t, initial) {
+  S.track = t; S.dropped = new Set();
+  if (ch.engine === 'jazz') {
+    if (initial) { e.setKey(t.key); e.bpm = e.bpmNow = t.bpm; e.setTimbre(t.timbre); e.form = t.form; e.formStart = 0; }
+    else e.setTrack({ key: t.key, bpm: t.bpm, timbre: t.timbre, form: t.form });
+  } else {
+    e.setKey(t.key, initial); e.setBpm(t.bpm); e.setTimbre(t.timbre);
+    if (initial) e.bpmNow = t.bpm;
+  }
+  S.startBar = initial ? e.bar : e.bar + 1;
+}
+
+function startEngine(ch) {
+  const a = G.audio; if (!a || !a.ready) return;
+  a.resume();
+  const e = ch.engine === 'jazz' ? new JazzEngine(a) : new DJEngine(a);
+  if (ch.engine !== 'jazz') e.setStyle(ch.engine, true);
+  e.setOutsideMix(22000, Math.max(0, S.level));
+  S.engine = e; S.engineChannel = ch.id; S.queue = S.queue.filter(t => t.id.startsWith(ch.id + ':'));
+  applyTrack(e, ch, nextTrackFor(ch), true);
+  e.start();
+  a.setDrone(0, 1.2);
+}
+
+function dropEngine(fade = 1.2) {
+  if (S.engine) { try { S.engine.stop(fade); } catch { /* ignore */ } }
+  S.engine = null; S.engineChannel = null; S.track = null; S.level = -1;
+}
+
+export function init() {
+  const sync = () => { const f = flagsOf(); if (f) { S.channel = byId(f.channel).id; S.volume = typeof f.volume === 'number' ? f.volume : 0.8; } S.queue = []; };
+  bus.on('state:loaded', sync);
+  bus.on('game:start', sync);
+}
+
+export function setChannel(id) {
+  const ch = byId(id); S.channel = ch.id;
+  const f = flagsOf(); if (f) f.channel = ch.id;
+  if (G.audio && G.audio.sfx) G.audio.sfx('ui');
+  if (ch.id === DEFAULT_CHANNEL) { dropEngine(1.2); if (G.audio && G.audio.setDrone) G.audio.setDrone(1, 1.5); }
+  else if (S.engineChannel !== ch.id) { dropEngine(0.8); if (G.audio) { G.audio.init(); G.audio.resume(); } }
+}
+export function setVolume(v) { S.volume = Math.max(0, Math.min(1, v)); const f = flagsOf(); if (f) f.volume = S.volume; }
+export function skip() {
+  const ch = byId(S.channel), e = S.engine; if (!e || !ch.engine) return;
+  applyTrack(e, ch, nextTrackFor(ch), false);
+}
+
+/** Snapshot for the UI. */
+export function nowPlaying() {
+  const ch = byId(S.channel), e = S.engine;
+  const rb = e && S.track ? Math.max(0, e.bar - S.startBar) : 0;
+  return { channel: ch, track: e ? S.track : null, progress: S.track && S.track.len ? Math.min(1, rb / S.track.len) : 0, volume: S.volume, clubActive: S.clubActive, level: e ? e.level() : null };
+}
+
+export function update() {
+  const a = G.audio; if (!a || !a.ready || !G.started || !G.state) return;
+  const ch = byId(S.channel);
+  if (ch.id === DEFAULT_CHANNEL) { if (S.engine) dropEngine(); return; }
+  if (S.engine && (S.engine.ctx !== a.ctx || S.engineChannel !== ch.id)) dropEngine(0.5);
+  S.clubActive = !!(G.mods.club && G.mods.club.api && G.mods.club.api.engine);
+  const level = S.clubActive ? 0 : 0.2 + 0.28 * S.volume;
+  if (!S.engine) { S.level = level; startEngine(ch); }
+  const e = S.engine; if (!e) return;
+  if (Math.abs(level - S.level) > 0.004) { S.level = level; e.setOutsideMix(22000, level); }
+  if (e.events) e.events.length = 0;
+  const rb = e.bar - S.startBar, t = S.track;
+  if (!t) return;
+  if (t.drops) for (const d of t.drops) if (!S.dropped.has(d) && rb >= d && e.phase === 'groove') { e.triggerDrop(); S.dropped.add(d); }
+  if (rb >= t.len) applyTrack(e, ch, nextTrackFor(ch), false);
+}
