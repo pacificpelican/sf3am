@@ -8,8 +8,9 @@ import { toast } from '../ui.js';
 import { closePhone } from '../phoneshell.js';
 import { input } from '../input.js';
 import { DINOS, disposeDino } from '../models/dinos.js';
+import { makeHeadset } from '../models/headset.js';
 
-const A = { on: false, tint: 0, dinos: [], seq: 0, spawnT: 1, commentT: 7, cool: new Map(), hud: null, labels: [], chips: {}, bootT: 0, pendingAI: 0, filterOn: false };
+const A = { on: false, tint: 0, dinos: [], seq: 0, spawnT: 1, commentT: 7, cool: new Map(), hud: null, labels: [], chips: {}, bootT: 0, pendingAI: 0, filterOn: false, gear: null, gearPop: 0 };
 const flags = () => (G.state.flags.ar ||= { seen: {}, scans: 0, sessions: 0, complete: false });
 const _v = new THREE.Vector3();
 const SPECIES = Object.keys(DINOS);
@@ -20,7 +21,7 @@ export function wearHeadset() {
   if (A.on) return;
   if (G.player.locked) { toast('🥽 Not right now.'); return; }
   A.on = true; A.bootT = 1.6; A.commentT = 6 + Math.random() * 4;
-  ensureHud(); A.hud.root.classList.add('on', 'booting'); A.hud.root.classList.remove('off');
+  ensureHud(); A.hud.root.classList.add('on', 'booting'); A.hud.root.classList.remove('off'); gearOn();
   setTimeout(() => A.hud && A.hud.root.classList.remove('booting'), 1700);
   flags().sessions++; drawChips();
   const ahead = spotAhead(); if (ahead) spawn(Math.random() < 0.5 ? 'rex' : 'trike', ahead);
@@ -41,8 +42,25 @@ export function removeHeadset() {
 }
 export function toggleHeadset() { if (A.on) removeHeadset(); else wearHeadset(); }
 
+// ------------------------------------------------------------------ the silly headset on the player's head
+function gearOn() {
+  const u = G.player.obj && G.player.obj.userData;
+  if (!u || !u.head) return;
+  if (!A.gear) A.gear = makeHeadset(u.faceY);
+  if (A.gear.parent !== u.head) u.head.add(A.gear);
+}
+function gearOff() { if (A.gear && A.gear.parent) A.gear.parent.remove(A.gear); A.gearPop = 0; }
+function updateGear(dt) {
+  if (!A.gear || !A.gear.parent) return;
+  A.gearPop = clamp(A.gearPop + (A.on ? dt : -dt) / 0.45, 0, 1);
+  if (!A.on && A.gearPop <= 0) { gearOff(); return; }
+  const p = A.gearPop - 1, s = Math.max(0.001, 1 + 2.70158 * p * p * p + 1.70158 * p * p), fy = A.gear.userData.faceY;
+  A.gear.scale.setScalar(s); A.gear.position.set(0, fy * (1 - s), 0.1 * (1 - s));
+  A.gear.userData.update(G.time);
+}
+
 export function initAR() {
-  const reset = () => { if (A.on) { A.on = false; A.tint = 0; applyTint(0); if (A.hud) A.hud.root.classList.remove('on', 'off', 'booting'); } clearDinos(); };
+  const reset = () => { if (A.on) { A.on = false; A.tint = 0; applyTint(0); if (A.hud) A.hud.root.classList.remove('on', 'off', 'booting'); } gearOff(); clearDinos(); };
   bus.on('state:loaded', reset);
   bus.on('game:start', reset);
 }
@@ -231,6 +249,7 @@ function applyTint(t) {
 
 export function updateAR(dt) {
   if (!G.started || !G.world) return;
+  updateGear(dt);
   const target = A.on ? 1 : 0, prev = A.tint;
   A.tint += clamp(target - A.tint, -dt / 1.1, dt / 1.8);
   if (A.tint !== prev || A.filterOn) applyTint(A.tint);

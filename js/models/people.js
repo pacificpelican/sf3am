@@ -396,7 +396,7 @@ function setupPerson(g, a, geo, info, opts) {
   const st = makeState(bones, hipY); st.skirtLike = a.P.legs === 'skirt' || !!a.P.coat; a.skirtLike = st.skirtLike;
   for (let i = 0; i < NB; i++) { st.cur[i * 3] = 0; }
   const u = g.userData;
-  u.handR = handR; u.handL = handL; u.head = bones[HEAD]; u.body = body; u.mesh = mesh;
+  u.handR = handR; u.handL = handL; u.head = bones[HEAD]; u.body = body; u.mesh = mesh; u.faceY = info.HY - neckY;
   u.height = info.top * hs; u.female = a.female;
   u.dims = { w: 0.55 * bs, l: 0.35 * bs, h: u.height };
   u.pose = 'stand';
