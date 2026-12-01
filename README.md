@@ -25,7 +25,7 @@ Open `http://localhost:8000/`. At startup the game probes `api/probe.php`; if PH
 ### Configuration
 - `config.php` holds defaults; put overrides in `config.local.php` (git-ignored; see `config.local.example.php`) — database (`sqlite` default, `mysql`/MariaDB supported, flat-file fallback when `pdo_sqlite` is missing) and the AI tiers.
 - AI NPC engine tiers: local **Ollama** → cloud LLM (OpenAI-compatible) → deterministic fallback dialogue. With no AI configured everything still works.
-- Data (map, NPCs, items, races, news) lives in modular JSON under [`data/`](data/).
+- Data (map, NPCs, items, races, news) lives in modular JSON under [`data/`](data/). To add buildings, NPCs, items, races or comedians, or to change settings, see **[MODDING.md](MODDING.md)**.
 
 ## Controls
 WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,** stop/exit (dance on Foundation's dance floor; take off the AR headset) · **'** bag; drag/Q/Shift+E orbit the camera, wheel/pinch zoom (the on-screen controller never changes size); **P** phone; **M** mute; **Esc** pause (screenshot, settings).
@@ -67,6 +67,9 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 - **Bag key** (`'`) is ignored while a dialogue or modal is open.
 - **PHP backend:** with no `pdo_sqlite` extension it uses a flat-file store (`data_store/`); the MySQL/MariaDB driver is untested. Without PHP, accounts are local to the browser (salted SHA-256 hashes) — fine for a game, not for real security.
 - **Embedded/hidden browser tabs** do not fire `requestAnimationFrame`, so automated browser tests must override it (e.g. `window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16)` via an init script); normal browsers are unaffected.
+
+## Modding and contributing
+- [Modding guide](MODDING.md) — where every kind of game data lives and step-by-step recipes for adding buildings, named NPCs, items, races, comedians, news, phone apps, interiors and feature modules.
 
 ## Playthroughs and Audits
 - [Waypoint and Playability Audit](Waypoint_Audit.md) — fresh-playthrough findings, accelerated long-run observations, and prioritized improvements.

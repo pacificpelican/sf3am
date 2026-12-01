@@ -1,0 +1,323 @@
+# Modding and extending SF3AM
+
+SF3AM is a static site: ES modules, vendored three.js, **no build step**. Most content (the map, people, items, races, news, comedy) is plain JSON in [`data/`](data/). You can change a lot by editing JSON and reloading the page. Where a feature needs code, this guide says so and points to the file.
+
+This is for anyone forking the project, adding content, or working on the game later. For running the game, see the [README](README.md).
+
+## Contents
+1. [Quick start](#quick-start)
+2. [Where things live](#where-things-live)
+3. [Recipes](#recipes)
+   - [Add a building (shop, bar, museum, club…)](#add-a-building)
+   - [Add a named NPC](#add-a-named-npc)
+   - [Tune the background crowd](#tune-the-background-crowd-ambient-npcs)
+   - [Add or change dialogue and rumours](#add-or-change-dialogue)
+   - [Add an item](#add-an-item)
+   - [Add a race](#add-a-race)
+   - [Add a comedian or a comedy channel](#add-a-comedian-or-channel)
+   - [Add news](#add-news)
+   - [Add a landmark, park or point of interest](#add-a-landmark-park-or-map-point)
+   - [Change the story objectives](#change-the-story-objectives)
+   - [Add a phone app](#add-a-phone-app)
+   - [Add an interior type](#add-an-interior-type)
+   - [Add a whole feature module](#add-a-feature-module)
+4. [Settings and constants](#settings-and-constants)
+5. [Saves and compatibility](#saves-and-compatibility)
+6. [Checking your changes](#checking-your-changes)
+
+## Quick start
+1. Serve the folder with anything static (`python -m http.server`, `npx serve`, `php -S localhost:8000`). Opening `index.html` from `file://` will not work because ES modules and `fetch` need http.
+2. Edit a file in `data/`, then hard-reload (Ctrl+Shift+R). JSON is fetched at boot, so there is nothing to compile.
+3. Open the browser console. A bad JSON file or a missing reference usually shows up as a `[world]`/`[sf3am]` warning. `JSON.parse` errors on a data file silently give the game an empty object for that file, so always validate (see [Checking your changes](#checking-your-changes)).
+4. Start a **New Game** for most world changes. See [Saves and compatibility](#saves-and-compatibility).
+
+Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialogue`, `news`, `comedy` and `comedy_channels` into `G.data.<name>` at boot (the `DATA` list). [`data/races.json`](data/races.json) is read by [`js/races.js`](js/races.js) itself. A new JSON file needs its name added to `DATA` before the game will load it.
+
+## Where things live
+
+| You want to change… | Edit | Notes |
+|---|---|---|
+| Map size, terrain, hills, lakes, streets, avenues, districts, parks, building styles, traffic, signals | [`data/world.json`](data/world.json) | Read by [`js/world.js`](js/world.js) and [`js/world/`](js/world/). The city is **generated from `seed`** plus these tables. |
+| Named buildings you can enter | `data/world.json` → `specials` | See [Add a building](#add-a-building). |
+| Landmarks, groves, special roads | `data/world.json` → `landmarks`, `groves`, `specialRoads` | Landmark *models* are code in [`js/world/landmarks.js`](js/world/landmarks.js). |
+| Named people, and the pool for random people | [`data/npcs.json`](data/npcs.json) | `named` = hand-written characters; the rest are name/job/trait pools for ambient NPCs. |
+| What NPCs say | [`data/dialogue.json`](data/dialogue.json) | Greetings, topics, job lines, text-message threads. |
+| Items, prices, shops' stock, drinks, fortunes | [`data/items.json`](data/items.json) | Item *effects* (`fn`) and *icons* (`shape`) are code. |
+| Races (cars and horses), rivals, rewards | [`data/races.json`](data/races.json) | Each race needs an NPC with a matching `raceId`. |
+| Comedy club: comedians, hosts, reactions, cop | [`data/comedy.json`](data/comedy.json) | |
+| Comedy Decentralized's other channels | [`data/comedy_channels.json`](data/comedy_channels.json) | |
+| News headlines and daily events | [`data/news.json`](data/news.json) | |
+| Story objectives (the tip at the top of the screen) | [`js/story.js`](js/story.js) `STEPS` | Code, not data. |
+| Phone apps | [`js/apps.js`](js/apps.js), [`js/apps/`](js/apps/) | `registerApp(...)`. |
+| Building interiors | [`js/interiors/`](js/interiors/), [`js/interiors.js`](js/interiors.js) | `registerType(...)`; opening hours in `HOURS`. |
+| Character looks (outfits, hair, hats) | [`js/models/people.js`](js/models/people.js) | `OUT` outfit presets, `SKINS`, `HAIRS`. |
+| Furniture and props used in rooms | [`js/models/props.js`](js/models/props.js) | `makeFurniture(kind)`. |
+| Game start (money, time, spawn), module list | [`js/main.js`](js/main.js) | `defaultState()`, `MODULES`, `DATA`. |
+| Backend, AI engine, database | [`config.php`](config.php) + `config.local.php` | See [Settings and constants](#settings-and-constants). |
+| Colours, HUD, phone styling | [`css/style.css`](css/style.css) | |
+| Original brief and design standards | [`prompt.md`](prompt.md), [`spec/`](spec/) | |
+
+World units are metres. `x` is east–west, `z` is north–south, and a heading of `h` radians faces `(sin h, cos h)`. The playable area is `world.json` → `bounds`.
+
+## Recipes
+
+### Add a building
+Named, enterable buildings are entries in `data/world.json` → `specials`. At load, the generator finds the generated building **nearest to `near`** that fits the style and converts it, so you never place coordinates by hand (unless you use `free`).
+
+```json
+{
+  "key": "corner_books",
+  "near": [-420, 980],
+  "style": "shop",
+  "interior": "shop",
+  "type": "shop",
+  "shopKind": "bookstore",
+  "name": "Fog & Folio Books",
+  "sign": "FOG & FOLIO",
+  "enterable": true
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `key` | Unique id. Used to find the building from code and from NPC posts (`post.key`). |
+| `near` | `[x, z]`. The closest unclaimed building that fits is used. Pick a point in the district you want. |
+| `style` | Look of the facade: `victorian`, `shop`, `apartment`, `industrial`, `hotel`, `club`, `library`, `garage`, … (see `styleSpecs` in `world.json` and `applySpecial` in [`js/world/layout.js`](js/world/layout.js)). Some styles require a minimum building width. |
+| `interior` | Which room builder runs when you enter (see below). Omit or `null` for a building with no interior (e.g. `garage_rental`). |
+| `type` | Category used for the map icon and some logic. Usually the same as `interior`. |
+| `shopKind` | For `interior: "shop"` (and cafe/bakery/bookstore): picks the stock. Valid kinds are the `shops` values used in `items.json` (`toy`, `curio`, `electronics`, `hardware`, `camping`, `grocery`, `bakery`, `cafe`, `boutique`, `bookstore`, `record`). |
+| `name`, `sign` | Display name (map, door label) and the text on the sign. |
+| `colors` | Optional `{ body, trim, roof }` as integers (decimal of `0xRRGGBB`). |
+| `floors` | Optional. |
+| `enterable` | `true` makes a door you can use. |
+| `free`, `at`, `w`, `d`, `rot` | For a building placed at exact coordinates instead of converting a generated one (see `museum_gg`). |
+
+Built-in `interior` types ([`js/interiors/types.js`](js/interiors/types.js)): `home`, `apartment`, `hotel`, `generic`, `police`, `museum`, `gym`, `shop`, `cafe`, `bakery`, `bookstore`, `pawn`, `electronics`, `bar`, `cardroom`, `library`, `comedy`. A building registers its own behaviour with `registerType` (see [Add an interior type](#add-an-interior-type)). The club and dog shelter are registered by [`js/club.js`](js/club.js) and [`js/dogs.js`](js/dogs.js).
+
+Things that go with a new building:
+- **Opening hours** are in `HOURS` in [`js/interiors.js`](js/interiors.js), keyed by interior type (24h `[open, close]`, a close earlier than the open means after midnight). Groceries are 7–23. Types with no entry are always open.
+- **Map icon**: the POI is created automatically. The icon is chosen from `KIND` in [`js/world.js`](js/world.js) and `ICON`/`CATS` in [`js/apps/map.js`](js/apps/map.js). A new `type` falls back to 🛍 / 📍 until you add it to both.
+- **Random enterable shops** (not named ones) are tuned in `world.json` → `enterables` (`perBlock`, and per-district `kinds` weights).
+- Generated building mix per district is `styleMix`; sizes are `styleSpecs`.
+
+### Add a named NPC
+Named people are entries in `data/npcs.json` → `named`. They have a fixed place ("post"), a persistent identity, a profile for the Cracker app, texts for Messages, and their own talk menu.
+
+```json
+{
+  "id": "ada_ruiz",
+  "name": "Ada Ruiz",
+  "title": "Bookseller at Fog & Folio",
+  "female": true,
+  "skin": 2, "hair": 1, "hairStyle": "bun",
+  "outfit": "dress", "top": 8018490, "bottom": 2368558,
+  "hat": null, "accessories": ["glasses"],
+  "post": { "key": "corner_books" },
+  "traits": ["shy", "nerdy"],
+  "style": "soft-spoken, loves footnotes",
+  "age": 34,
+  "employer": "Fog & Folio Books",
+  "interests": ["poetry", "sourdough"],
+  "secret": "writes the shop's handwritten staff picks as anonymous love letters",
+  "vehicle": "none",
+  "greeting": "Oh! Hello. Looking for anything in particular?",
+  "lines": ["The fog is the only thing in this city that reads slower than me."],
+  "topics": { "books": "Everything on that wall is a favourite. Ask me anything." }
+}
+```
+
+**Identity and look**
+
+| Field | Meaning |
+|---|---|
+| `id` | Unique, stable id (also seeds their look and profile; don't rename once players have saves). |
+| `name`, `title`, `female` | Display and dialogue. `title` is shown under the name and given to the AI. |
+| `skin`, `hair` | An index into the 8 skin tones / 10 hair colours (`SKINS`/`HAIRS` in `js/npcs.js` and `js/models/people.js`), or a raw integer colour. |
+| `hairStyle` | `short`, `bob`, `long`, `bun`, `curly`, `ponytail`, `bald`. |
+| `outfit` | `casual`, `hoodie`, `coat`, `dress`, `suit`, `uniform`, `tourist`, `hipster`, `punk`, `chef`, `cop`, `dj` (the `OUT` table in `people.js`). |
+| `top`, `bottom` | Optional integer colours that override the outfit's. |
+| `hat` | `cap`, `beanie`, `fedora`, `hardhat`, `copcap`, or `null` for none. |
+| `accessories` | Any of `glasses`, `headphones`, `scarf`, `bag`. |
+
+**Placement (`post`)**: use exactly one style.
+
+| `post` | Result |
+|---|---|
+| `{ "key": "building_key", "fwd": 2.8, "side": 1.9 }` | Stands by the door of a `specials` building. `fwd`/`side` are optional offsets. |
+| `{ "shopKind": "cafe", "n": 0 }` | Outside the n-th generated shop of that kind. |
+| `{ "lm": "marina", "dx": 0, "dz": 60 }` | Offset from a landmark in `world.json` → `landmarks`. Snapped to the nearest sidewalk unless `"exact": true` (use for lawns). Optional `"heading"`. |
+| `{ "district": "Haight", "seed": 1 }` | A sidewalk point inside the district. |
+| `{ "x": 100, "z": 200 }` | Explicit world coordinates (snapped to a sidewalk). |
+
+**Personality (used by the dialogue menu, the Cracker profile and the AI prompt)**: `traits` (any from the `traits` pool, which also drive `greetByTrait` lines), `style`, `age`, `employer`, `interests`, `secret`, `vehicle`.
+
+**What they say**
+- `greeting`: the first line when you talk to them.
+- `lines`: random lines they say when chatting (mixed with the global small talk).
+- `topics`: a map of `topic → reply`. If the player's typed line contains the topic word (for example `race`, `cars`, `music`), that reply is used. The first two topics also appear as buttons in the talk menu.
+- With the AI engine available, these fields become the prompt for free-text conversation. Without it, the fixed lines are used.
+
+**Optional behaviour**
+
+| Field | Effect |
+|---|---|
+| `raceId` | Adds a "🏁 Race challenge" choice. Must match a `races.json` race `id`. |
+| `friend` | Another named NPC's `id`; used when swapping numbers and for text threads. |
+| `role` | `cop` (patrols, uses cop dialogue) or `karen` (complains about tents). |
+| `pet` | `{ "kind": "dog", "breed": "golden|poodle|dalmatian|pitbull", "name": "…" }`: a dog-walker. |
+| `jogger` | `true` for a jogger. |
+| `special` | `"cracker"` (the Cracker app seller), `"herb"` (dealer menu; with `sells: "joint"\|"edible"` and a `herb: { pitch, sold, more, no, broke, out }` block). |
+| `pawn` | `true` adds a "Pawn / sell" choice. |
+| `hold` | A pose for the NPC to hold (`drum` sits and drums). |
+| `lift` | Raise them off the ground (metres), e.g. for a seat. |
+| `props` | `[{ "kind": "log_seat", "y": 0, "z": -0.05 }]`: furniture attached to them. `kind` is any name in `makeFurniture` (`js/models/props.js`: `chair`, `barstool`, `table`, `log_seat`, `bongos`, `djembe`, `sofa`, `piano`, `lamp`, `rug`, …). |
+| `hours` | `[from, to]` in game hours; they only appear during their shift. |
+| `fair` | With `hours`: also leave when it rains. |
+
+Moss Hallett and Dusty Ortega (the Sharon Meadow drum circle) are good full examples that use `hold`, `lift`, `props`, `hours`, `fair` and `special`.
+
+### Tune the background crowd (ambient NPCs)
+Everyone not in `named` is generated from pools at the top level of `data/npcs.json`:
+- `firstNamesF`, `firstNamesM`, `lastNames`: name pools.
+- `jobs`: `{ title, employer: [...], outfit, w, acc }`. `w` is a spawn weight and `acc` the default accessories. `outfit` is one of the outfit names above.
+- `traits`, `styles`, `interests`, `secrets`, `moods`, `relationships`, `vehicles`, `streets`: used to build profiles and texts.
+
+How many people spawn is code: the `DENSITY` table (per district multiplier), `SPAWN_R`/`DESPAWN_R` and `G.npcScale` in [`js/npcs.js`](js/npcs.js). Crowd size also adapts to frame rate automatically.
+
+### Add or change dialogue
+[`data/dialogue.json`](data/dialogue.json):
+- `dayGreet` (by time of day), `greetByTrait`, `greetDefault`, `returning`, `farewell`, `unknown`: the building blocks of a greeting.
+- `topics`: `{ id: { label, keywords: [...], lines: [...] } }`. When a typed line contains a keyword, one of its `lines` can answer. Add a new topic by adding a new object.
+- `jobLines`: lines by job `title`.
+- `reactions`: what NPCs say about events (honks, races, DJ, bubbles, crashes, tents…).
+- `roles`: lines for `cop` and `karen`.
+- `textThemes` and `textActivity`: scripts for NPC-to-NPC text threads in the Cracker app. Placeholders such as `{time}`, `{place}`, `{district}` are filled in.
+
+### Add an item
+Items are in `data/items.json` → `items`:
+
+```json
+{
+  "id": "fog_horn_toy",
+  "name": "Fog Horn Toy",
+  "desc": "A tiny brass foghorn. It sounds exactly as sad as the real one.",
+  "value": 35,
+  "rarity": "common",
+  "shape": "bell",
+  "palette": ["#c8a050", "#3a2a4a", "#e8e0d0"],
+  "fn": "chime",
+  "shops": ["toy", "curio"]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `id`, `name`, `desc` | Identity. |
+| `value` | Base value; shop price = `value` × the shop's `markup` (top-level `markup`). Also the sell price at the pawn shop. |
+| `rarity` | `common`, `uncommon`, `rare`, `epic` (colours in `rarityColors`). |
+| `shape` | The inline-SVG icon, one of the shapes in [`js/items/svg.js`](js/items/svg.js) (`SHAPES`). Unknown names fall back to a gem. A new shape is a small drawing function added there. |
+| `palette` | Colours the shape uses. |
+| `fn` | What "use" does when held. Existing: `bubble`, `camera`, `drone`, `tent`, `eat`, `drink`, `umbrella`, `chime`, `bark`, `squeak`, `sparkle`, `play`, `flashlight`, `fortune`, `joint`, `edible`. A **new `fn` needs a `case` in the `use` switch in [`js/items.js`](js/items.js)**; items without `fn` are collectibles. |
+| `shops` | Shop kinds that stock it. Each shop shows a daily rotating selection. |
+| `noSell` | `true` stops the pawn shop and data broker buying it. |
+
+Other keys in the file: `bagCapacity` (bag slots), `markup` per shop kind, `drinks` (bar menu: `id`, `name`, `price`, `desc`, `strength`), `fortunes` (fortune cookie lines) and `gen` (adjectives, nouns and `kindShapes` for the daily **generated** curios, toys and camping items, which the AI can also name).
+
+### Add a race
+A race is an entry in `data/races.json` → `races`, plus an NPC who offers it. Copy an existing race and edit.
+
+1. Add the race. Key fields:
+   - `id`, `name`, `npcName` (the host's name), `district`, `vehicle` (a key from the top-level `vehicles` table: `racer`, `hotrod`, `horse`, or add your own with `maxSpeed`, `boost`, `accel`, `brake`, `turn`, …), `laps`, `reward: { money, points }`.
+   - `route`: `{ "mode": "road", "anchors": [[x, z], …] }` (snapped to road nodes), `{ "mode": "free", … }` (explicit waypoints with a spline, used by the steeplechase), or `{ "mode": "ellipse", cx, cz, rx, rz, startAngle, dir }` (the polo field). `closed: true` loops back to the start. See the `notes` string at the top of the file.
+   - `rival` and `field`: `{ name, skill (0–1), color, vehicle }` for the opponents. Horses also take a `coat`.
+   - `intro`, `win`, `lose`, `newsWin`, `newsLose`: dialogue and the headline that goes to the News app.
+   - Optional: `unlock` (a flag name that must be set first) with `lockedLine`, `cpEvery` (checkpoint spacing), `jumps`, `halfWidth`.
+2. Add (or edit) a named NPC with `"raceId": "<your race id>"` and a `post` near the start. The "🏁 Race challenge" option appears in their talk menu.
+3. Add a topic `race` to that NPC's `topics` so they can talk about it.
+4. Races automatically appear in the Map app (🏁) and the Life Coach records.
+
+Races use roads from the generated map: after changing `world.json`, re-check the `anchors` still lie on roads.
+
+### Add a comedian or channel
+- Club comedians: [`data/comedy.json`](data/comedy.json) → `comedians`. Each has `id`, `name`, `tier` (`open` mic 10 AM–5 PM or `pro`), `style`, `portrait` (emoji), `skill` (0–1; higher = bigger laughs), `patience` (how long before they call the cops on a heckler), `persona` (used to prompt the AI), `look` (same fields as an NPC but colours are integers), and `bits` (the written jokes; the first is the opener and the last the closer), plus `crowd`, `friendly`, `roast`, `ignore`, `cops` lines for heckling. Venue hours are in `venue` (and `HOURS.comedy` in `js/interiors.js`); how many bits per set are in `tiers`.
+- Other channels in the Comedy Decentralized phone app: [`data/comedy_channels.json`](data/comedy_channels.json) → `channels`: `id`, `name`, `place`, `flag`, `tz` (hours added to the game clock to get that city's local time, which decides LIVE vs RERUN), `subs`, a stage `theme` (`wall`, `base`, `neon`, `neonColor`, `curtain`, `floor`) and `comedians` (`id`, `name`, `style`, `skill`, `look`, `bits`).
+- With the AI engine, sets and heckle reactions are written live (tagged `AI`); the JSON material is the fallback and the "Giggles Classics" reruns.
+
+### Add news
+[`data/news.json`](data/news.json): `headlines` are templates by category (`city`, `weather`, `wildlife`, `transit`, `food`, `sports`, `culture`, `tech`) using `{district}`, `{place}`, and the word lists in `tokens`. `events` are timed stories (`id`, `title`, `body`, `when`, `weight`). `rain` holds the start/stop messages, `welcome` the first message, and `daily.count` how many stories the app creates each day.
+
+### Add a landmark, park or map point
+- **Park**: `world.json` → `smallParks` (`name`, `at: [x, z]`, optional `dogShelter`) or `bigParks` (`name`, `x`, `z`, `w`, `d`). Parks automatically become map POIs.
+- **Landmark data**: add an entry to `landmarks` (`{ x, z, … }`) so NPCs and races can refer to it by name. Drawing a new 3D landmark is code in [`js/world/landmarks.js`](js/world/landmarks.js), and a map point for it is added where POIs are built in [`js/world.js`](js/world.js) (`addPoi(name, x, z, 'landmark')`).
+- **Trees**: `groves` (`name`, centre, `rMin`/`rMax`, `n`, `kinds`).
+- **Terrain**: `terrain` has `hills`, `valleys`, `flatten` pads (for flat places like the polo field) and `lakes`.
+- **Streets**: `avenues` (north–south, `x`) and `streets` (east–west, `z`), each with a `type` that maps to `roadWidth`. `specialRoads` are hand-drawn curves (`pts`), e.g. Lincoln Blvd.
+- **Districts**: `districts` are `rect: [x0, z0, x1, z1]`. Later entries win where they overlap; they drive building style mix, shop mix, NPC names and the HUD label.
+
+### Change the story objectives
+The tip at the top of the screen is a list of steps in `STEPS` in [`js/story.js`](js/story.js):
+
+```js
+{ id: 'cafe', text: 'Find a café nearby…', target: () => /* {x,z,name} for the auto waypoint */, done: () => !!SS().visitedCafe }
+```
+`done()` is checked every half second; steps complete in order. Progress is stored in `G.state.flags`, so keep old step ids stable.
+
+### Add a phone app
+In [`js/apps.js`](js/apps.js) `init()`:
+
+```js
+registerApp({ id: 'notes', name: 'Notes', icon: '📝', color: '#7a2f8f',
+  render(root, api) { root.append(el('p', {}, 'Hello')); /* api.setBack(fn), api.refresh(), api.home */ },
+  onClose() {}, badge: () => 0, hidden: () => false, overlay: false });
+```
+Put the code in `js/apps/yourapp.js` and import it. A per-frame hook can be called from `update(dt)` at the bottom of `apps.js`. `overlay: true` keeps the game playable underneath (as the Helper does). Holding the **●** home button takes a screenshot of whatever is on the phone.
+
+### Add an interior type
+Register from any module's `init`:
+
+```js
+G.mods.interiors.registerType('bookshop', (b, api) => ({ name, size, group, spawn, exits, colliders, interactables, update, lights, mood }));
+```
+The contract (local room coordinates, `+Z` is the door wall, interactables in world space via `api.world`) is described at the top of [`js/interiors.js`](js/interiors.js). The easiest start is to copy a builder from [`js/interiors/types.js`](js/interiors/types.js) and the helpers in [`js/interiors/kit.js`](js/interiors/kit.js), [`room.js`](js/interiors/room.js) and [`people.js`](js/interiors/people.js) (seated and standing room NPCs). Then point a `specials` entry at it with `"interior": "bookshop"` and add its hours to `HOURS`.
+
+### Add a feature module
+Feature modules are loaded one by one, and a failing module logs a warning but doesn't stop the game. To add one: create `js/yourmodule.js` exporting `init(G)` (and optionally `update(dt)`), then add its name to `MODULES` in [`js/main.js`](js/main.js). Modules find each other through `G.mods.<name>` (for example `G.mods.npcs.spawnAt(...)`, `G.mods.apps.setWaypoint(x, z, name)`, `G.mods.interiors.registerType(...)`). Shared helpers (`G`, `bus`, `el`, `rng`, …) are in [`js/core.js`](js/core.js); `bus.on/emit` carries events such as `newday`, `interior:enter`, `state:saving`.
+
+## Settings and constants
+Where the "knobs" are:
+
+| Setting | Location |
+|---|---|
+| Starting money, name, clock, inventory, stats | `defaultState()` in `js/main.js` (money `250`, 9:30 AM, day 1) |
+| Day length | `G.clock.secPerDay` in `js/main.js` (600 s per game day, so roughly 25 s per game hour) |
+| Where the player starts | By the door of the building with `key: "player_apartment"` in `world.json` |
+| Bag size | `items.json` → `bagCapacity` |
+| Shop prices | `items.json` → `markup` and each item's `value` |
+| Opening hours | `HOURS` in `js/interiors.js` |
+| NPC population | `DENSITY`, `SPAWN_R`, `DESPAWN_R` in `js/npcs.js` |
+| Traffic density, signals, streetcar route | `world.json` → `traffic`, `signals` |
+| Random world | `world.json` → `seed` (changes the generated city) |
+| Modules loaded at boot | `MODULES` in `js/main.js` |
+| Game name/credit/watermark text | `js/core.js` (`GAME_NAME`, `CREDIT_NAME`, `WATERMARK`) |
+| Phone tabs (Settings app) | `TABS` in `js/settings.js` |
+| Server database (`sqlite`/`mysql`/`file`) | `config.php` → `db` (override in `config.local.php`) |
+| AI engine | `config.php` → `ai.ollama` (local, `model`, `url`, `timeout`) and `ai.cloud` (OpenAI-compatible `url`, `key`, `model`); put secrets in the git-ignored `config.local.php` (example: `config.local.example.php`) |
+
+The AI client ([`js/ai.js`](js/ai.js)) tries the PHP proxy, then a local Ollama directly, then returns `null`, and callers use their written fallback. A new feature that uses AI should follow that pattern: `const r = await ai.chat({ system, messages, json, max_tokens })`, and when `r` is `null`, fall back to data you ship in `data/`.
+
+## Saves and compatibility
+- Saves store the player's position, inventory, clock, stats and `flags` (plus the story and race progress). They store ids, not data, so:
+  - **Don't rename or remove** item `id`s, race `id`s, NPC `id`s or story step `id`s that players may already have.
+  - **Changing the map** (`seed`, streets, `bounds`, districts, `specials`) can move or remove buildings. A saved position may then be inside something; New Game is safest.
+- Added content (new NPCs, items, races, comedians, news) is safe for existing saves.
+
+## Checking your changes
+1. **Valid JSON** (a typo makes the game load that file as empty):
+   ```
+   node -e "for (const f of require('fs').readdirSync('data')) if (f.endsWith('.json')) { JSON.parse(require('fs').readFileSync('data/'+f)); console.log('ok', f); }"
+   ```
+2. **Syntax of changed scripts**: `node --check js/yourfile.js` (copy to a `.mjs` file first if Node complains about `import`).
+3. **Run it** and watch the console. For a new building, walk to it, open the Map app and search for its name. For a new NPC, find them, talk to them, and look them up in the Cracker app if you own it. For a race, accept it from the NPC and check the route flares.
+4. In the Settings app, the **Debug** tab shows whether PHP is available, the storage driver and the AI tier.
+
+If something looks wrong, a good rule is that world and NPC data is only read once at boot, so reload after every JSON change.
