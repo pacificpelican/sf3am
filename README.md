@@ -72,6 +72,7 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 - [Modding guide](MODDING.md) — where every kind of game data lives and step-by-step recipes for adding buildings, named NPCs, items, races, comedians, news, phone apps, interiors and feature modules.
 
 ## Playthroughs and Audits
+- [December 2026 Playthrough and Replayability Audit](Playthrough_2026-12-01.md) — presentation and gameplay findings, accelerated virtual-week testing, and cycling events and longer-term challenge proposals.
 - [Waypoint and Playability Audit](Waypoint_Audit.md) — fresh-playthrough findings, accelerated long-run observations, and prioritized improvements.
 
 ## To-do / ideas not yet done
