@@ -1,4 +1,4 @@
-// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Life Coach, Bird Monitor, Coder's Challenge, BlackHorse, Scaffold, NextGossip, Sendro, AR Headset, Data Broker, Bag, Camera.
+// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Life Coach, Bird Monitor, Coder's Challenge, BlackHorse, Scaffold, NextGossip, Sendro, AR Headset, Data Broker, Tokyo Harbor, Bag, Camera.
 // API: init, update, setWaypoint(x,z,name), clearWaypoint(), taxiTo(dest), openProfile(npc), setCrackerOn(bool), pushMessage({from,text}), notify({title,body}), unreadNews(), allPois().
 import { G, bus, el, esc, clockStr, $ } from './core.js';
 import { registerApp, openPhone, closePhone } from './phoneshell.js';
@@ -21,6 +21,7 @@ import { renderGossip, closeGossip, initGossip, updateGossip, unread as unreadGo
 import { renderSendro, initSendro, updateSendro, pendingRequests } from './apps/sendro.js';
 import { renderAR, initAR, updateAR, isWearing, removeHeadset } from './apps/ar.js';
 import { renderBroker, closeBroker, initBroker, unread as unreadBroker } from './apps/databroker.js';
+import { renderHarbor, closeHarbor } from './apps/harbor.js';
 
 export const arActive = isWearing;
 export { removeHeadset };
@@ -55,6 +56,7 @@ export async function init() {
   registerApp({ id: 'birdcam', name: 'Bird Monitor', icon: '🦜', color: '#2f8f6a', render: renderBirdCam, onClose: closeBirdCam });
   registerApp({ id: 'comedy', name: 'Comedy Decentralized', icon: '🎭', color: '#b5367a', render: renderComedyApp, onClose: closeComedyApp });
   registerApp({ id: 'coder', name: 'Coder\u2019s Challenge', icon: '</>', color: '#1f3a5f', iconStyle: 'color:#7fdcff;font:800 19px Consolas,monospace', render: renderCoder, onClose: closeCoder });
+  registerApp({ id: 'harbor', name: 'Tokyo Harbor', icon: '⚓', color: '#1f6fb5', render: renderHarbor, onClose: closeHarbor });
   registerApp({ id: 'databroker', name: 'Data Broker', icon: '🗂', color: '#2f3a44', badge: unreadBroker, render: renderBroker, onClose: closeBroker });
   registerApp({ id: 'ar', name: 'AR Headset', icon: '🥽', color: '#0e9aa7', render: renderAR });
   registerApp({ id: 'sendro', name: 'Sendro', icon: '💸', color: '#1f8f5a', badge: pendingRequests, render: renderSendro });

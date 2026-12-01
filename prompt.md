@@ -25,14 +25,14 @@
 - the game should have animals, including pigeons, seagulls, raccoons, pelicans, and sea lions up north by the marina/wharf, and a few coyotes roaming the parks
 - the Golden Sun Public Library has "White Fang" by Jack London 
 - News app on phone offers a record of notifications and announcements
-- there should be plenty of parks mixed into the city along with the two big ones; one of them should have a dog shelter in it where you can visit inside with a bunch of dogs running around: also you can volunteer to walk one and then you take the dog around the neighborhood before returning it (there should be golden, retrievers, standard poodles, dalmatians, and staffordshire pit bull terriers and the dog you get is random each time 
+- there should be plenty of parks mixed into the city along with the two big ones; one of them should have a dog shelter in it where you can visit inside with a bunch of dogs running around: also you can volunteer to walk one and then you take the dog around the neighborhood before returning it (there should be golden, retrievers, standard poodles, dalmatians, and staffordshire pit bull terriers and the dog you get is random each time) 
 - You have a pet green cheek conure at your place and you can watch it on its perch when you are at home and can walk it like you can walk the shelter dogs 
 
 ---
 
 # phone games for Sf3am
 - coder's challenge: you complete a character or two in a simple HTML element and when that happens the element does a cool melting graphic and you get points and when you are wrong it goes on fire (can recycle front end code from the game or wherever; please no "foo bar")* ☑️
-- Tokyo Harbor game (as described in another draft)
+- Tokyo Harbor game (as described in another draft ⬇️) ☑️
 - AR headset game where you see dinosaurs and colors turn light and tropical; and people make comments when they see you with it on, usually "whatever tech bro" type of attitude but sometimes enthusiastic drivel like "that's edge tech yo" ☑️
 - Prediction markets app where you bet on horse races and over/under on the BPM at Foundation Nightclub and how many times the streetcar will be late that day and whether it will rain in a given day, etc.*
 - Sendro app where you can request money from people you know or pay them ☑️
@@ -44,9 +44,10 @@
 
 * AI assisted where possible (other apps may also use AI)
 
-# Tokyo harbor game
+# Tokyo Harbor game
 - evade all the other boats and ships in your vessel
 - the player is in a small ship that is larger than most boats but much smaller than large container ships
 - The player sees a third person view of the ship from above
 - The missions start as they approach the mouth of the harbor and soon many NPC ships and boats are coming and going--not in some absurd buildup, but numerous enough that the player needs to move around a good number on their journey to the port
 - there is a radio app that allows the user to open up text chats with nearby and passing boats, the conversations should be written by AI when the AI api is available
+- the graphics can be pretty cartoonish or simple, FWIW; think early-to-mid era smartphone "Casual games"
