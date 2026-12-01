@@ -61,6 +61,17 @@ export function openApp(id) {
   a.render(scr, api);
 }
 
+/** True when the element's own text nodes are laid out on one line right now. */
+function isSingleLine(o, fontSize) {
+  const r = document.createRange(); let top = Infinity, bottom = -Infinity;
+  for (const n of o.childNodes) {
+    if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+    r.selectNodeContents(n);
+    for (const q of r.getClientRects()) { top = Math.min(top, q.top); bottom = Math.max(bottom, q.bottom); }
+  }
+  return bottom > top && bottom - top < fontSize * 2;
+}
+
 /** Rasterizes the phone's DOM (SVG foreignObject; computed styles inlined, canvases and scroll offsets baked in) to a canvas. */
 async function capturePhone() {
   const phone = $('#phone'), box = phone.getBoundingClientRect(), W = Math.round(box.width), H = Math.round(box.height), scale = 2;
@@ -73,6 +84,8 @@ async function capturePhone() {
     c.style.animation = 'none';
     // Computed value is "auto" on touch browsers, which lets the engine re-inflate text inside the SVG image.
     c.style.setProperty('-webkit-text-size-adjust', 'none'); c.style.setProperty('text-size-adjust', 'none');
+    // Boxes are pinned to their live size, so text that fit exactly (emoji metrics differ slightly in the SVG) must not wrap.
+    if (cs.whiteSpace === 'normal' && isSingleLine(o, parseFloat(cs.fontSize))) c.style.whiteSpace = 'nowrap';
     if (o instanceof HTMLCanvasElement) {
       const img = document.createElement('img');
       try { img.src = o.toDataURL('image/png'); } catch { continue; }
