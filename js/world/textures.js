@@ -194,6 +194,22 @@ export function makeWaterNormal() {
   return t;
 }
 
+export function makeRobotaxiBayTexture() {
+  const W = 512, H = 196, c = mk(W, H), g = c.getContext('2d');
+  g.fillStyle = '#4fb8ee'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#ffffff'; g.lineWidth = 8; g.strokeRect(10, 10, W - 20, H - 20);
+  // little robotaxi, seen from the side
+  g.fillStyle = '#ffffff';
+  g.beginPath(); g.moveTo(40, 120); g.lineTo(46, 94); g.quadraticCurveTo(52, 82, 66, 82); g.lineTo(108, 82); g.quadraticCurveTo(122, 82, 130, 94); g.lineTo(150, 100); g.quadraticCurveTo(162, 104, 162, 118); g.lineTo(162, 130); g.lineTo(40, 130); g.closePath(); g.fill();
+  g.fillStyle = '#4fb8ee'; g.fillRect(62, 90, 24, 18); g.fillRect(92, 90, 24, 18);
+  g.fillStyle = '#1b1033'; for (const x of [70, 134]) { g.beginPath(); g.arc(x, 132, 13, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = '#ffffff'; g.fillRect(96, 66, 20, 6); // roof sensor
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '800 58px "Trebuchet MS", "Segoe UI", system-ui, sans-serif'; g.fillText('ROBOTAXI', 336, 84);
+  g.font = '700 25px "Trebuchet MS", "Segoe UI", system-ui, sans-serif'; g.fillText('PICK-UP · DROP-OFF', 336, 138);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
 export function makeCloudTex() {
   const W = 512, H = 256, c = mk(W, H), g = c.getContext('2d'), id = g.createImageData(W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

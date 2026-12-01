@@ -11,7 +11,7 @@ import { buildCellBuildings } from './world/buildings.js';
 import { buildLandmarks } from './world/landmarks.js';
 import { createSky } from './world/sky.js';
 import { U, makeFacadeMaterial, makeSolidMaterial } from './world/materials.js';
-import { makeFacadeTiles, makeAsphalt, makeConcrete, makeWaterNormal, makeGlowTex, makeGrassNoise, SignAtlas, makeSignTexture } from './world/textures.js';
+import { makeFacadeTiles, makeAsphalt, makeConcrete, makeWaterNormal, makeGlowTex, makeGrassNoise, SignAtlas, makeSignTexture, makeRobotaxiBayTexture } from './world/textures.js';
 
 export { makeSignTexture };
 export let lights = null;
@@ -320,22 +320,32 @@ export async function buildWorld(G) {
     const x = px + nx * side * off, z = pz + nz * side * off;
     standDefs.push({ name, x, z, heading: Math.atan2(e.dx, e.dz), edge: e.id, side, kerb: { x: px + nx * side * (e.width / 2 + 1.2), z: pz + nz * side * (e.width / 2 + 1.2) } });
   }
-  { // visual: blue bay + sign post
+  { // visual: labelled bay + sign post
     const mb = new MeshBuilder(false, 256); mb.tile = 0;
+    const bayPos = [], bayUv = [], bayIdx = [];
     for (const s of standDefs) {
-      const f = [Math.sin(s.heading), Math.cos(s.heading)], l = [Math.cos(s.heading), -Math.sin(s.heading)];
-      mb.c = 0x5ac8fa; mb.setRef(s.x, terrain.heightAt(s.x, s.z) - 2, s.z);
-      const y = terrain.heightAt(s.x, s.z) + R_LIFT + 0.045, hw = 1.3, hl = 3.4;
-      const P = (a, b2) => [s.x + l[0] * a + f[0] * b2, s.z + l[1] * a + f[1] * b2];
-      const p0 = P(-hw, -hl), p1 = P(hw, -hl), p2 = P(hw, hl), p3 = P(-hw, hl);
-      mb.quad(p0[0], y, p0[1], p1[0], y, p1[1], p2[0], y, p2[1], p3[0], y, p3[1]); mb.clearRef();
       const kx = s.kerb.x, kz = s.kerb.z, ky = terrain.heightAt(kx, kz) + S_LIFT;
+      // bay texture reads from the kerb: its "up" points away from the kerb, its "right" runs along the road
+      const ux = s.x - kx, uz = s.z - kz, ul = Math.hypot(ux, uz) || 1, Ux = ux / ul, Uz = uz / ul, Rx = -Uz, Rz = Ux, hx = 3.4, hy = 1.3;
+      const base = bayPos.length / 3;
+      for (const [a, b2, u, v] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) {
+        const cx = s.x + Rx * hx * a + Ux * hy * b2, cz = s.z + Rz * hx * a + Uz * hy * b2;
+        bayPos.push(cx, terrain.heightAt(cx, cz) + R_LIFT + 0.045, cz); bayUv.push(u, v);
+      }
+      bayIdx.push(base, base + 1, base + 2, base, base + 2, base + 3);
       mb.c = 0x2a2833; mb.cyl(kx, ky, kz, 0.07, 0.07, 3.0, 5, 0, true);
       mb.c = 0x5ac8fa; mb.box(kx, ky + 2.5, kz, 0.9, 0.7, 0.08, s.heading + Math.PI / 2, true, false);
       mb.c = 0xffffff; mb.box(kx, ky + 2.62, kz, 0.5, 0.12, 0.1, s.heading + Math.PI / 2, true, false);
       colliders.addCircle(kx, kz, 0.2, { stand: true });
     }
     if (mb.n) { const m = new THREE.Mesh(mb.toGeometry(), M.decal); m.receiveShadow = true; root.add(m); }
+    if (bayPos.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(bayPos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(bayUv, 2));
+      g.setIndex(bayIdx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: makeRobotaxiBayTexture(), roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      m.receiveShadow = true; root.add(m);
+    }
   }
 
   // car spawn points: along ordinary edges, right-hand lane
