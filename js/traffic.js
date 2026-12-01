@@ -326,7 +326,7 @@ function enterEdge(c, e, dir, s, planNext = true) {
   c.laneOff = laneOff(e);
   c.s = Math.max(s, 0);
   c.vlim = (e.type === 'alley' ? 4.5 : e.type === 'avenue' || e.type === 'blvd' ? 12.5 : e.special ? 10.5 : 9.5) * (c.drv || 1);
-  if (c.robotaxi) c.vlim = Math.min(c.vlim, 8.5);
+  if (c.robotaxi) { c.vlim = Math.min(c.vlim, 8.5); c.vclear = e.type === 'alley' ? 4.5 : e.type === 'avenue' || e.type === 'blvd' ? 15 : 13; }
   if (c.kind === 'bike') c.vlim = Math.min(c.vlim, 5.5); if (c.kind === 'scooter') c.vlim = Math.min(c.vlim, 7.5);
   if (c.stop && c.stop.e === e && c.stop.dir === dir) { c.s1 = Math.min(c.s1, c.stop.s); c.sStop = 1e9; c.stopHere = true; } else c.stopHere = false;
   if (planNext) pickNext(c);
@@ -441,7 +441,10 @@ function updateCar(c, dt, d2, frame) {
   if (c.patience === undefined) initTemper(c);
   // ---- decide target speed
   const smoothTaxi = !!c.robotaxi && (c.state === 'approach' || c.state === 'trip' || c.state === 'arrived');
-  let target = c.seg === 0 ? c.vlim : Math.min(c.vlim, c.seg === 2 ? (smoothTaxi ? 5 : 3.2) : (smoothTaxi ? 7 : 5.2));
+  // a robotaxi on a trip rolls faster along open road (c.clear eases 0..1 with how empty the way ahead is)
+  const fastTaxi = smoothTaxi && c.state === 'trip' && c.vclear > c.vlim;
+  const cruise = fastTaxi ? c.vlim + (c.vclear - c.vlim) * (c.clear || 0) : c.vlim;
+  let target = c.seg === 0 ? cruise : Math.min(c.vlim, c.seg === 2 ? (smoothTaxi ? 5 : 3.2) : (smoothTaxi ? 7 : 5.2));
   if (c.hold > 0) { c.hold -= dt; target = 0; }
   let stopDist = 1e9, redStop = false;
   if (c.seg === 0) {
@@ -456,13 +459,15 @@ function updateCar(c, dt, d2, frame) {
     }
     // slow for the upcoming corner
     const toTurn = c.s1 - c.s;
-    if (toTurn < 26 && c.ne && (c.ne !== c.e)) {
+    const turnWin = 26 + (fastTaxi ? Math.max(0, c.speed - 8) * 3 : 0);
+    if (toTurn < turnWin && c.ne && (c.ne !== c.e)) {
       const dot = c.ne.dx * c.ndir * c.ux + c.ne.dz * c.ndir * c.uz;
       if (dot < 0.85) target = Math.min(target, (smoothTaxi ? 7 : 4.5) + toTurn * (smoothTaxi ? 0.12 : 0.25));
     }
   }
-  const look = 6 + c.speed * 1.8;
+  const look = 6 + c.speed * (fastTaxi ? 2.4 : 1.8);
   let gap = (c.seg === 2 && c.tu < 0.6) ? 1e9 : frontGap(c, look); // the first part of a U-turn swings clear of whoever is blocking
+  if (fastTaxi) c.clear = damp(c.clear || 0, gap > 1e8 && stopDist > look + 15 ? 1 : 0, gap > 1e8 ? 0.8 : 3, dt);
   if (c.push > 0) { c.push -= dt; gap = 1e9; target = Math.min(target, 3.5); } // pushing through a deadlock: nose past whoever is in the way
   let lim = target;
   const gs = Math.min(gap - 2.2, stopDist);
@@ -732,7 +737,7 @@ export function robotaxiTo(dest) {
   if (!v.e) { toast('The robotaxi is stuck.'); return false; }
   resumeDriving(v);
   if (!planStop(v, x, z)) { toast('No route found.'); return false; }
-  const eta = (v.routeLen || 300) / 9;
+  const eta = (v.routeLen || 300) / 11;
   v.onArrive = () => {
     const fare = Math.round(5 + (v.tripDist || v.routeLen || 0) * 0.012);
     G.addMoney(-fare);

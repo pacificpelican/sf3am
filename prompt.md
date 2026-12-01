@@ -39,7 +39,7 @@
 - an app version of the game's current poker mini-game 
 - Gossip Boss app where NPCs post stuff they saw and heard* (neighbor app)
 - Scaffold - the music streaming app from the Foundation nightclub--choose between the default current game music, or a couple other channels: House Pride and Trance Station: there would be AI powered automated generative music*
-- Comedy Decentralized app which has a live stream of comedy clubs, including the still-to-be-created Giggles Comedy Club in the city
+- Comedy Decentralized app which has a live stream of comedy clubs, including the still-to-be-created Giggles Comedy Club in the city ☑️
 - blackjack - an app version of the blackjack game that is already available at a card room* 
 
 * AI assisted where possible (other apps may also use AI)
