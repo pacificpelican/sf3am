@@ -1,6 +1,8 @@
-// Giggles Comedy Club show: comedians rotate on stage (open mic 10a-5p, headliners 5p-2a), what they say streams into a translucent chat overlay,
-// and when you sit at a table the camera zooms in on the stage and a subtle reply box appears. A comic may do crowd work on you, ignore you,
-// or have the cops come over. Material and reactions are AI-written when the AI engine is available, with deterministic fallbacks from data/comedy.json.
+// Giggles Comedy Club show. The show is a standalone simulation (S) that runs whenever the club is open, whether or not anyone is in the room:
+// comedians rotate on stage (open mic 10a-5p, headliners 5p-2a) and everything they say goes into a shared log. Two views render that same state:
+//  - the 3D room (when you are inside): comedian model, audience reactions, a translucent chat overlay, sitting/zoom, heckling (crowd work, ignoring, cops);
+//  - the Comedy Decentralized phone app (apps/comedy.js), which streams it from anywhere.
+// Material and reactions are AI-written when the AI engine is available (and someone is watching), with fallbacks from data/comedy.json.
 import * as THREE from 'three';
 import { G, bus, rng, el, clamp, damp, angDiff, money, isTouch } from './core.js';
 import { say, toast } from './ui.js';
@@ -15,13 +17,22 @@ const RUDE = /\b(boring|suck|sucks|bad|not funny|trash|terrible|awful|lame|garba
 const SEVERE = /\b(kill|bomb|shoot|stab|gun|punch|beat you|hurt you|fight you|set fire|burn this)\b/i;
 const FRIENDLY = /\b(funny|love|great|haha+|lol|hilarious|more|good|amazing|best|awesome|nice|bravo|encore)\b/i;
 const LAUGH = { big: 1, medium: 0.7, small: 0.35, groan: 0.5, flat: 0 };
+const ARCHIVE_MAX = 6;
 
-const W = {
-  on: false, rec: null, C: null, perf: null, obj: null, nextPerf: null, lastId: null, tier: 'open',
-  state: 'idle', t: 0, act: 0, bits: [], inserts: [], line: null, beat: 0, delivered: 0, pending: false, strikes: 0, strikeT: 0, hecks: [],
-  seat: null, laugh: 0, cop: null, copHold: false, closing: 0, faceY: 0, baseFov: 52, fovOn: false, copLine: null,
+/** The show itself (view-independent). pos is the comedian's spot on the stage in room coordinates. */
+const S = {
+  booted: false, open: false, state: 'closed', t: 0, serial: 0, act: 0,
+  perf: null, nextPerf: null, lastId: null, tier: 'open',
+  bits: [], inserts: [], line: null, beat: 0, delivered: 0, pending: false, copHold: false, rec: null,
+  pos: { x: CLUB.wings.on.x, z: CLUB.wings.on.z }, face: 0, pose: 'stand', speed: 0, visible: false, laugh: 0, lookAt: null,
+  log: [], logId: 0,
 };
-let ui = null, noiseBuf = null;
+/** What the player is doing in the room (only while inside). */
+const W = {
+  on: false, rec: null, C: null, obj: null, perfId: null, viewKey: -1, seat: null, strikes: 0, strikeT: 0, hecks: [], tok: 0,
+  cop: null, closing: 0, baseFov: 52, fovOn: false, copLine: null,
+};
+let ui = null, logView = null, noiseBuf = null, watchers = 0;
 
 const D = () => G.data.comedy || {};
 const flags = () => (G.state.flags ||= {});
@@ -29,9 +40,63 @@ const absH = () => (G.clock.day - 1) * 24 + G.clock.hour;
 const pick = (a) => a[Math.floor(rng.next() * a.length) % a.length];
 const shuffle = (a) => a.slice().sort(() => rng.next() - 0.5);
 const clean = (s, n) => String(s || '').replace(/\s+/g, ' ').replace(/^["'\s]+|["'\s]+$/g, '').slice(0, n);
-const tierNow = () => (isProHour() ? 'pro' : 'open');
 const shortName = (n) => { const p = n.split(' '); return p[0] === 'Dr.' ? 'Dr. ' + p[p.length - 1] : p[0]; };
-const tierLabel = (t) => (D().tiers && D().tiers[t] && D().tiers[t].label) || (t === 'pro' ? 'Headliner set' : 'Open mic');
+export const tierNow = () => (isProHour() ? 'pro' : 'open');
+export const tierLabel = (t) => (D().tiers && D().tiers[t] && D().tiers[t].label) || (t === 'pro' ? 'Headliner set' : 'Open mic');
+const watched = () => W.on || watchers > 0;
+
+// ------------------------------------------------------------------------------------------------ public api
+export const show = S;
+/** Views that stream the show (the phone app) call watch(+1) / watch(-1) so AI material is only written when someone is looking. */
+export const watch = (d) => { watchers = Math.max(0, watchers + d); };
+export function isOpenNow() {
+  const b = G.world && G.world.byKey && G.world.byKey.giggles_comedy_club;
+  if (b && G.mods.interiors && G.mods.interiors.isOpen) return G.mods.interiors.isOpen(b);
+  const h = G.clock.hour, v = D().venue || { open: 10, close: 2 };
+  return v.open < v.close ? h >= v.open && h < v.close : h >= v.open || h < v.close;
+}
+/** Saved recordings of finished sets (newest last): [{perfId,name,style,tier,day,hour,items:[{text,react}]}] */
+export const archive = () => (flags().comedy_archive || []);
+
+/** Returns a message while the club's security keeps the player out (after being escorted out by the cops). */
+export function entryBlocked(b) {
+  if (!b || b.interior !== 'comedy') return null;
+  return (flags().giggles_banUntil || 0) > absH() ? "Giggles' security shakes their head: you're 86'd for now. Try again in a few hours." : null;
+}
+export const isSeated = () => !!W.seat;
+
+// ------------------------------------------------------------------------------------------------ shared log + views
+function post(kind, who, text, o = {}) {
+  const e = { id: ++S.logId, kind, who, full: text, shown: o.typed ? 0 : text.length, ai: !!o.ai, local: !!o.local };
+  S.log.push(e); if (S.log.length > 60) S.log.shift();
+  return e;
+}
+
+/** Renders chat rows for a list of log entries into box (typewriter via entry.shown). entries() -> array. */
+export function makeLogView(box, entries, { max = 14, app = false } = {}) {
+  const rows = new Map();
+  const mk = (e) => {
+    const who = e.kind === 'you' && app ? 'Someone in the room' : e.who;
+    const txt = el('span', { class: 'cm-txt' }, '');
+    const row = el('div', { class: 'cm-line cm-' + e.kind }, who ? el('b', {}, who + ' ') : null, txt, e.ai ? el('span', { class: 'ai-tag', title: 'AI-generated' }, 'AI') : null);
+    return { row, txt, n: -1 };
+  };
+  return {
+    update() {
+      const list = entries().filter(e => !(app && e.local)).slice(-max), keep = new Set();
+      let dirty = false;
+      for (const e of list) {
+        keep.add(e.id);
+        let r = rows.get(e.id);
+        if (!r) { r = mk(e); rows.set(e.id, r); box.append(r.row); dirty = true; }
+        if (r.n !== e.shown) { r.n = e.shown; r.txt.textContent = e.full.slice(0, e.shown); dirty = true; }
+      }
+      for (const [id, r] of rows) if (!keep.has(id)) { r.row.remove(); rows.delete(id); }
+      if (dirty) box.scrollTop = box.scrollHeight;
+    },
+    reset() { rows.clear(); box.textContent = ''; },
+  };
+}
 
 // ------------------------------------------------------------------------------------------------ lifecycle
 export function init() {
@@ -41,71 +106,53 @@ export function init() {
   bus.on('btn', n => { if (n === 'stop' && W.seat) standUp(); });
 }
 
-/** Returns a message while the club's security keeps the player out (after being escorted out by the cops). */
-export function entryBlocked(b) {
-  if (!b || b.interior !== 'comedy') return null;
-  return (flags().giggles_banUntil || 0) > absH() ? "Giggles' security shakes their head: you're 86'd for now. Try again in a few hours." : null;
-}
-export const isSeated = () => !!W.seat;
-
 function onEnter(rec) {
   if (!rec || !rec.comedy || !(D().comedians || []).length) return;
-  Object.assign(W, { on: true, rec, C: rec.comedy, seat: null, strikes: 0, hecks: [], pending: false, cop: null, copHold: false, closing: 0, inserts: [], bits: [], line: null, laugh: 0, delivered: 0 });
-  W.act++;
-  ensureUi(); ui.root.classList.remove('hidden'); ui.log.textContent = ''; ui.setSeated(false);
-  addChat('sys', '', `Welcome to ${D().venue?.name || 'Giggles Comedy Club'}. Take a free seat at a table to settle in and join the fun.`);
-  beginAct(true);
+  Object.assign(W, { on: true, rec, C: rec.comedy, obj: null, perfId: null, viewKey: -1, seat: null, strikes: 0, hecks: [], cop: null, closing: 0 });
+  W.tok++; S.pending = false;
+  ensureUi(); ui.root.classList.remove('hidden'); logView.reset(); ui.setSeated(false);
+  post('sys', '', `Welcome to ${D().venue?.name || 'Giggles Comedy Club'}. Take a free seat at a table to settle in and join the fun.`, { local: true });
 }
 
 function onExit() {
   if (!W.on) return;
   standUp(true);
-  W.act++; W.on = false; W.state = 'idle'; W.cop = null; W.obj = null; W.pending = false;
+  W.tok++; W.on = false; W.cop = null; W.obj = null; S.pending = false; S.copHold = false; S.lookAt = null;
   G.camFocus = null;
   if (ui) ui.root.classList.add('hidden');
 }
 
-// ------------------------------------------------------------------------------------------------ acts
+// ------------------------------------------------------------------------------------------------ the show (simulation)
 function pickPerf(tier, not) {
-  const all = D().comedians || [], pool = all.filter(c => c.tier === tier && c.id !== not);
-  return pick(pool.length ? pool : (all.filter(c => c.tier === tier).length ? all.filter(c => c.tier === tier) : all));
+  const all = D().comedians || [], ofTier = all.filter(c => c.tier === tier), pool = ofTier.filter(c => c.id !== not);
+  return pick(pool.length ? pool : (ofTier.length ? ofTier : all));
 }
 
-function makeComedian(perf) {
-  if (W.obj) W.obj.parent && W.obj.parent.remove(W.obj);
-  const o = G.models.makePerson({ ...perf.look });
-  const mic = new THREE.Group();
-  mic.add(cyl(0, 0.03, 0, 0.016, 0.14, 0x1a1a22), sphere(0, 0.12, 0, 0.032, 0.036, 0.032, 0x555560, { metal: 0.6 }));
-  if (o.userData.handR) o.userData.handR.add(mic);
-  o.visible = false; W.C && W.rec.group.add(o);
-  W.obj = o;
-}
+const HOME = () => ({ x: CLUB.mic.x + 0.85, z: CLUB.mic.z - 0.15 });
 
 function beginAct(midSet) {
-  const tier = tierNow();
-  const perf = (W.nextPerf && W.nextPerf.tier === tier && W.nextPerf.id !== W.lastId) ? W.nextPerf : pickPerf(tier, W.lastId);
-  W.perf = perf; W.lastId = perf.id; W.tier = tier; W.nextPerf = pickPerf(tier, perf.id);
-  makeComedian(perf);
-  W.C.drawBoard({ now: perf.name, style: perf.style, tier: tierLabel(tier), next: W.nextPerf.name });
-  ui.setHeader(perf, tier);
+  const tier = tierNow(), perf = (S.nextPerf && S.nextPerf.tier === tier && S.nextPerf.id !== S.lastId) ? S.nextPerf : pickPerf(tier, S.lastId);
+  S.perf = perf; S.lastId = perf.id; S.tier = tier; S.nextPerf = pickPerf(tier, perf.id); S.serial++;
+  S.visible = true; S.line = null; S.pose = 'stand'; S.speed = 0;
   if (midSet) {
-    const m = CLUB.mic; W.obj.position.set(m.x + 0.85, CLUB.stage.y, m.z - 0.15); W.obj.visible = true; W.faceY = 0;
+    const h = HOME(); S.pos.x = h.x; S.pos.z = h.z; S.face = 0;
     startSet(true);
   } else {
-    const w = CLUB.wings.on; W.obj.position.set(w.x, CLUB.stage.y, w.z); W.obj.rotation.y = -Math.PI / 2; W.obj.visible = true;
-    addChat('host', 'Host', pick(D().hosts || ['Please welcome {name}!']).replace('{name}', perf.name));
-    W.state = 'walkOn'; W.t = 0;
+    S.pos.x = CLUB.wings.on.x; S.pos.z = CLUB.wings.on.z; S.face = -Math.PI / 2;
+    post('host', 'Host', pick(D().hosts || ['Please welcome {name}!']).replace('{name}', perf.name));
+    S.state = 'walkOn'; S.t = 0;
   }
 }
 
 function startSet(skipOpener) {
-  const perf = W.perf, n = ((D().tiers || {})[W.tier] || {}).bits || 5;
+  const perf = S.perf, n = ((D().tiers || {})[S.tier] || {}).bits || 5;
   const first = perf.bits[0], last = perf.bits[perf.bits.length - 1];
   const mid = shuffle(perf.bits.slice(1, -1)).slice(0, Math.max(1, n - 2));
-  W.bits = [first, ...mid, last].map(text => ({ kind: 'bit', text }));
-  if (skipOpener) W.bits.splice(0, 1 + (rng.next() < 0.5 ? 1 : 0));
-  W.inserts = []; W.line = null; W.beat = skipOpener ? 1.2 : 0.8; W.delivered = skipOpener ? 1 : 0; W.state = 'set'; W.t = 0;
-  if (ai.available) fetchAiSet(perf, W.tier, W.act, n);
+  S.bits = [first, ...mid, last].map(text => ({ kind: 'bit', text }));
+  if (skipOpener) S.bits.splice(0, 1 + (rng.next() < 0.5 ? 1 : 0));
+  S.inserts = []; S.line = null; S.beat = skipOpener ? 1.2 : 0.8; S.delivered = skipOpener ? 1 : 0; S.state = 'set'; S.t = 0; S.act++;
+  S.rec = skipOpener ? null : { perfId: perf.id, name: perf.name, style: perf.style, tier: S.tier, day: G.clock.day, hour: G.clock.hour, items: [] };
+  if (ai.available && watched()) fetchAiSet(perf, S.tier, S.act, n);
 }
 
 async function fetchAiSet(perf, tier, tok, n) {
@@ -113,46 +160,107 @@ async function fetchAiSet(perf, tier, tok, n) {
     + `Write ${n} short, original bits in their voice, each 1-2 sentences (max 40 words), PG-13, no slurs, no real people or brands. Use San Francisco life (fog, hills, robotaxis, the streetcar, sea lions, rent) where it fits. `
     + `The first bit is an opener, the last is a closer. Respond ONLY as JSON: {"bits":["...","..."]}`;
   const r = await ai.chat({ system: sys, messages: [{ role: 'user', content: `Day ${G.clock.day}, about ${Math.floor(G.clock.hour)}:00. Write the set.` }], json: true, max_tokens: 420, timeout: 15000 });
-  if (!r || tok !== W.act || W.perf !== perf || W.state !== 'set') return;
+  if (!r || tok !== S.act || S.perf !== perf || S.state !== 'set') return;
   const j = ai.parseJSON(r.text), bits = j && Array.isArray(j.bits) ? j.bits.map(b => clean(b, 280)).filter(b => b.length > 12 && !/as an ai/i.test(b)) : [];
   if (bits.length < 3) return;
-  W.bits = bits.slice(W.delivered > 0 ? 1 : 0, n + 1).map(text => ({ kind: 'bit', text, ai: true }));
+  S.bits = bits.slice(S.delivered > 0 ? 1 : 0, n + 1).map(text => ({ kind: 'bit', text, ai: true }));
 }
 
 function endSet() {
-  W.state = 'bow'; W.t = 0; W.line = null;
-  W.obj.userData.setPose('wave'); W.faceY = 0;
-  addChat('aud', '', '👏 Big applause as ' + W.perf.name + ' takes a bow.');
-  addChat('host', 'Host', pick(D().outros || ['Give it up for {name}!']).replace('{name}', W.perf.name));
-  laughSfx(0.8);
-  W.laugh = Math.max(W.laugh, 0.8);
+  S.state = 'bow'; S.t = 0; S.line = null; S.pose = 'wave'; S.face = 0; S.speed = 0;
+  post('aud', '', '👏 Big applause as ' + S.perf.name + ' takes a bow.');
+  post('host', 'Host', pick(D().outros || ['Give it up for {name}!']).replace('{name}', S.perf.name));
+  laughSfx(0.8); S.laugh = Math.max(S.laugh, 0.8);
+  if (S.rec && S.rec.items.length >= 3) {
+    const a = (flags().comedy_archive ||= []);
+    a.push(S.rec); while (a.length > ARCHIVE_MAX) a.shift();
+  }
+  S.rec = null;
 }
 
 function react(item) {
   if (item.kind === 'dir') return;
-  const p = W.perf, R = D().reactions || {};
-  let s = p.skill + (item.kind === 'work' ? 0.14 : 0) + (rng.next() - 0.5) * 0.5;
+  const p = S.perf, R = D().reactions || {};
+  const s = p.skill + (item.kind === 'work' ? 0.14 : 0) + (rng.next() - 0.5) * 0.5;
   let cat = s > 0.82 ? 'big' : s > 0.6 ? 'medium' : s > 0.4 ? 'small' : 'flat';
   if (/dad/.test(p.style) && cat !== 'big' && rng.next() < 0.55) cat = 'groan';
-  const lines = R[cat]; if (lines && lines.length) addChat('aud', '', (cat === 'flat' ? '🦗 ' : cat === 'groan' ? '😩 ' : '😂 ') + pick(lines));
-  W.laugh = Math.max(W.laugh, LAUGH[cat]); laughSfx(LAUGH[cat]);
+  const lines = R[cat]; if (lines && lines.length) post('aud', '', (cat === 'flat' ? '🦗 ' : cat === 'groan' ? '😩 ' : '😂 ') + pick(lines));
+  if (S.rec && item.kind === 'bit') S.rec.items.push({ text: item.text, react: cat, ai: !!item.ai });
+  S.laugh = Math.max(S.laugh, LAUGH[cat]); laughSfx(LAUGH[cat]);
+}
+
+function closeShow() {
+  if (S.perf) post('host', 'Host', "That's last call, folks. Thank you for coming to Giggles!");
+  Object.assign(S, { state: 'closed', perf: null, visible: false, line: null, bits: [], inserts: [], copHold: false, rec: null, pose: 'stand', speed: 0, serial: S.serial + 1, act: S.act + 1 });
+}
+
+function simUpdate(dt) {
+  const open = isOpenNow();
+  if (!S.booted) { S.booted = true; S.open = open; if (open && (D().comedians || []).length) beginAct(true); return; }
+  if (open !== S.open) { S.open = open; if (open) { S.state = 'gap'; S.t = 0; S.serial++; } else closeShow(); }
+  if (!S.open || !S.perf && S.state !== 'gap') return;
+  S.laugh = Math.max(0, S.laugh - dt * 0.45);
+  S.t += dt;
+  const walk = (to, speed) => {
+    const dx = to.x - S.pos.x, dz = to.z - S.pos.z, d = Math.hypot(dx, dz);
+    if (d < 0.12) return true;
+    const sp = Math.min(d, speed * dt); S.pos.x += dx / d * sp; S.pos.z += dz / d * sp;
+    S.face = Math.atan2(dx, dz); S.pose = 'walk'; S.speed = speed; return false;
+  };
+  switch (S.state) {
+    case 'walkOn': if (walk(HOME(), 1.6)) { S.speed = 0; startSet(false); } return;
+    case 'bow': if (S.t > 2.4) { S.state = 'walkOff'; S.t = 0; } return;
+    case 'walkOff': if (walk(CLUB.wings.off, 1.7) || S.t > 6) { S.visible = false; S.speed = 0; S.pose = 'stand'; S.state = 'gap'; S.t = 0; S.serial++; } return;
+    case 'gap': if (S.t > 3.4 + (S.copHold ? 99 : 0)) { if ((D().comedians || []).length) beginAct(false); } return;
+    case 'set': break;
+    default: return;
+  }
+  // performing
+  S.speed = 0;
+  const L = S.line;
+  S.face = L && L.item.face && S.lookAt ? Math.atan2(S.lookAt.x - S.pos.x, S.lookAt.z - S.pos.z) : Math.sin(G.time * 0.35) * 0.22;
+  if (L) {
+    if (!L.done) {
+      L.shown += CPS * dt;
+      const n = Math.min(L.item.text.length, Math.floor(L.shown));
+      L.entry.shown = n; S.pose = 'talk';
+      if (n >= L.item.text.length) { L.done = true; L.hold = clamp(L.item.text.length * 0.028, 1.2, 3.2); }
+    } else {
+      S.pose = 'stand'; L.hold -= dt;
+      if (L.hold <= 0) { react(L.item); S.line = null; S.beat = 0.9 + rng.next() * 0.8; }
+    }
+    return;
+  }
+  S.pose = 'stand';
+  if (S.beat > 0) { S.beat -= dt; return; }
+  if (S.pending) return;
+  const next = S.inserts.shift() || (S.copHold ? null : S.bits.shift());
+  if (next) startLine(next);
+  else if (!S.copHold) endSet();
+}
+
+function startLine(item) {
+  S.delivered++;
+  const dir = item.kind === 'dir' && item.text.startsWith('(');
+  const entry = post(dir ? 'dir' : 'perf', dir ? '' : shortName(S.perf.name), item.text, { ai: item.ai, typed: true });
+  S.line = { item, entry, shown: 0, done: false, hold: 0 };
 }
 
 // ------------------------------------------------------------------------------------------------ heckling
 async function heckle(raw) {
   const text = clean(raw, 140); if (!text) return;
-  addChat('you', 'You', text);
-  if (!W.on || W.state !== 'set' || !W.perf) { addChat('sys', '', 'Nobody is on stage to hear that.'); return; }
-  if (W.pending || W.cop) return;
-  const tok = W.act, p = W.perf, now = G.time;
-  W.pending = true; ui.setBusy(true);
+  post('you', 'You', text, { local: false });
+  if (!W.on || S.state !== 'set' || !S.perf) { post('sys', '', 'Nobody is on stage to hear that.', { local: true }); return; }
+  if (S.pending || W.cop) return;
+  const tok = W.tok, p = S.perf, now = G.time;
+  S.pending = true; ui.setBusy(true);
   const severe = SEVERE.test(text), rude = RUDE.test(text) && !FRIENDLY.test(text);
   if (now - W.strikeT > 80) W.strikes = Math.max(0, W.strikes - 1);
   if (severe || rude) { W.strikes += severe ? 2 : 1; W.strikeT = now; }
   W.hecks.push(text); if (W.hecks.length > 4) W.hecks.shift();
   let out = null;
   if (ai.available) out = await aiReact(p, text, W.strikes);
-  if (tok !== W.act || !W.on) return;
+  if (tok !== W.tok || !W.on) return;
   if (out && out.rude && !rude && !severe) { W.strikes++; W.strikeT = now; }
   if (!out) out = ruleReact(p, text, rude, severe);
   let action = out.action;
@@ -162,10 +270,10 @@ async function heckle(raw) {
   let line = clean(out.line, 300).replace('{say}', say1);
   if (action === 'cops' && out.action !== 'cops') line = '';
   if (!line) line = pick((action === 'cops' ? p.cops : action === 'ignore' ? p.ignore : p.crowd) || ['…']).replace('{say}', say1);
-  if (action === 'cops') { W.inserts.push({ kind: 'dir', text: line, ai: !!out.viaAi && out.action === 'cops', face: true }); callCops(); }
-  else if (action === 'ignore') W.inserts.push({ kind: 'dir', text: line, ai: !!out.viaAi });
-  else W.inserts.push({ kind: 'work', text: line, ai: !!out.viaAi, face: true });
-  W.pending = false; ui.setBusy(false);
+  if (action === 'cops') { S.inserts.push({ kind: 'dir', text: line, ai: !!out.viaAi && out.action === 'cops', face: true }); callCops(); }
+  else if (action === 'ignore') S.inserts.push({ kind: 'dir', text: line, ai: !!out.viaAi });
+  else S.inserts.push({ kind: 'work', text: line, ai: !!out.viaAi, face: true });
+  S.pending = false; ui.setBusy(false);
 }
 
 function ruleReact(p, text, rude, severe) {
@@ -181,11 +289,11 @@ function ruleReact(p, text, rude, severe) {
 }
 
 async function aiReact(p, text, strikes) {
-  const sys = `You are ${p.name}, a stand-up comedian at Giggles Comedy Club in San Francisco, performing a ${tierLabel(W.tier).toLowerCase()}. Style: ${p.style}. Persona: ${p.persona}. `
+  const sys = `You are ${p.name}, a stand-up comedian at Giggles Comedy Club in San Francisco, performing a ${tierLabel(S.tier).toLowerCase()}. Style: ${p.style}. Persona: ${p.persona}. `
     + `An audience member (a woman in a professional blazer at one of the tables) just said something to you mid-set. Choose how to react: "crowd_work" (riff on her, 1-3 short sentences, playful, in character), "ignore" (keep going; the line is a brief muttered "anyway" or a stage direction in parentheses), `
     + `or "cops" (only if she has been seriously disruptive or threatening; strikes so far: ${strikes}; the line demands someone call the police). Keep it PG-13: no slurs, no real people, nothing sexual or hateful. Set "rude" true if she was hostile. `
     + `Respond ONLY as JSON: {"action":"crowd_work|ignore|cops","line":"...","rude":true|false}`;
-  const last = W.line ? W.line.item.text : '';
+  const last = S.line ? S.line.item.text : '';
   const r = await ai.chat({ system: sys, messages: [{ role: 'user', content: `Your last bit: "${clean(last, 200)}". She says: "${text}"` }], json: true, max_tokens: 160, timeout: 9000 });
   const j = r && ai.parseJSON(r.text);
   if (!j || !['crowd_work', 'ignore', 'cops'].includes(j.action)) return null;
@@ -195,8 +303,8 @@ async function aiReact(p, text, strikes) {
 // ------------------------------------------------------------------------------------------------ the law
 function callCops() {
   W.cop = { state: 'wait', t: 4.5 + rng.next() * 2, obj: null, path: [], i: 0, resolved: false };
-  W.copHold = true;
-  addChat('sys', '', '🚓 Someone by the bar is already on the phone…');
+  S.copHold = true;
+  post('sys', '', '🚓 Someone by the bar is already on the phone…', { local: true });
   const c = D().cop || {};
   W.copLine = pick(c.lines || ['Ma\'am, I need a word.']);
   if (ai.available) {
@@ -218,7 +326,7 @@ function updateCop(dt) {
     const s = W.seat, ax = s ? s.aisleX : CLUB.aisles[3];
     K.path = s ? [{ x: d.x, z: 4.9 }, { x: ax, z: 4.9 }, { x: ax, z: s.standZ }, { x: s.x, z: s.standZ }] : [{ x: d.x, z: 4.9 }];
     K.state = 'walk'; K.i = 0;
-    addChat('sys', '', '🚓 An officer walks in and heads for you.');
+    post('sys', '', '🚓 An officer walks in and heads for you.', { local: true });
     return;
   }
   if (K.state === 'walk') {
@@ -246,12 +354,13 @@ function copTalk() {
   const done = (fn) => () => { if (K.resolved) return; K.resolved = true; fn(); K.state = 'leave'; K.obj.userData.setPose('walk'); };
   const calm = done(() => {
     W.strikes = 0; toast('The officer tips their cap and walks off.');
-    addChat('sys', '', `${W.perf.name} waves the officer off. “We're good. Thank you, officer.”`);
-    W.copHold = false;
+    post('sys', '', `${S.perf ? S.perf.name : 'The comic'} waves the officer off. “We're good. Thank you, officer.”`, { local: true });
+    S.copHold = false;
   });
   const toss = (fine, hours, msg) => done(() => {
     if (fine && G.state.player.money >= fine) { G.addMoney(-fine); toast(`🚓 Disorderly conduct: ${money(fine)} fine.`); }
     flags().giggles_banUntil = absH() + hours;
+    S.copHold = false;
     toast(msg); setTimeout(() => G.mods.interiors && G.mods.interiors.exit && G.mods.interiors.exit(), 400);
   });
   say(name, W.copLine, {
@@ -274,12 +383,12 @@ export function sitDown(seat) {
   P.pos.set(w.x, seat.y, w.z); P.vx = P.vz = 0; P.speed = 0;
   if (!W.fovOn) { W.baseFov = G.camera.fov; W.fovOn = true; }
   ui.setSeated(true);
-  addChat('sys', '', 'You settle in. Type below to talk to the room, or tap Stand up to leave your seat.');
+  post('sys', '', 'You settle in. Type below to talk to the room, or tap Stand up to leave your seat.', { local: true });
 }
 
 function standUp(silent) {
   const s = W.seat; if (!s) return;
-  W.seat = null; s.player = false; G.camFocus = null;
+  W.seat = null; s.player = false; G.camFocus = null; S.lookAt = null;
   if (ui) ui.setSeated(false);
   if (silent) return;
   const P = G.player, w = W.rec.toWorld(s.x, s.standZ);
@@ -289,35 +398,59 @@ function standUp(silent) {
 
 // ------------------------------------------------------------------------------------------------ frame
 export function update(dt) {
+  if (!G.world || !G.state) return;
+  simUpdate(dt);
   if (G.mode === 'inside' && W.on && W.rec === G.interior) frame(dt); else fovRestore(dt);
+}
+
+function makeComedian(perf) {
+  if (W.obj && W.obj.parent) W.obj.parent.remove(W.obj);
+  W.obj = null; W.perfId = perf ? perf.id : null;
+  if (!perf) return;
+  const o = G.models.makePerson({ ...perf.look });
+  const mic = new THREE.Group();
+  mic.add(cyl(0, 0.03, 0, 0.016, 0.14, 0x1a1a22), sphere(0, 0.12, 0, 0.032, 0.036, 0.032, 0x555560, { metal: 0.6 }));
+  if (o.userData.handR) o.userData.handR.add(mic);
+  o.rotation.y = S.face; W.rec.group.add(o); W.obj = o;
 }
 
 function frame(dt) {
   const t = G.time, C = W.C, st = CLUB.stage;
-  // closing time
-  if (!W.closing && G.mods.interiors && !G.mods.interiors.isOpen(W.rec.b)) {
-    W.closing = 4; addChat('host', 'Host', "That's last call, folks. Thank you for coming to Giggles!");
+  // keep the room in step with the show
+  if (W.viewKey !== S.serial) {
+    W.viewKey = S.serial;
+    if (W.perfId !== (S.perf && S.perf.id)) makeComedian(S.perf);
+    const gap = !S.perf || S.state === 'gap';
+    C.drawBoard(gap ? { now: 'Intermission', tier: tierLabel(tierNow()), next: S.nextPerf && S.nextPerf.name } : { now: S.perf.name, style: S.perf.style, tier: tierLabel(S.tier), next: S.nextPerf && S.nextPerf.name });
+    ui.setHeader(gap ? null : S.perf, S.tier);
   }
+  const o = W.obj;
+  if (o) {
+    o.visible = S.visible; o.position.set(S.pos.x, st.y, S.pos.z);
+    o.rotation.y += angDiff(o.rotation.y, S.face) * Math.min(1, 8 * dt);
+    o.userData.setPose(S.pose); o.userData.animate(dt, S.speed);
+  }
+  // closing time
+  if (!S.open && !W.closing) W.closing = 4;
   if (W.closing > 0) { W.closing -= dt; if (W.closing <= 0) { W.closing = -1; G.mods.interiors.exit(); return; } }
   if (W.strikes > 0 && G.time - W.strikeT > 80) { W.strikes--; W.strikeT = G.time; }
-
-  stage(dt);
   updateCop(dt);
+  logView.update();
 
   // audience reactions
-  W.laugh = Math.max(0, W.laugh - dt * 0.45);
   for (const a of C.audience) {
-    const o = a.rec.obj, k = W.laugh * (0.65 + 0.35 * Math.sin(a.ph));
-    o.position.y = a.baseY + Math.abs(Math.sin(t * 13 + a.ph)) * 0.035 * k; o.rotation.x = -0.12 * k * Math.abs(Math.sin(t * 6.5 + a.ph));
+    const ao = a.rec.obj, k = S.laugh * (0.65 + 0.35 * Math.sin(a.ph));
+    ao.position.y = a.baseY + Math.abs(Math.sin(t * 13 + a.ph)) * 0.035 * k; ao.rotation.x = -0.12 * k * Math.abs(Math.sin(t * 6.5 + a.ph));
   }
 
   // seated: pin the player to the chair, aim the camera at the comic and narrow the lens
   const P = G.player;
   if (W.seat) {
-    const s = W.seat, w = W.rec.toWorld(s.x, s.z), o = W.obj && W.obj.visible ? W.obj : null;
-    const tx = o ? W.rec.toWorld(o.position.x, o.position.z) : W.rec.toWorld(CLUB.mic.x, CLUB.mic.z);
+    const s = W.seat, w = W.rec.toWorld(s.x, s.z), vis = o && o.visible;
+    const tx = vis ? W.rec.toWorld(o.position.x, o.position.z) : W.rec.toWorld(CLUB.mic.x, CLUB.mic.z);
     P.pos.set(w.x, s.y, w.z); P.speed = 0; P.vx = P.vz = 0;
     P.heading = Math.atan2(tx.x - w.x, tx.z - w.z); P.obj.position.copy(P.pos); P.obj.rotation.y = P.heading;
+    S.lookAt = W.rec.toLocal(P.pos.x, P.pos.z);
     G.camFocus = { x: tx.x, y: st.y + 0.85, z: tx.z, eye: 1.0, back: 1.2, side: 0.3, up: 0.3 };
   }
   fovStep(dt, !!W.seat);
@@ -331,70 +464,7 @@ function fovStep(dt, zoom) {
 }
 function fovRestore(dt) { if (W.fovOn) fovStep(dt, false); }
 
-function stage(dt) {
-  const o = W.obj, p = W.perf; if (!o || !p) return;
-  const u = o.userData, st = CLUB.stage, m = CLUB.mic, home = { x: m.x + 0.85, z: m.z - 0.15 };
-  W.t += dt;
-  const walk = (to, speed) => {
-    const dx = to.x - o.position.x, dz = to.z - o.position.z, d = Math.hypot(dx, dz);
-    if (d < 0.12) return true;
-    const sp = Math.min(d, speed * dt); o.position.x += dx / d * sp; o.position.z += dz / d * sp;
-    o.rotation.y += angDiff(o.rotation.y, Math.atan2(dx, dz)) * Math.min(1, 9 * dt);
-    u.setPose('walk'); u.animate(dt, speed); return false;
-  };
-  switch (W.state) {
-    case 'walkOn': if (walk(home, 1.6)) { W.state = 'set'; startSet(false); } return;
-    case 'bow': u.animate(dt, 0); o.rotation.y = damp(o.rotation.y, 0, 5, dt); if (W.t > 2.4) { W.state = 'walkOff'; W.t = 0; } return;
-    case 'walkOff': if (walk(CLUB.wings.off, 1.7) || W.t > 6) { o.visible = false; W.state = 'gap'; W.t = 0; W.C.drawBoard({ now: 'Intermission', style: '', tier: tierLabel(tierNow()), next: W.nextPerf && W.nextPerf.name }); } return;
-    case 'gap': if (W.t > 3.4 + (W.copHold ? 99 : 0)) beginAct(false); return;
-    case 'set': break;
-    default: return;
-  }
-  // performing
-  const L = W.line;
-  let face = 0;
-  if (L && L.item.face && W.seat) { const me = W.rec.toLocal(G.player.pos.x, G.player.pos.z); face = Math.atan2(me.x - o.position.x, me.z - o.position.z); }
-  else face = Math.sin(G.time * 0.35) * 0.22;
-  o.rotation.y += angDiff(o.rotation.y, face) * Math.min(1, 5 * dt);
-  if (L) {
-    if (!L.done) {
-      L.shown += CPS * dt;
-      const n = Math.min(L.item.text.length, Math.floor(L.shown));
-      if (n !== L.n) { L.n = n; L.txt.textContent = L.item.text.slice(0, n); ui.scroll(); }
-      u.setPose('talk');
-      if (n >= L.item.text.length) { L.done = true; L.hold = clamp(L.item.text.length * 0.028, 1.2, 3.2); }
-    } else {
-      u.setPose('stand'); L.hold -= dt;
-      if (L.hold <= 0) { react(L.item); W.line = null; W.beat = 0.9 + rng.next() * 0.8; }
-    }
-    u.animate(dt, 0); return;
-  }
-  u.setPose('stand'); u.animate(dt, 0);
-  if (W.beat > 0) { W.beat -= dt; return; }
-  if (W.pending) return;
-  const next = W.inserts.shift() || (W.copHold ? null : W.bits.shift());
-  if (next) startLine(next);
-  else if (!W.copHold) endSet();
-}
-
-function startLine(item) {
-  W.delivered++;
-  const dir = item.kind === 'dir' && item.text.startsWith('(');
-  const row = addChat(dir ? 'dir' : 'perf', dir ? '' : shortName(W.perf.name), '', { ai: item.ai });
-  W.line = { item, shown: 0, n: -1, done: false, hold: 0, txt: row.txt };
-}
-
 // ------------------------------------------------------------------------------------------------ overlay UI
-function addChat(kind, who, text, o = {}) {
-  ensureUi();
-  const txt = el('span', { class: 'cm-txt' }, text);
-  const row = el('div', { class: 'cm-line cm-' + kind }, who ? el('b', {}, who + ' ') : null, txt, o.ai ? el('span', { class: 'ai-tag', title: 'AI-generated' }, 'AI') : null);
-  ui.log.append(row);
-  while (ui.log.children.length > 14) ui.log.firstChild.remove();
-  ui.scroll();
-  return { row, txt };
-}
-
 function ensureUi() {
   if (ui) return ui;
   const who = el('b', { class: 'cm-who' }, 'Giggles Comedy Club'), tier = el('span', { class: 'cm-tier' });
@@ -412,10 +482,10 @@ function ensureUi() {
   const hint = el('div', { class: 'cm-hint' });
   const root = el('div', { id: 'comedy-ui', class: 'hidden' }, el('div', { class: 'cm-head' }, el('span', {}, '🎤'), who, tier, stand), log, form, hint);
   document.body.append(root);
+  logView = makeLogView(log, () => S.log, { max: 14 });
   ui = {
     root, log, inp, form,
-    scroll() { log.scrollTop = log.scrollHeight; },
-    setHeader(p, t) { who.textContent = p.name; tier.textContent = `${p.style} · ${tierLabel(t)}`; },
+    setHeader(p, t) { who.textContent = p ? p.name : 'Giggles Comedy Club'; tier.textContent = p ? `${p.style} · ${tierLabel(t)}` : 'Intermission'; },
     setSeated(s) {
       form.classList.toggle('hidden', !s); stand.classList.toggle('hidden', !s);
       hint.textContent = s ? 'Heckle, cheer or answer back. The comic might notice. Tap Stand up (or press , in the empty box) to leave your seat.' : 'Free seats let you sit and watch up close (. to sit).';
@@ -430,6 +500,14 @@ function injectCss() {
   if (document.getElementById('sf-comedy-css')) return;
   const s = document.createElement('style'); s.id = 'sf-comedy-css';
   s.textContent = `
+.cm-line{line-height:1.4;word-break:break-word}
+.cm-line b{color:var(--amber,#ffb454)}
+.cm-perf{background:rgba(255,180,84,.12);border-radius:10px;padding:3px 8px}
+.cm-you{align-self:flex-end;text-align:right;color:#bfe3ff;font-size:13px;max-width:85%}
+.cm-you b{color:#8fd0ff}
+.cm-aud,.cm-dir{font-style:italic;opacity:.8;font-size:13px;color:#d9c8ff}
+.cm-sys,.cm-host{font-size:12px;opacity:.75}
+.cm-host b{color:#ff9ad0}
 #comedy-ui{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(58px + var(--safe-b,0px));width:min(94vw,480px);z-index:9;pointer-events:none;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--cream,#fbf3e6)}
 @media (max-width:780px){#comedy-ui{bottom:calc(172px + var(--safe-b,0px))}}
 @media (max-height:560px){#comedy-ui .cm-log{max-height:min(20vh,96px)!important}#comedy-ui .cm-hint{display:none}}
@@ -438,14 +516,6 @@ function injectCss() {
 #comedy-ui .cm-tier{font-size:11px;opacity:.8;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #comedy-ui .cm-stand{pointer-events:auto;font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:inherit}
 #comedy-ui .cm-log{display:flex;flex-direction:column;gap:4px;max-height:min(22vh,150px);overflow:hidden;padding:8px 10px;border-radius:14px;background:rgba(14,8,28,.42);backdrop-filter:blur(3px);border:1px solid rgba(255,255,255,.12);-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}
-#comedy-ui .cm-line{line-height:1.4;word-break:break-word}
-#comedy-ui .cm-line b{color:var(--amber,#ffb454)}
-#comedy-ui .cm-perf{background:rgba(255,180,84,.12);border-radius:10px;padding:3px 8px}
-#comedy-ui .cm-you{align-self:flex-end;text-align:right;color:#bfe3ff;font-size:13px;max-width:85%}
-#comedy-ui .cm-you b{color:#8fd0ff}
-#comedy-ui .cm-aud,#comedy-ui .cm-dir{font-style:italic;opacity:.8;font-size:13px;color:#d9c8ff}
-#comedy-ui .cm-sys,#comedy-ui .cm-host{font-size:12px;opacity:.75}
-#comedy-ui .cm-host b{color:#ff9ad0}
 #comedy-ui .cm-reply{pointer-events:auto;display:flex;gap:6px;padding:4px 6px;border-radius:12px;background:rgba(10,6,20,.34);border:1px solid rgba(255,255,255,.12)}
 #comedy-ui .cm-reply input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:inherit;font-size:13px;padding:4px 6px}
 #comedy-ui .cm-reply input::placeholder{color:rgba(251,243,230,.45)}
@@ -458,7 +528,7 @@ function injectCss() {
 
 // ------------------------------------------------------------------------------------------------ audio
 function laughSfx(level) {
-  const A = G.audio; if (!A || !A.ready || A.muted || level <= 0) return;
+  const A = G.audio; if (!W.on || !A || !A.ready || A.muted || level <= 0) return;
   const ctx = A.ctx, t0 = ctx.currentTime, dur = 0.9 + level * 1.5;
   if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;

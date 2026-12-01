@@ -1,0 +1,100 @@
+{
+  "channels": [
+    {
+      "id": "wellington", "name": "Kiwi Cackles", "place": "Wellington, New Zealand", "flag": "🇳🇿", "tz": 21, "subs": "Kia ora! Subtitles on",
+      "theme": { "wall": "wood", "base": "#3f6f66", "neon": "KIWI CACKLES", "neonColor": "#7dffb0", "curtain": "#1f4f4a", "floor": "#7a5a3a" },
+      "comedians": [
+        {
+          "id": "hemi_walker", "name": "Hemi Walker", "style": "laid-back storyteller", "skill": 0.7,
+          "look": { "female": false, "outfit": "hoodie", "top": 2517824, "bottom": 2368558, "hairStyle": "short", "hair": 1774609, "skin": 12616791, "seed": 201 },
+          "bits": [
+            "Kia ora, Wellington! Thanks for coming out in this weather. Which one? Exactly. We get all four seasons, usually before lunch.",
+            "New Zealand has about five million people and twenty-five million sheep. At my last gig the heckling was all bleating, and honestly, it was more polite than most.",
+            "Wellington is famous for the wind. You haven't lived until you've watched a grown man chase his own hat down Cuba Street and say, 'Nah, she's right.'",
+            "Kiwis don't say 'I'm really excited.' We say, 'Yeah, not bad.' If you ever hear, 'Yeah, nah, pretty good,' that's a standing ovation.",
+            "Our national bird is the kiwi. It can't fly, it's nocturnal, and it's shy. Basically a mascot for introverts.",
+            "I tried to explain to a mate in California that 'jandals' are flip-flops. He said, 'Why?' I said, 'Because we named things before we formed a committee.'",
+            "Thanks, you've been lovely. I'll be here all week, weather permitting. Weather never permits."
+          ]
+        },
+        {
+          "id": "aroha_tane", "name": "Aroha Tane", "style": "dry and deadpan", "skill": 0.78,
+          "look": { "female": true, "outfit": "casual", "top": 9417689, "bottom": 2368558, "hairStyle": "long", "hair": 1774609, "skin": 10118722, "seed": 202 },
+          "bits": [
+            "Good evening. I'm from Wellington, which means I've been politely leaning at forty-five degrees since birth. The wind and I have an understanding.",
+            "I took the Cook Strait ferry. Three hours of water so rough the sandwiches at the café were trying to leave.",
+            "We call a long weekend a 'long weekend' and then spend all of it in a queue for a flat white. It's a spiritual practice.",
+            "In New Zealand, if you say 'she'll be right,' it means everything is falling apart, but gently, and with a sausage roll.",
+            "My dad has a shed. In the shed is another shed. In that shed is a smaller shed with a kettle. That's the real family tree.",
+            "Tourists ask if it's like the movies. I say, yes, because I too run through hills pretending I'm not tired.",
+            "Thank you, you've been a lovely crowd. Drive safe. Stay on the left. And if a sheep waves, it's not a sheep, it's my uncle."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "berlin", "name": "Lachen Verboten", "place": "Berlin, Germany", "flag": "🇩🇪", "tz": 9, "subs": "Untertitel: English",
+      "theme": { "wall": "concrete", "base": "#6a6f78", "neon": "LACHEN VERBOTEN", "neonColor": "#ff5a5a", "curtain": "#2a2a2f", "floor": "#4a4a50" },
+      "comedians": [
+        {
+          "id": "juergen_brandt", "name": "Jürgen Brandt", "style": "efficient deadpan", "skill": 0.72,
+          "look": { "female": false, "outfit": "coat", "top": 4144959, "bottom": 1841186, "hairStyle": "short", "hair": 12433860, "skin": 16178370, "accessories": ["glasses"], "seed": 211 },
+          "bits": [
+            "Guten Abend. Germans have a reputation for having no sense of humor. This is false. We simply schedule it. Laughter is Tuesday, seven to eight.",
+            "I love our trains. They arrive exactly when they feel like it. Every day is a surprise party.",
+            "My apartment in Berlin has three locks, two recycling bins, and one neighbor who has measured my trash in grams.",
+            "We invented the word Schadenfreude because one word for 'enjoying someone's toast landing butter-side down' was not enough.",
+            "In Germany, a joke is structured like a contract: setup, punchline, signature. The laugh is optional, but the signature is mandatory.",
+            "Ask a German how they are and they will tell you. In detail. With a bibliography. That's not rude, that's thorough.",
+            "Danke, you've been wonderful. Please remember to sort your applause: paper, plastic, and polite."
+          ]
+        },
+        {
+          "id": "lena_vogel", "name": "Lena Vogel", "style": "warm and sarcastic", "skill": 0.8,
+          "look": { "female": true, "outfit": "hipster", "top": 2894906, "bottom": 2368558, "hairStyle": "bob", "hair": 2763315, "skin": 15251862, "seed": 212 },
+          "bits": [
+            "Hallo, Berlin! Please don't clap yet. In Germany, applause is a binding commitment.",
+            "Germany has three thousand kinds of bread. That's why we have so little drama. We're busy choosing.",
+            "My mother says, 'Mach das Fenster auf.' Open the window. Even in winter. German parents believe fresh air cures everything, including heartbreak and parking tickets.",
+            "I asked my friend how he was doing. He said, 'Muss ja.' It means 'Gotta.' It's the most German answer. He's fine, but he'd rather not make a thing of it.",
+            "In Berlin, nobody is ever on time for a party, but everyone is exactly on time for the train that's late. Efficient chaos.",
+            "I went to a German family barbecue. Everyone brought their own sausage. It was like a very tasty tax return.",
+            "Tschüss, you've been great! I'll see you at the next gig. Bring a coat. And a window."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "helsinki", "name": "Hauska Helsinki", "place": "Helsinki, Finland", "flag": "🇫🇮", "tz": 10, "subs": "Tekstitys: English",
+      "theme": { "wall": "wood", "base": "#8a6a4a", "neon": "HAUSKA", "neonColor": "#8fd8ff", "curtain": "#2a3f6a", "floor": "#9a7a52" },
+      "comedians": [
+        {
+          "id": "mikko_laine", "name": "Mikko Laine", "style": "quiet and sauna-minded", "skill": 0.75,
+          "look": { "female": false, "outfit": "casual", "top": 3382946, "bottom": 2368558, "hairStyle": "short", "hair": 13808640, "skin": 16178370, "seed": 221 },
+          "bits": [
+            "Moi. That's it. That's my small talk. In Finland we say hello and then we leave each other alone. It's a perfect conversation.",
+            "In Finland there are more saunas than cars. That's why every Finnish business meeting ends with two men, a towel, and a sudden confession about the budget.",
+            "Finns don't hug. We stand near each other quietly until it's over. That's the Finnish hug. Very warm. Almost no contact.",
+            "If a Finn says, 'It's not bad,' he has proposed marriage.",
+            "Finnish summers: the sun doesn't set, so we don't sleep. Finnish winters: the sun doesn't rise, so we don't sleep. It's very balanced.",
+            "Foreigners say we're quiet. We're not quiet. We're saving words. We have a limited supply and it has to last until Midsummer.",
+            "Kiitos. That means 'thank you.' It's also the longest speech I'll give this month."
+          ]
+        },
+        {
+          "id": "sanna_koski", "name": "Sanna Koski", "style": "cheerful and blunt", "skill": 0.82,
+          "look": { "female": true, "outfit": "dress", "top": 15191491, "bottom": 2368558, "hairStyle": "ponytail", "hair": 13808640, "skin": 16178370, "seed": 222 },
+          "bits": [
+            "Hei, Helsinki! Yes, I'm smiling. It's an experimental feature. It may crash.",
+            "In Finland, personal space is a hundred meters. At the bus stop, we spread out until we're basically at three different bus stops.",
+            "We're the happiest country in the world, according to the surveys. We just don't look like it. That's because we're having so much fun inside.",
+            "Finnish men are so shy that they will walk across a frozen lake to avoid saying 'excuse me.' Which, to be fair, is also a form of exercise.",
+            "We love coffee. We drink more coffee than anyone. That's why we're never late and always slightly vibrating.",
+            "In Finland, we have an unspoken rule: you can talk during a movie, but only if you're quoting it. In Finnish. Very softly.",
+            "Kiitos! You've been a wonderful audience. Please leave quietly. We don't do encores. We do a nod."
+          ]
+        }
+      ]
+    }
+  ]
+}

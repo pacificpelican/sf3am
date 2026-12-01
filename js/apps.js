@@ -12,6 +12,7 @@ import { renderMessages, unreadCount as unreadMsgs, init as initMessages, update
 import { renderHelper, closeHelper, initHelper, updateHelper } from './apps/helper.js';
 import { renderBirdCam, closeBirdCam } from './apps/birdcam.js';
 import { renderLifeCoach } from './apps/lifecoach.js';
+import { renderComedyApp, closeComedyApp, updateComedyApp } from './apps/comedy.js';
 
 export const setWaypoint = _setWp;
 export const clearWaypoint = _clrWp;
@@ -41,6 +42,7 @@ export async function init() {
   registerApp({ id: 'helper', name: 'Helper', icon: '>_', color: '#0b2914', iconStyle: 'color:#33ff66;font:800 22px Consolas,monospace;text-shadow:0 0 8px #33ff66', overlay: true, render: renderHelper, onClose: closeHelper });
   registerApp({ id: 'lifecoach', name: 'Life Coach', icon: '🌱', color: '#2f8f5a', render: renderLifeCoach });
   registerApp({ id: 'birdcam', name: 'Bird Monitor', icon: '🦜', color: '#2f8f6a', render: renderBirdCam, onClose: closeBirdCam });
+  registerApp({ id: 'comedy', name: 'Comedy Decentralized', icon: '🎭', color: '#b5367a', render: renderComedyApp, onClose: closeComedyApp });
   registerApp({ id: 'bag', name: 'Bag', icon: '🎒', color: '#7a2f8f', render(root) { root.append(el('p', { class: 'fine', style: 'text-align:center;margin-top:40px' }, 'Opening your bag…')); setTimeout(() => { closePhone(); if (G.mods.items?.openBag) G.mods.items.openBag(); else toast('Your bag is empty.'); }, 60); } });
   registerApp({ id: 'camera', name: 'Camera', icon: '📷', color: '#5a4a8f', render: renderCamera });
 
@@ -64,6 +66,7 @@ export function update(dt) {
   updateCars(dt);
   updateMessages(dt);
   updateHelper(dt);
+  updateComedyApp(dt);
 }
 
 function injectCss() {
