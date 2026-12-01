@@ -1,4 +1,4 @@
-// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Life Coach, Bird Monitor, Bag, Camera.
+// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Life Coach, Bird Monitor, Coder's Challenge, Bag, Camera.
 // API: init, update, setWaypoint(x,z,name), clearWaypoint(), taxiTo(dest), openProfile(npc), setCrackerOn(bool), pushMessage({from,text}), notify({title,body}), unreadNews(), allPois().
 import { G, bus, el, esc, clockStr, $ } from './core.js';
 import { registerApp, openPhone, closePhone } from './phoneshell.js';
@@ -13,6 +13,7 @@ import { renderHelper, closeHelper, initHelper, updateHelper } from './apps/help
 import { renderBirdCam, closeBirdCam } from './apps/birdcam.js';
 import { renderLifeCoach } from './apps/lifecoach.js';
 import { renderComedyApp, closeComedyApp, updateComedyApp } from './apps/comedy.js';
+import { renderCoder, closeCoder } from './apps/coder.js';
 
 export const setWaypoint = _setWp;
 export const clearWaypoint = _clrWp;
@@ -43,6 +44,7 @@ export async function init() {
   registerApp({ id: 'lifecoach', name: 'Life Coach', icon: '🌱', color: '#2f8f5a', render: renderLifeCoach });
   registerApp({ id: 'birdcam', name: 'Bird Monitor', icon: '🦜', color: '#2f8f6a', render: renderBirdCam, onClose: closeBirdCam });
   registerApp({ id: 'comedy', name: 'Comedy Decentralized', icon: '🎭', color: '#b5367a', render: renderComedyApp, onClose: closeComedyApp });
+  registerApp({ id: 'coder', name: 'Coder\u2019s Challenge', icon: '</>', color: '#1f3a5f', iconStyle: 'color:#7fdcff;font:800 19px Consolas,monospace', render: renderCoder, onClose: closeCoder });
   registerApp({ id: 'bag', name: 'Bag', icon: '🎒', color: '#7a2f8f', render(root) { root.append(el('p', { class: 'fine', style: 'text-align:center;margin-top:40px' }, 'Opening your bag…')); setTimeout(() => { closePhone(); if (G.mods.items?.openBag) G.mods.items.openBag(); else toast('Your bag is empty.'); }, 60); } });
   registerApp({ id: 'camera', name: 'Camera', icon: '📷', color: '#5a4a8f', render: renderCamera });
 

@@ -31,7 +31,7 @@
 ---
 
 # phone games for Sf3am
-- coder's challenge: you complete a character or two in a simple HTML element and when that happens the element does a cool melting graphic and you get points and when you are wrong it goes on fire (can recycle front end code from the game)*
+- coder's challenge: you complete a character or two in a simple HTML element and when that happens the element does a cool melting graphic and you get points and when you are wrong it goes on fire (can recycle front end code from the game or wherever; please no "foo bar")*
 - Tokyo Harbor game (as described in another draft)
 - AR headset game where you see dinosaurs and colors turn light and tropical
 - Prediction markets app where you bet on horse races and over/under on the BPM at Foundation Nightclub and how many times the streetcar will be late that day and whether it will rain in a given day*
