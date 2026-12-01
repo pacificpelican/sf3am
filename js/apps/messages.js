@@ -60,6 +60,15 @@ export function pushMessage(m) {
 
 const pickLine = (a) => a[Math.floor(Math.random() * a.length)];
 
+/** Lets other apps (Sendro) put a line in an existing contact's thread. o: {me, ai, silent}. Returns false when there is no such contact. */
+export function postToContact(id, text, o = {}) {
+  const c = S().contacts[id];
+  if (!c || c.blocked || !text) return false;
+  if (o.me) { addMsg(c, { me: true, text, ai: false }); if (live && live.id === id) live.drawStream(); return true; }
+  deliver(c, { text, ai: !!o.ai }, !!o.silent);
+  return true;
+}
+
 function deliver(c, msg, silent) {
   if (!S().contacts[c.id] || c.blocked) return;
   addMsg(c, { me: false, text: msg.text, ai: !!msg.ai });
