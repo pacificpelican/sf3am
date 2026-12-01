@@ -28,7 +28,7 @@ export function init() {
   bus.on('interior:enter', onEnter);
   bus.on('interior:exit', onExit);
   bus.on('btn', n => { if (n === 'stop' && W.djMode) endDJ(); });
-  bus.on('state:loaded', () => { if (W.djMode) endDJ(true); if (G.mode !== 'inside') stopEngine(0.3); });
+  bus.on('state:loaded', () => { stopDance(); if (W.djMode) endDJ(true); if (G.mode !== 'inside') stopEngine(0.3); });
 }
 
 function tryRegister() {
@@ -41,7 +41,7 @@ function tryRegister() {
 export const api = {
   isOpen, get inDJMode() { return W.djMode; }, get mood() { return M.mood; },
   startDJ: () => startDJ(), endDJ: () => endDJ(), get engine() { return W.eng; },
-  open: () => isOpen(),
+  open: () => isOpen(), tryDance: () => tryDance(),
 };
 export { isOpen };
 
@@ -248,18 +248,23 @@ function onEnter(it) {
 
 function announceArrival() {
   const f = flags();
-  if ((f.club_visits || 0) === 1) setTimeout(() => toast('🎧 Talk to the DJs by the booth to take a turn at the controls.'), 1800);
+  if ((f.club_visits || 0) === 1) {
+    setTimeout(() => toast('🎧 Talk to the DJs by the booth to take a turn at the controls.'), 1800);
+    setTimeout(() => toast('💃 Walk onto the dance floor and press , to dance.'), 6500);
+  }
 }
 
 function onExit(it) {
   if (!W.inClub && !isClubInterior(it)) return;
   if (W.djMode) endDJ(true);
+  stopDance();
   W.gateLock = false; W.inClub = false;
   document.body.classList.remove('dj-mode');
   restoreCrowd();
 }
 function leftClub() {
   if (W.djMode) endDJ(true);
+  stopDance();
   W.inClub = false; W.gateLock = false;
 }
 
@@ -328,6 +333,7 @@ function clubFrame(dt) {
   G.camera.getWorldPosition(_cam);
   room.update(dt, S);
   if (W.djMode) djFrame(dt);
+  danceFrame(dt);
   crowdFrame(dt);
   staffFrame(dt);
   bubblesFrame(dt);
@@ -480,6 +486,43 @@ function crowdFrame(dt) {
 }
 
 function restoreCrowd() { for (const d of W.crowd) { d.until = 0; } }
+
+// ------------------------------------------------------------------------------------------------ the player dancing on the floor
+const onFloor = (p) => {
+  const F = ROOM.floor, g = W.group; if (!g) return false;
+  return Math.abs(p.x - g.position.x - F.x) <= F.w / 2 + 0.4 && Math.abs(p.z - g.position.z - F.z) <= F.d / 2 + 0.4;
+};
+/** The "stop" button on the dance floor: start or stop dancing. Returns true when the press was used. */
+function tryDance() {
+  const P = G.player;
+  if (!W.inClub || G.mode !== 'inside' || !W.group || W.djMode || W.gateLock || P.locked || P.vehicle) return false;
+  if (P.dancing) { stopDance(); return true; }
+  if (!onFloor(P.pos)) {
+    if (S.t - (W.danceHintT || -99) > 6) { W.danceHintT = S.t; toast('🪩 Step onto the dance floor, then press , to dance.'); }
+    return true;
+  }
+  P.dancing = true; W.danceBubbleT = 0;
+  const f = flags();
+  if (!f.club_danced) { f.club_danced = true; toast('💃 Press , again (or just walk) to stop dancing.'); }
+  crowdReact('cheer', 3);
+  return true;
+}
+function stopDance() { const P = G.player; P.dancing = false; P.danceRate = 1; }
+function danceFrame(dt) {
+  const P = G.player; if (!P.dancing) return;
+  if (W.djMode || W.gateLock || P.locked || !W.group || !onFloor(P.pos)) { stopDance(); return; }
+  const e = W.eng, on = !!(e && e.running), ph = e ? e.phase : 'groove', mood = M.mood / 100;
+  const intensity = on ? clamp(0.3 + mood * 0.8 + (ph === 'drop' ? 0.25 : 0), 0, 1.3) : 0.05;
+  const bpmK = e ? e.bpmNow / 124 : 1;
+  P.danceRate = lerp(0.55, 1.7, clamp(intensity, 0, 1.2) / 1.2) * (0.7 + 0.3 * bpmK) * (ph === 'drop' ? 1.2 : 1);
+  const o = P.obj;
+  o.position.y += W.pulse * 0.07 * intensity + (ph === 'drop' ? Math.abs(Math.sin(S.t * 6)) * 0.1 : 0);
+  W.danceBubbleT -= dt;
+  if (W.danceBubbleT <= 0 && on) {
+    W.danceBubbleT = 3.5 + Math.random() * 3;
+    spawnBubble(['💃', '🔥', '✨', '🎶', '🙌'][(Math.random() * 5) | 0], P.pos.x - W.group.position.x, 2.3, P.pos.z - W.group.position.z, 0.9);
+  }
+}
 
 function staffFrame(dt) {
   const dj = W.djMode, e = W.eng, on = !!(e && e.running);

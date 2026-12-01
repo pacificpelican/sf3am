@@ -19,7 +19,7 @@ G.interact = {
 
 export const player = G.player = {
   pos: new THREE.Vector3(), heading: 0, speed: 0, vx: 0, vz: 0, obj: null,
-  state: 'walk', vehicle: null, locked: false, lockReason: '', held: null,
+  state: 'walk', vehicle: null, locked: false, lockReason: '', held: null, dancing: false, danceRate: 1,
   space() { return G.mode === 'inside' && G.interior ? G.interior : G.world; },
   teleport(x, z, heading, y) {
     const sp = this.space(); this.pos.set(x, y ?? (sp.groundAt ? sp.groundAt(x, z) : 0), z);
@@ -84,6 +84,7 @@ function onBtn(name) {
   if (name === 'stop') {
     if (open) return closeDialogue();
     if (player.vehicle) return void player.dismount();
+    if (!player.locked && G.mods.club && G.mods.club.api && G.mods.club.api.tryDance && G.mods.club.api.tryDance()) return;
     bus.emit('player:no');
     return;
   }
@@ -158,12 +159,14 @@ export function updatePlayer(dt) {
     P.pos.y = Math.abs(P.pos.y - gy) > 3 ? gy : Math.max(gy, damp(P.pos.y, gy, 18, dt));
     if (mag > 0.05 && P.speed > 0.3) P.heading += angDiff(P.heading, Math.atan2(P.vx, P.vz)) * Math.min(1, 14 * dt);
     if (!P.locked) {
-      const u = P.obj.userData; if (u.setPose) u.setPose(P.speed > 0.4 ? 'walk' : 'stand');
+      if (P.dancing && input.manual > 0.2) P.dancing = false;
+      const u = P.obj.userData; if (u.setPose) u.setPose(P.dancing ? 'dance' : P.speed > 0.4 ? 'walk' : 'stand');
     }
     distAcc += moved;
     P.obj.position.copy(P.pos); P.obj.rotation.y = P.heading;
-    if (P.obj.userData.animate) P.obj.userData.animate(dt, P.speed);
+    if (P.obj.userData.animate) P.obj.userData.animate(P.dancing ? dt * P.danceRate : dt, P.speed);
   } else if (P.vehicle) {
+    P.dancing = false;
     const v = P.vehicle;
     if (P.state === 'drive' || P.state === 'ride') driveVehicle(v, dt, ax, ay);
     P.pos.copy(v.obj.position); P.heading = v.heading; P.speed = Math.abs(v.speed || 0);
