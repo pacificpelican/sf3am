@@ -25,9 +25,10 @@ import { renderHarbor, closeHarbor } from './apps/harbor.js';
 import { renderBloopy, closeBloopy } from './apps/bloopy.js';
 import { renderDeveloper, closeDeveloper, updateDeveloper, isConnected as developerConnected } from './apps/developer.js';
 import { resetSales } from './apps/salesdesk.js';
+import { initStore, isInstalled, develop as developApp } from './apps/appstore.js';
 
 export const arActive = isWearing;
-export { removeHeadset };
+export { removeHeadset, developApp };
 
 export const setWaypoint = _setWp;
 export const clearWaypoint = _clrWp;
@@ -48,6 +49,8 @@ export async function init() {
   if (!G.data.news || !G.data.news.headlines) { try { const r = await fetch('data/news.json'); if (r.ok) G.data.news = await r.json(); } catch { /* optional */ } }
   injectCss();
   initWaypoint(); initCracker(); initMessages(); initHelper(); initScaffold(); initGossip(); initSendro(); initAR(); initBroker();
+  initStore();
+  bus.on('store:remove', id => { if (id === 'ar') removeHeadset(); else if (id === 'cracker') setOn(false); });
 
   registerApp({ id: 'cars', name: 'Car Rental', icon: '🚗', color: '#4b2188', render: renderCars });
   registerApp({ id: 'map', name: 'Map', icon: '🗺', color: '#2f6d8f', render: (root, api) => { mapStop = renderMap(root, api) || null; }, onClose() { if (mapStop) { mapStop(); mapStop = null; } } });
@@ -94,8 +97,8 @@ export function update(dt) {
   updateComedyApp(dt);
   updateScaffold();
   updateGossip(dt);
-  updateSendro(dt);
-  updateAR(dt);
+  if (isInstalled('sendro')) updateSendro(dt);
+  if (isInstalled('ar') || isWearing()) updateAR(dt);
   updateDeveloper();
 }
 

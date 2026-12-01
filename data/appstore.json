@@ -1,0 +1,38 @@
+{
+  "_notes": "SF3AM Store catalog. Name, icon and colour come from registerApp in js/apps.js; this file adds the blurb and install rules. core: cannot be deleted. start: 'available' = not downloaded at the start of the game (default is installed). found: a flag in G.state.flags that must be set before the app is listed (sideloaded apps). seeds: concepts the AI 'develops' over time when no live AI is available; same shape as the AI's JSON.",
+  "catalog": [
+    { "id": "settings", "category": "System", "core": true, "desc": "Account, saves, controls and debug info." },
+    { "id": "appstore", "category": "System", "core": true, "desc": "Download and delete apps." },
+    { "id": "messages", "category": "Social", "core": true, "desc": "Texts from the people you have met." },
+    { "id": "map", "category": "Travel", "core": true, "desc": "Find places, set waypoints and call rides." },
+    { "id": "helper", "category": "Tools", "core": true, "desc": "Your AI agent console." },
+    { "id": "lifecoach", "category": "Tools", "core": true, "desc": "Goals, progress and milestones." },
+    { "id": "bag", "category": "Tools", "core": true, "desc": "Everything you are carrying." },
+    { "id": "camera", "category": "Tools", "core": true, "desc": "Snap the city." },
+    { "id": "cars", "category": "Travel", "desc": "Rent cars, bikes and horses, or call a robotaxi." },
+    { "id": "news", "category": "News", "desc": "City headlines, updated daily." },
+    { "id": "birdcam", "category": "Nature", "desc": "A wi-fi pet cam aimed at the conure's perch." },
+    { "id": "comedy", "category": "Entertainment", "desc": "Livestreamed stand-up from around the world." },
+    { "id": "databroker", "category": "Business", "desc": "Everything the system knows about you." },
+    { "id": "gossip", "category": "Social", "desc": "What the neighborhood saw, heard and made up." },
+    { "id": "scaffold", "category": "Music", "desc": "The Foundation nightclub's streaming service." },
+    { "id": "blackhorse", "category": "Games", "desc": "Blackjack, dressed as a day at the races." },
+    { "id": "harbor", "category": "Games", "start": "available", "desc": "Steer a cargo ship into the Port of Tokyo without hitting a thing." },
+    { "id": "sendro", "category": "Finance", "start": "available", "desc": "Send and request money from friends." },
+    { "id": "ar", "category": "Tools", "start": "available", "desc": "Put on the AR headset and see the city differently." },
+    { "id": "coder", "category": "Games", "start": "available", "desc": "Finish the missing characters in a bit of HTML. Wrong answers burn." },
+    { "id": "cracker", "category": "Tools", "found": "crackerOwned", "desc": "Profile scanner. Hex codes over everyone's head." },
+    { "id": "bloopy", "category": "Tools", "found": "bloopyOwned", "desc": "An AI helper with a face." }
+  ],
+  "seeds": [
+    { "name": "Fog Quest", "icon": "🌫️", "color": "#4a6a8a", "category": "game", "tagline": "A text adventure in the Fog", "premise": "You are lost in thick San Francisco fog at 3 AM, trying to find a lost burrito truck.", "lines": ["Fog swallows the street.", "A foghorn answers somewhere.", "Your phone buzzes at nothing."] },
+    { "name": "Cable Car Chaos", "icon": "🚋", "color": "#a33a2f", "category": "game", "tagline": "Keep the cable car on schedule", "premise": "You are the world's most nervous cable car gripman on a steep hill with strange passengers.", "lines": ["The bell clangs.", "A tourist waves wildly.", "The hill gets steeper."] },
+    { "name": "Burrito Heist", "icon": "🌯", "color": "#c98a2a", "category": "game", "tagline": "Plan the perfect midnight snack job", "premise": "A silly caper to steal one legendary burrito from a heavily guarded taqueria.", "lines": ["The salsa is watching.", "Someone is guarding the guac.", "Rice everywhere."] },
+    { "name": "Ask Karl", "icon": "☁️", "color": "#5a6f86", "category": "chat", "tagline": "Chat with the city's famous fog", "persona": "Karl, the sentient San Francisco fog: sleepy, poetic, a bit passive aggressive, loves covering things.", "lines": ["I was here before you, I will be here after.", "Have you tried not being visible?", "I was thinking of rolling in. Is that okay? I am doing it anyway."] },
+    { "name": "PlantPal", "icon": "🪴", "color": "#2f8f5a", "category": "chat", "tagline": "Your houseplant has opinions", "persona": "Fern, a dramatic houseplant who is always slightly thirsty and takes everything personally.", "lines": ["Water me, or say goodbye.", "I felt that. Photosynthetically.", "Do you ever just think about sunlight?"] },
+    { "name": "Midnight Mom", "icon": "🌙", "color": "#6a3f8f", "category": "chat", "tagline": "Gentle advice at 3 AM", "persona": "A warm, practical mom who is awake at 3 AM and tells you to drink water and go to bed.", "lines": ["Did you eat something?", "Drink some water, sweetie.", "Whatever it is, it will look smaller in the morning."] },
+    { "name": "Excuse Engine", "icon": "🧾", "color": "#7a5a2f", "category": "oracle", "tagline": "An excuse for everything", "premise": "Generate a short, absurd, believable-ish excuse for being late, in one sentence.", "lines": ["A seagull took my keys.", "The robotaxi insisted on a scenic route.", "My phone updated mid-sentence."] },
+    { "name": "Fog Horoscope", "icon": "🔮", "color": "#4b2188", "category": "oracle", "tagline": "Your sign, in the fog", "premise": "Generate a one-sentence horoscope for a random zodiac sign about a night in San Francisco.", "lines": ["Gemini: someone will recommend a podcast.", "Taurus: the fog will hold a grudge.", "Leo: the cable car is a metaphor."] },
+    { "name": "Bro Translator", "icon": "💼", "color": "#2f3a44", "category": "oracle", "tagline": "Plain English into startup speak", "premise": "Generate a one-sentence startup buzzword pitch for a silly everyday thing.", "lines": ["We disrupt sandwiches with synergy.", "It is Uber, but for naps.", "Pre-seed, post-lunch."] }
+  ]
+}

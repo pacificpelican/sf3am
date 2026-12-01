@@ -1,6 +1,6 @@
 // Coder's Challenge: finish the missing character(s) in a small HTML element.
 // Right answer -> the rendered element melts and you earn points. Wrong -> it goes up in flames.
-import { G, rng, el } from '../core.js';
+import { G, rng, el, bus } from '../core.js';
 import { ai } from '../ai.js';
 import { CODER_TIER1, CODER_TIER2 } from './coderdata.js';
 

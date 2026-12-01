@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { G, el, esc, money, hashStr, RNG, bus } from '../core.js';
 import { ai } from '../ai.js';
 import { openPhone } from '../phoneshell.js';
+import { isInstalled } from './appstore.js';
 
 let layer = null, pool = [], cands = [], candT = 0, view = { mode: 'home', id: null };
 const _v = new THREE.Vector3();
-const cracked = () => !!G.state.flags.crackerOwned;
+const cracked = () => !!G.state.flags.crackerOwned && isInstalled('cracker');
 export const isOn = () => cracked() && !!G.state.flags.cracker_on;
 
 export function setOn(v) {

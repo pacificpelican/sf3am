@@ -7,6 +7,10 @@ let current = null, backFn = null;
 /** registerApp({id,name,icon:'emoji',color:'#hex',badge:()=>number,hidden:()=>bool,overlay:bool,render(container, api),onClose})
  *  `overlay` apps dock the phone to a corner (translucent on mobile) and leave the game playable underneath. */
 export function registerApp(app) { apps.set(app.id, app); return app; }
+/** Installed-check (the SF3AM Store): apps it rejects are left off the home screen and cannot be opened. */
+let installedGate = null;
+export function setInstalledGate(fn) { installedGate = fn; }
+const installed = a => !installedGate || installedGate(a.id);
 export function getApp(id) { return apps.get(id); }
 export function phoneOpen() { return !$('#phone-root').classList.contains('hidden'); }
 export function overlayOpen() { return phoneOpen() && !!(current && apps.get(current)?.overlay); }
@@ -37,7 +41,7 @@ function home() {
   scr.append(el('div', { class: 'phone-wall' }, 'SF3AM'));
   const grid = el('div', { class: 'apps' });
   for (const a of apps.values()) {
-    if (a.hidden && a.hidden()) continue;
+    if ((a.hidden && a.hidden()) || !installed(a)) continue;
     const n = a.badge ? a.badge() : 0;
     grid.append(el('button', { class: 'app', onclick: () => openApp(a.id) },
       el('span', { class: 'ico', style: `background:${a.color || '#7a2f8f'};${a.iconStyle || ''}` }, a.icon || '📱'),
@@ -48,6 +52,7 @@ function home() {
 
 export function openApp(id) {
   const a = apps.get(id); if (!a) return home();
+  if (!installed(a)) { bus.emit('toast', `${a.name} is not installed. Get it from the SF3AM Store.`); return home(); }
   if (current && apps.get(current)?.onClose) apps.get(current).onClose();
   current = id; backFn = null;
   $('#phone-root').classList.toggle('phone-overlay', !!a.overlay);
