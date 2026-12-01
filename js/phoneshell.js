@@ -71,6 +71,8 @@ async function capturePhone() {
     const cs = getComputedStyle(o);
     c.style.cssText = Array.from(cs).map(p => `${p}:${cs.getPropertyValue(p)}`).join(';');
     c.style.animation = 'none';
+    // Computed value is "auto" on touch browsers, which lets the engine re-inflate text inside the SVG image.
+    c.style.setProperty('-webkit-text-size-adjust', 'none'); c.style.setProperty('text-size-adjust', 'none');
     if (o instanceof HTMLCanvasElement) {
       const img = document.createElement('img');
       try { img.src = o.toDataURL('image/png'); } catch { continue; }
@@ -86,11 +88,11 @@ async function capturePhone() {
   }
   clone.style.cssText += `;position:relative;inset:auto;margin:0;transform:none;width:${W}px;height:${H}px;box-shadow:none`;
   clone.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * scale}" height="${H * scale}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`;
   const img = new Image();
   await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
   const cv = document.createElement('canvas'); cv.width = W * scale; cv.height = H * scale;
-  cv.getContext('2d').drawImage(img, 0, 0);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); // SVG is laid out at the phone's real CSS size, then rasterized at 2x
   return cv;
 }
 
