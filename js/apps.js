@@ -1,4 +1,4 @@
-// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Life Coach, Bird Monitor, Coder's Challenge, BlackHorse, Scaffold, Bag, Camera.
+// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Life Coach, Bird Monitor, Coder's Challenge, BlackHorse, Scaffold, NextGossip, Bag, Camera.
 // API: init, update, setWaypoint(x,z,name), clearWaypoint(), taxiTo(dest), openProfile(npc), setCrackerOn(bool), pushMessage({from,text}), notify({title,body}), unreadNews(), allPois().
 import { G, bus, el, esc, clockStr, $ } from './core.js';
 import { registerApp, openPhone, closePhone } from './phoneshell.js';
@@ -17,6 +17,7 @@ import { renderCoder, closeCoder } from './apps/coder.js';
 import { renderBlackHorse } from './apps/blackhorse.js';
 import { renderScaffold, closeScaffold } from './apps/scaffold.js';
 import { init as initScaffold, update as updateScaffold } from './music/scaffold.js';
+import { renderGossip, closeGossip, initGossip, updateGossip, unread as unreadGossip } from './apps/gossip.js';
 
 export const setWaypoint = _setWp;
 export const clearWaypoint = _clrWp;
@@ -36,7 +37,7 @@ let mapStop = null, hookedStart = false;
 export async function init() {
   if (!G.data.news || !G.data.news.headlines) { try { const r = await fetch('data/news.json'); if (r.ok) G.data.news = await r.json(); } catch { /* optional */ } }
   injectCss();
-  initWaypoint(); initCracker(); initMessages(); initHelper(); initScaffold();
+  initWaypoint(); initCracker(); initMessages(); initHelper(); initScaffold(); initGossip();
 
   registerApp({ id: 'cars', name: 'Car Rental', icon: '🚗', color: '#4b2188', render: renderCars });
   registerApp({ id: 'map', name: 'Map', icon: '🗺', color: '#2f6d8f', render: (root, api) => { mapStop = renderMap(root, api) || null; }, onClose() { if (mapStop) { mapStop(); mapStop = null; } } });
@@ -48,6 +49,7 @@ export async function init() {
   registerApp({ id: 'birdcam', name: 'Bird Monitor', icon: '🦜', color: '#2f8f6a', render: renderBirdCam, onClose: closeBirdCam });
   registerApp({ id: 'comedy', name: 'Comedy Decentralized', icon: '🎭', color: '#b5367a', render: renderComedyApp, onClose: closeComedyApp });
   registerApp({ id: 'coder', name: 'Coder\u2019s Challenge', icon: '</>', color: '#1f3a5f', iconStyle: 'color:#7fdcff;font:800 19px Consolas,monospace', render: renderCoder, onClose: closeCoder });
+  registerApp({ id: 'gossip', name: 'NextGossip', icon: '🗣️', color: '#d9622b', badge: unreadGossip, render: renderGossip, onClose: closeGossip });
   registerApp({ id: 'scaffold', name: 'Scaffold', icon: '🎧', color: '#3b1f8f', render: renderScaffold, onClose: closeScaffold });
   registerApp({ id: 'blackhorse', name: 'BlackHorse', icon: '🐴', color: '#14503a', render: renderBlackHorse });
   registerApp({ id: 'bag', name: 'Bag', icon: '🎒', color: '#7a2f8f', render(root) { root.append(el('p', { class: 'fine', style: 'text-align:center;margin-top:40px' }, 'Opening your bag…')); setTimeout(() => { closePhone(); if (G.mods.items?.openBag) G.mods.items.openBag(); else toast('Your bag is empty.'); }, 60); } });
@@ -75,6 +77,7 @@ export function update(dt) {
   updateHelper(dt);
   updateComedyApp(dt);
   updateScaffold();
+  updateGossip(dt);
 }
 
 function injectCss() {
