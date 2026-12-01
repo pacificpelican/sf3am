@@ -32,7 +32,7 @@ This is for anyone forking the project, adding content, or working on the game l
 3. Open the browser console. A bad JSON file or a missing reference usually shows up as a `[world]`/`[sf3am]` warning. `JSON.parse` errors on a data file silently give the game an empty object for that file, so always validate (see [Checking your changes](#checking-your-changes)).
 4. Start a **New Game** for most world changes. See [Saves and compatibility](#saves-and-compatibility).
 
-Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialogue`, `news`, `comedy`, `comedy_channels` and `startup` into `G.data.<name>` at boot (the `DATA` list). [`data/races.json`](data/races.json) is read by [`js/races.js`](js/races.js) itself. A new JSON file needs its name added to `DATA` before the game will load it.
+Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialogue`, `news`, `comedy`, `comedy_channels`, `startup` and `appstore` into `G.data.<name>` at boot (the `DATA` list). [`data/races.json`](data/races.json) is read by [`js/races.js`](js/races.js) itself. A new JSON file needs its name added to `DATA` before the game will load it.
 
 ## Where things live
 
@@ -49,6 +49,7 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | Comedy Decentralized's other channels | [`data/comedy_channels.json`](data/comedy_channels.json) | |
 | Bloopy Labs: its people, robots, sales desk, Bloopy/LENNY lines | [`data/startup.json`](data/startup.json) | See [Change Bloopy Labs](#change-bloopy-labs-the-startup). |
 | News headlines and daily events | [`data/news.json`](data/news.json) | |
+| SF3AM Store: which apps are listed, built-in, or not downloaded at the start; offline "AI-built" app seeds | [`data/appstore.json`](data/appstore.json) | See [Add a phone app](#add-a-phone-app). |
 | Story objectives (the tip at the top of the screen) | [`js/story.js`](js/story.js) `STEPS` | Code, not data. |
 | Phone apps | [`js/apps.js`](js/apps.js), [`js/apps/`](js/apps/) | `registerApp(...)`. |
 | Building interiors | [`js/interiors/`](js/interiors/), [`js/interiors.js`](js/interiors.js) | `registerType(...)`; opening hours in `HOURS`. |
@@ -287,6 +288,20 @@ registerApp({ id: 'notes', name: 'Notes', icon: '📝', color: '#7a2f8f',
   onClose() {}, badge: () => 0, hidden: () => false, overlay: false });
 ```
 Put the code in `js/apps/yourapp.js` and import it. A per-frame hook can be called from `update(dt)` at the bottom of `apps.js`. `overlay: true` keeps the game playable underneath (as the Helper and Bloopy do). `hidden: () => bool` hides an app from the home screen (Cracker, Bloopy and the Developer app use it; the Developer app is only reachable by opening it directly while connected). Holding the **●** home button takes a screenshot of whatever is on the phone.
+
+**List it in the SF3AM Store.** Every phone app should have an entry in [`data/appstore.json`](data/appstore.json) → `catalog` (name, icon and colour still come from `registerApp`; an app with no entry is simply always installed and not listed):
+
+| Field | Meaning |
+|---|---|
+| `id` | The `registerApp` id. |
+| `category`, `desc` | Label and one-line blurb shown in the Store. |
+| `core` | `true` = built in, no Delete button. Use it for apps other systems rely on (Settings, Messages, Map, …). |
+| `start` | `"available"` = not downloaded at the start of a new game (listed in the Store, hidden from the home screen until downloaded). Omit for installed. |
+| `found` | A `G.state.flags` key (for example `crackerOwned`). The app is only listed once the flag is set, and is tagged **SIDELOADED**. |
+
+Deleting an app only hides it (`flags.store.own[id] = false`); its data is kept. `isInstalled(id)` in [`js/apps/appstore.js`](js/apps/appstore.js) is the check to use if a background feature of your app (hex codes, per-frame updates) should stop while the app is deleted; the `store:install` / `store:remove` bus events fire when the player downloads or deletes one (the AR headset and Cracker listen for `store:remove` in `apps.js`).
+
+**AI-built apps.** Every 3 game days (up to 9) the Store gets a new generated app: the AI invents it when available, otherwise one of `seeds` is used. A seed or AI concept is `{ name, icon, color?, category: "game"|"chat"|"oracle", tagline, premise, persona, lines[] }`; `lines` are the scripted fallback replies. `game` is a five-turn text adventure, `chat` talks in character (`persona`), `oracle` generates one line per tap (`premise`). The runtimes are in [`js/apps/genapps.js`](js/apps/genapps.js). To publish one immediately while testing: `await SF3AM.mods.apps.developApp(true)`.
 
 ### Add an interior type
 Register from any module's `init`:

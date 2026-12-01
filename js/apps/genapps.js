@@ -40,7 +40,7 @@ function renderChat(app, body, d) {
     busy = true; send.disabled = true; input.value = '';
     d.log.push({ me: true, t: text }); draw();
     const res = await ai.chat({
-      system: `You are the chat character in a phone app called "${app.name}" inside a playful, satirical San Francisco video game. Character: ${app.persona || app.tagline}. Stay in character. Reply in one or two short sentences, plain text.`,
+      system: `You are a character in a chat app called "${app.name}", set in San Francisco at 3 AM. Character: ${app.persona || app.tagline}. Stay in character, keep it family-friendly, and never mention apps or games. Reply in one or two short sentences, plain text.`,
       messages: d.log.slice(-8).map(m => ({ role: m.me ? 'user' : 'assistant', content: m.t })), max_tokens: 90, timeout: 9000,
     });
     d.log.push({ me: false, t: clip(res?.text, 220) || pick(lines(app)) });
@@ -76,7 +76,7 @@ function renderGame(app, body, d) {
     run.turn++; busy = true; draw();
     const prompt = choice ? `Turn ${run.turn} of ${MAX_TURNS}. The player chose: ${choice}` : `Begin the adventure. Turn 1 of ${MAX_TURNS}.`;
     const res = await ai.chat({
-      system: `You run a short, funny text adventure inside a phone app called "${app.name}". Premise: ${app.premise || app.tagline}. Reply ONLY with JSON: {"scene":"two short sentences","choices":["option","option","option"],"end":false}. Each scene under 260 characters. On turn ${MAX_TURNS} set "end" to true, write the ending, and use an empty choices list.`,
+      system: `You run a short, funny, family-friendly text adventure in a phone app called "${app.name}". Premise: ${app.premise || app.tagline}. Reply ONLY with JSON: {"scene":"two short sentences","choices":["option","option","option"],"end":false}. Each scene under 260 characters. On turn ${MAX_TURNS} set "end" to true, write the ending, and use an empty choices list.`,
       messages: [...run.hist.slice(-6), { role: 'user', content: prompt }], json: true, max_tokens: 260, timeout: 12000,
     });
     const j = res && ai.parseJSON(res.text);
@@ -113,7 +113,7 @@ function renderOracle(app, body, d) {
     if (busy) return;
     busy = true; draw();
     const res = await ai.chat({
-      system: `You power the phone app "${app.name}" (${app.tagline}) inside a playful, satirical San Francisco video game. Task: ${app.premise || app.tagline}. Output exactly one sentence, at most 140 characters, plain text, no quotes.`,
+      system: `You power a one-tap generator in a phone app called "${app.name}" (${app.tagline}), set in San Francisco at 3 AM. Task: ${app.premise || app.tagline}. Write the result itself, never a description of the app. Output exactly one funny, family-friendly sentence, at most 140 characters, plain text, no quotes.`,
       messages: [{ role: 'user', content: `Another one. Seed ${Math.floor(Math.random() * 1e6)}.` }], max_tokens: 70, timeout: 9000,
     });
     d.hist.unshift(clip(res?.text, 160) || pick(lines(app)));

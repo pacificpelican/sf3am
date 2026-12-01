@@ -1,4 +1,4 @@
-// SF3AM phone apps: Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Bloopy (installed at Bloopy Labs), Developer (only while plugged into the LENNY computer), Life Coach, Bird Monitor, Coder's Challenge, BlackHorse, Scaffold, NextGossip, Sendro, AR Headset, Data Broker, Tokyo Harbor, Bag, Camera.
+// SF3AM phone apps: SF3AM Store (download/delete apps), Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Bloopy (installed at Bloopy Labs), Developer (only while plugged into the LENNY computer), Life Coach, Bird Monitor, Coder's Challenge, BlackHorse, Scaffold, NextGossip, Sendro, AR Headset, Data Broker, Tokyo Harbor, Bag, Camera.
 // API: init, update, setWaypoint(x,z,name), clearWaypoint(), taxiTo(dest), openProfile(npc), setCrackerOn(bool), pushMessage({from,text}), notify({title,body}), unreadNews(), allPois().
 import { G, bus, el, esc, clockStr, $ } from './core.js';
 import { registerApp, openPhone, closePhone } from './phoneshell.js';

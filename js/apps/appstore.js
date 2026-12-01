@@ -131,7 +131,7 @@ async function fromAI(category) {
   }[category];
   const names = st().ai.map(a => a.name).join(', ') || 'none';
   const res = await ai.chat({
-    system: 'You are an indie app developer inside a playful, satirical San Francisco at 3 AM video game. Invent one new phone app. Reply ONLY with JSON: {"name":"max 22 chars","icon":"one emoji","tagline":"max 50 chars","premise":"","persona":"","lines":["three short in-character lines"]}. Keep it funny and harmless.',
+    system: 'You are an indie app developer in San Francisco at 3 AM. Invent one new phone app. Reply ONLY with JSON: {"name":"max 22 chars","icon":"one emoji","tagline":"max 50 chars","premise":"","persona":"","lines":["three short in-character lines"]}. Keep it funny, original and family-friendly.',
     messages: [{ role: 'user', content: `Invent ${kind}. Do not repeat these existing apps: ${names}.` }],
     json: true, max_tokens: 320, timeout: 15000,
   });
