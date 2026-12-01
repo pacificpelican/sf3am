@@ -61,8 +61,62 @@ export function openApp(id) {
   a.render(scr, api);
 }
 
+/** Rasterizes the phone's DOM (SVG foreignObject; computed styles inlined, canvases and scroll offsets baked in) to a canvas. */
+async function capturePhone() {
+  const phone = $('#phone'), box = phone.getBoundingClientRect(), W = Math.round(box.width), H = Math.round(box.height), scale = 2;
+  const clone = phone.cloneNode(true);
+  const pairs = [[phone, clone]];
+  for (let i = 0; i < pairs.length; i++) for (let k = 0; k < pairs[i][0].children.length; k++) pairs.push([pairs[i][0].children[k], pairs[i][1].children[k]]);
+  for (const [o, c] of pairs) {
+    const cs = getComputedStyle(o);
+    c.style.cssText = Array.from(cs).map(p => `${p}:${cs.getPropertyValue(p)}`).join(';');
+    c.style.animation = 'none';
+    if (o instanceof HTMLCanvasElement) {
+      const img = document.createElement('img');
+      try { img.src = o.toDataURL('image/png'); } catch { continue; }
+      img.style.cssText = c.style.cssText; c.replaceWith(img);
+    } else if (o instanceof HTMLInputElement) c.setAttribute('value', o.value);
+    else if (o instanceof HTMLTextAreaElement) c.textContent = o.value;
+    else if ((o.scrollTop || o.scrollLeft) && c.firstElementChild) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = `transform:translate(${-o.scrollLeft}px,${-o.scrollTop}px)`;
+      while (c.firstChild) wrap.append(c.firstChild);
+      c.append(wrap); c.style.overflow = 'hidden';
+    }
+  }
+  clone.style.cssText += `;position:relative;inset:auto;margin:0;transform:none;width:${W}px;height:${H}px;box-shadow:none`;
+  clone.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * scale}" height="${H * scale}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`;
+  const img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+  const cv = document.createElement('canvas'); cv.width = W * scale; cv.height = H * scale;
+  cv.getContext('2d').drawImage(img, 0, 0);
+  return cv;
+}
+
+async function phoneScreenshot() {
+  if (!G.screenshot) return;
+  try { G.screenshot({ canvas: await capturePhone(), title: 'Phone Screenshot' }); }
+  catch { bus.emit('toast', 'Could not capture the phone screen.'); }
+}
+
 export function initPhone() {
-  $('#phone-home').addEventListener('click', home);
+  // Long-press on the home button screenshots what is on the phone screen (credits bar included, like the other screenshots).
+  const homeBtn = $('#phone-home');
+  let hold = 0, held = false;
+  const cancelHold = () => { clearTimeout(hold); hold = 0; };
+  homeBtn.addEventListener('pointerdown', () => {
+    held = false; cancelHold();
+    hold = setTimeout(() => {
+      hold = 0; held = true;
+      if (navigator.vibrate) navigator.vibrate(25);
+      phoneScreenshot();
+      const scr = $('#phone-screen'); scr.classList.add('shutter'); setTimeout(() => scr.classList.remove('shutter'), 220);
+    }, 650);
+  });
+  for (const t of ['pointerup', 'pointerleave', 'pointercancel']) homeBtn.addEventListener(t, cancelHold);
+  homeBtn.addEventListener('contextmenu', e => e.preventDefault());
+  homeBtn.addEventListener('click', () => { if (held) { held = false; return; } home(); });
   $('#phone-back').addEventListener('click', () => { if (backFn) { const f = backFn; backFn = null; f(); } else home(); });
   $('#phone-close').addEventListener('click', closePhone);
   $('#phone-root').addEventListener('pointerdown', e => { if (e.target.id === 'phone-root') closePhone(); });

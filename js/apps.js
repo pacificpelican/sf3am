@@ -74,7 +74,7 @@ export async function init() {
 }
 
 function renderCamera(root) {
-  root.append(el('h3', { style: 'margin:4px 0;color:var(--amber)' }, '📷 Camera'), el('p', { class: 'fine' }, 'Snap the city. Photos carry the SF3AM watermark.'));
+  root.append(el('h3', { style: 'margin:4px 0;color:var(--amber)' }, '📷 Camera'), el('p', { class: 'fine' }, 'Snap the city. Photos carry the SF3AM watermark. Tip: hold the ● home button on any phone screen to screenshot it.'));
   const shot = f => { closePhone(); setTimeout(() => (G.screenshot ? G.screenshot(f ? { filter: f } : {}) : toast('Camera unavailable.')), 120); };
   root.append(el('button', { class: 'btn primary', onclick: () => shot(null) }, '📸 Take photo'), el('button', { class: 'btn', onclick: () => shot('bw') }, '🎞 Black & white'));
 }

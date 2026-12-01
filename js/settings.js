@@ -10,13 +10,13 @@ export const LAST_UPDATED = '2026-11-12';
 // ------------------------------------------------------------------ screenshot
 export async function takeScreenshot(opts = {}) {
   const r = G.renderer;
-  r.render(G.scene, G.camera); // same task as the copy so the buffer is valid
-  const src = r.domElement;
-  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  let src = opts.canvas;
+  if (!src) { r.render(G.scene, G.camera); src = r.domElement; } // same task as the copy so the buffer is valid
+  const barH = Math.max(26, Math.round(src.height * 0.045));
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height + (opts.canvas ? barH : 0);
   const x = c.getContext('2d');
   if (opts.filter === 'bw') x.filter = 'grayscale(1) contrast(1.15) sepia(.25)';
   x.drawImage(src, 0, 0); x.filter = 'none';
-  const barH = Math.max(26, Math.round(c.height * 0.045));
   x.fillStyle = 'rgba(27,16,51,.82)'; x.fillRect(0, c.height - barH, c.width, barH);
   x.fillStyle = '#ffb454'; x.font = `600 ${Math.round(barH * 0.5)}px 'Trebuchet MS',system-ui,sans-serif`; x.textBaseline = 'middle';
   x.fillText(WATERMARK(), Math.round(barH * 0.4), c.height - barH / 2);
