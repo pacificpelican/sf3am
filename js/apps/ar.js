@@ -27,6 +27,7 @@ export function wearHeadset() {
   G.audio && G.audio.sfx && G.audio.sfx('go');
   toast('🥽 Headset on. Press , (or tap ⏏) to take it off.');
   bus.emit('ar:on');
+  bus.emit('log', { icon: '🥽', cat: 'tech', text: 'Put on the AR headset', key: 'ar:on', gap: 1 });
 }
 export function removeHeadset() {
   if (!A.on) return;
@@ -121,6 +122,7 @@ function scan(d) {
   const pts = 5 + (first ? 25 : 0);
   G.state.stats.points = (G.state.stats.points || 0) + pts;
   toast(`📡 Tagged a ${d.spec.name}! +${pts}${first ? ' · new species!' : ''}`);
+  bus.emit('log', { icon: '📡', cat: 'tech', text: `AR Safari: scanned a ${d.spec.name}${first ? ' (new species)' : ''}`, pts });
   const a = G.audio;
   if (a && a.sfx) { a.sfx('win'); if (a.tone) { a.tone(70, 0.7, 'sawtooth', 0.14, 0.05); setTimeout(() => a.tone(52, 0.8, 'sawtooth', 0.12, 0.05), 220); } }
   drawChips();

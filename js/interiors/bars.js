@@ -27,6 +27,7 @@ export function openDrinkMenu(title = 'Drinks', who = 'Bartender') {
       class: 'btn small primary', onclick: () => {
         if (G.state.player.money < d.price) { toast('Not enough cash for that.'); return; }
         G.addMoney(-d.price); G.state.stats.drinks = (G.state.stats.drinks || 0) + 1;
+        G.log({ icon: '🍸', cat: 'place', text: `Had a ${d.name} at ${G.placeName || 'the bar'}`, key: 'drink:' + G.placeName, gap: 2 });
         G.audio && G.audio.sfx && G.audio.sfx('pop');
         const strength = d.strength ?? 1;
         if (G.mods.interiors && G.mods.interiors.drink) G.mods.interiors.drink(strength);
@@ -156,7 +157,7 @@ export function readWhiteFang() {
     el('p', {}, el('i', {}, '"Dark spruce forest frowned on either side the frozen waterway."')),
     el('p', {}, 'Summary: Born wild in the Yukon, a wolf-dog called White Fang survives a brutal life of fights and hunger before a kind man, Weedon Scott, wins his trust. Moved from the Klondike to a sunny home in California, White Fang learns that love can tame even the toughest heart.'),
     el('p', { class: 'fine' }, 'The librarian has pinned a note to the page: "Dogs at the Hayes Green shelter can read between the lines."'));
-  if (!f.items_readWhiteFang) { f.items_readWhiteFang = true; G.state.stats.points = (G.state.stats.points || 0) + 5; toast('📚 You read White Fang. +5 points'); }
+  if (!f.items_readWhiteFang) { f.items_readWhiteFang = true; G.state.stats.points = (G.state.stats.points || 0) + 5; toast('📚 You read White Fang. +5 points'); G.log({ icon: '📚', cat: 'place', text: 'Read "White Fang" at the Golden Sun Public Library', pts: 5 }); }
   openModal('White Fang', body, { buttons: [{ label: 'Put it back' }] });
 }
 function browseStacks() {

@@ -130,6 +130,7 @@ export function setChannel(id) {
   const ch = byId(id); S.channel = ch.id;
   const f = flagsOf(); if (f) f.channel = ch.id;
   if (G.audio && G.audio.sfx) G.audio.sfx('ui');
+  G.log({ icon: '🎧', cat: 'tech', text: `Tuned Scaffold to ${ch.name}`, key: 'scaffold', gap: 0.05 });
   if (ch.id === DEFAULT_CHANNEL) { dropEngine(1.2); if (G.audio && G.audio.setDrone) G.audio.setDrone(1, 1.5); }
   else if (S.engineChannel !== ch.id) { dropEngine(0.8); if (G.audio) { G.audio.init(); G.audio.resume(); } }
 }

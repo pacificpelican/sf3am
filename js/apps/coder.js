@@ -147,7 +147,7 @@ function draw(root) {
 
 function summary(root) {
   const s = save();
-  if (!run.done) { run.done = true; s.rounds++; if (run.score > s.best) s.best = run.score; }
+  if (!run.done) { run.done = true; s.rounds++; if (run.score > s.best) s.best = run.score; bus.emit('log', { icon: '💻', cat: 'tech', text: `Coder\u2019s Challenge: ${run.right} of ${ROUND} compiled`, pts: run.score }); }
   const perfect = run.right === ROUND;
   if (perfect && !run.bonus) { run.bonus = 25; run.score += 25; addPoints(25); }
   root.innerHTML = '';

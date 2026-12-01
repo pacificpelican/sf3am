@@ -111,6 +111,7 @@ async function settleOutgoing(o) {
     p.lastOk = hoursNow(); p.goodwill = Math.max(0, p.goodwill - 1);
     const s = SS(); if (s.got.day !== G.clock.day) s.got = { day: G.clock.day, total: 0 }; s.got.total += o.out.pay;
     log({ type: 'got', cid: o.cid, name: o.name, c: o.out.pay, note: o.note || 'Request' });
+    bus.emit('log', { icon: '💸', cat: 'money', text: `${o.name} sent you ${a} on Sendro`, money: o.out.pay / 100 });
     toast(`💸 ${first(o.name)} sent you ${a}`);
   } else {
     log({ type: 'declined', cid: o.cid, name: o.name, c: o.asked, note: o.note || 'Request' });
@@ -131,6 +132,7 @@ function sendTo(c, cents, note) {
   if (cents >= 500) p.goodwill++;
   p.lastOk = Math.min(p.lastOk, hoursNow() - 36); // a thank-you resets their "you just asked" cooldown
   log({ type: 'sent', cid: c.id, name: c.name, c: cents, note: note || 'Payment' });
+  bus.emit('log', { icon: '💸', cat: 'money', text: `Paid ${c.name} ${usd(cents)} on Sendro`, money: -cents / 100 });
   postToContact(c.id, `Sendro payment: ${usd(cents)}${note ? ' (' + note + ')' : ''}`, { me: true });
   toast(`💸 Sent ${usd(cents)} to ${first(c.name)}`);
   setTimeout(async () => {
@@ -170,12 +172,13 @@ function payRequest(rq) {
   const s = SS(); s.incoming = s.incoming.filter(r => r.id !== rq.id);
   const p = person(rq.cid); p.goodwill++; p.paidBack++; p.known = personaOf(rq.cid);
   log({ type: 'sent', cid: rq.cid, name: rq.name, c: rq.c, note: rq.item });
+  bus.emit('log', { icon: '💸', cat: 'money', text: `Paid ${rq.name} ${usd(rq.c)} for ${rq.item}`, money: -rq.c / 100 });
   toast(`💸 Paid ${first(rq.name)} ${usd(rq.c)}`);
   if (c) setTimeout(async () => {
     const t = await aiLine(c, `The player just paid your ${usd(rq.c)} request for ${rq.item}. Thank them in your voice.`, [rq.c]);
     postToContact(c.id, t || pickOf(thanks[personaOf(c.id)]), { ai: !!t, silent: true });
     // reliable payers earn a small thank-you gift once
-    if (p.paidBack >= 3 && !p.bonus) { p.bonus = true; setTimeout(() => { const gift = pickOf([777, 555, 1111]); receive(gift); log({ type: 'got', cid: c.id, name: c.name, c: gift, note: 'Reliability bonus' }); postToContact(c.id, `bonus for being so reliable: ${usd(gift)}. do not tell the others.`, { silent: true }); toast(`💸 ${first(c.name)} sent you ${usd(gift)}`); }, 5000); }
+    if (p.paidBack >= 3 && !p.bonus) { p.bonus = true; setTimeout(() => { const gift = pickOf([777, 555, 1111]); receive(gift); log({ type: 'got', cid: c.id, name: c.name, c: gift, note: 'Reliability bonus' }); bus.emit('log', { icon: '💸', cat: 'money', text: `${c.name} sent a ${usd(gift)} reliability bonus`, money: gift / 100 }); postToContact(c.id, `bonus for being so reliable: ${usd(gift)}. do not tell the others.`, { silent: true }); toast(`💸 ${first(c.name)} sent you ${usd(gift)}`); }, 5000); }
   }, rng.int(2500, 6000));
   return true;
 }

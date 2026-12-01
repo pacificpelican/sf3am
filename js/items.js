@@ -398,7 +398,7 @@ function dropItem(item, x, z) {
   sp.scale.set(0.5, 0.5, 1); sp.position.set(x, y + 0.45, z);
   (G.mode === 'inside' ? G.scene : G.worldGroup).add(sp);
   const pos = { x, z }, rec = { item, sp, pos, y: y + 0.45, t: 0, inside: G.mode === 'inside' };
-  rec.i = { id: 'items_pickup', pos, r: 2.0, label: item.name, actLabel: 'Pick up', act: () => { if (add(item)) { if (sp.parent) sp.parent.remove(sp); G.interact.remove(rec.i); pickups.splice(pickups.indexOf(rec), 1); } }, active: () => rec.inside === (G.mode === 'inside') };
+  rec.i = { id: 'items_pickup', pos, r: 2.0, label: item.name, actLabel: 'Pick up', act: () => { if (add(item)) { bus.emit('log', { icon: '🎁', cat: 'shop', text: `Picked up ${item.name}` }); if (sp.parent) sp.parent.remove(sp); G.interact.remove(rec.i); pickups.splice(pickups.indexOf(rec), 1); } }, active: () => rec.inside === (G.mode === 'inside') };
   G.interact.add(rec.i); pickups.push(rec);
   while (pickups.length > 12) { const o = pickups.shift(); if (o.sp.parent) o.sp.parent.remove(o.sp); G.interact.remove(o.i); }
 }
@@ -519,6 +519,7 @@ export function openShop(kind, b) {
     G.addMoney(-it.price); G.state.stats.itemsBought = (G.state.stats.itemsBought || 0) + 1;
     const f = flags(); (f.items_sold ||= {}); const key = soldKey(b, kind); (f.items_sold[key] ||= []).push(it.id);
     if (it.fn !== 'eat' || true) toast(`Bought ${it.name} for ${money(it.price)}.`);
+    bus.emit('log', { icon: '🛍', cat: 'shop', text: `Bought ${it.name} at ${(b && b.name) || 'a shop'}`, money: -it.price });
     sfx('coin'); sel = null; render();
   };
   openModal(name, root, { buttons: [{ label: 'Close' }] });
@@ -579,6 +580,7 @@ export function openPawn(b, presel) {
     const f = flags(); f.items_pawnStock ||= {}; const k = (b && b.id) || 'x'; (f.items_pawnStock[k] ||= []).push(rem); if (f.items_pawnStock[k].length > 6) f.items_pawnStock[k].shift();
     for (const kk of [...stockCache.keys()]) if (kk.includes(':pawn:')) stockCache.delete(kk);
     toast(`Sold ${rem.name} for ${money(o)}.`); sfx('coin'); sel = null; render();
+    bus.emit('log', { icon: '💰', cat: 'shop', text: `Sold ${rem.name} at ${(b && b.name) || 'the pawn shop'}`, money: o });
   };
   const buyPawn = (it) => {
     if (G.state.player.money < it.price) { toast('Not enough cash.'); return; }
@@ -589,6 +591,7 @@ export function openPawn(b, presel) {
     if (oi >= 0) own.splice(oi, 1); else { const f = flags(); f.items_sold ||= {}; (f.items_sold[soldKey(b, 'pawn')] ||= []).push(it.id); }
     for (const kk of [...stockCache.keys()]) if (kk.includes(':pawn:')) stockCache.delete(kk);
     toast(`Bought ${it.name}.`); sfx('coin'); sel = null; render();
+    bus.emit('log', { icon: '🛍', cat: 'shop', text: `Bought ${it.name} at ${(b && b.name) || 'the pawn shop'}`, money: -it.price });
   };
   openModal((b && b.name) || 'Pawn Shop', root, { buttons: [{ label: 'Close' }] });
   render();
@@ -610,7 +613,7 @@ export function sellToNpc(npc) {
   say(name, `Is that a ${it.name}?! I'll give you ${money(offer)} for it. Deal?`, {
     portrait: '🤩', tag: 'Offer',
     choices: [
-      { label: `Sell for ${money(offer)}`, fn: () => { if (remove(it.uid)) { G.addMoney(offer); G.state.stats.itemsSold = (G.state.stats.itemsSold || 0) + 1; toast(`Sold ${it.name} for ${money(offer)}.`); sfx('coin'); } } },
+      { label: `Sell for ${money(offer)}`, fn: () => { if (remove(it.uid)) { G.addMoney(offer); G.state.stats.itemsSold = (G.state.stats.itemsSold || 0) + 1; toast(`Sold ${it.name} for ${money(offer)}.`); sfx('coin'); bus.emit('log', { icon: '💰', cat: 'shop', text: `Sold ${it.name} to ${name}`, money: offer }); } } },
       { label: 'No thanks' },
     ],
   });

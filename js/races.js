@@ -576,7 +576,12 @@ async function closeOut(R) {
       G.state.stats.racesWon = (G.state.stats.racesWon || 0) + 1;
     }
     bus.emit('news', { title: R.won ? `${def.name}: victory!` : `${def.name} results`, body: (R.won ? def.newsWin : def.newsLose) || '' });
-  }
+    const pl = R.placeFinal, tm = R.time ? ` in ${Math.floor(R.time / 60)}:${(R.time % 60).toFixed(1).padStart(4, '0')}` : '';
+    bus.emit('log', {
+      icon: R.won ? '🏁' : '🚦', cat: 'race', text: `Race: ${def.name} — ${R.won ? 'finished first' : pl ? `finished ${pl}${pl === 2 ? 'nd' : pl === 3 ? 'rd' : 'th'}` : 'did not win'}${tm}`,
+      pts: R.won ? Math.round((def.reward?.points || 0) * (first ? 1 : 0.4)) : 0, money: rewardMoney,
+    });
+  } else if (R.abandoned) bus.emit('log', { icon: '🚧', cat: 'race', text: `Race: ${def.name} — abandoned` });
   const res = { id: def.id, won: !!R.won, place: R.placeFinal || 0, time: R.time || 0, completed: !!R.completed };
   const ret = R.ret;
   await fade(() => {

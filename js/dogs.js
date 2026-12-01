@@ -358,6 +358,7 @@ function returnWalk(success) {
     const reward = Math.round(20 + Math.min(15, w.dist / 60) + Math.random() * 3);
     G.addMoney(reward); G.state.stats.dogsWalked = (G.state.stats.dogsWalked || 0) + 1; G.state.stats.points = (G.state.stats.points || 0) + 10;
     toast(`🐕 Walk complete! Priya hands you ${money(reward)}.`);
+    bus.emit('log', { icon: '🐕', cat: 'pet', text: `Walked dog — ${BREED_NAME[w.breed]} (${w.name})${w.dist ? `, ${Math.round(w.dist)} m` : ''}`, pts: 10, money: reward });
     bus.emit('news', { title: 'Volunteer spotlight', body: `A volunteer took ${w.name}, a ${BREED_NAME[w.breed]}, for a ${Math.round(w.dist)} m stroll from the Hayes Green shelter.` });
     G.audio?.sfx?.('win');
   } else toast(`${w.name} goes back to the yard. Maybe next time!`);

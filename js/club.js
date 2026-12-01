@@ -209,6 +209,7 @@ function buyDrink() {
   if (G.state.player.money < DRINK) { toast('Not enough cash for a drink.'); return; }
   G.addMoney(-DRINK); G.state.stats.drinks = (G.state.stats.drinks || 0) + 1;
   G.audio?.sfx?.('pop'); toast('🍸 Fog Cutter — cheers!');
+  bus.emit('log', { icon: '🍸', cat: 'club', text: 'Had a Fog Cutter at Foundation', key: 'drink:club', gap: 2 });
   G.mods.interiors?.drink?.();
 }
 function bouncerTalk() {
@@ -503,7 +504,7 @@ function tryDance() {
   }
   P.dancing = true; W.danceBubbleT = 0;
   const f = flags();
-  if (!f.club_danced) { f.club_danced = true; toast('💃 Press , again (or just walk) to stop dancing.'); }
+  if (!f.club_danced) { f.club_danced = true; toast('💃 Press , again (or just walk) to stop dancing.'); bus.emit('log', { icon: '💃', cat: 'club', text: 'Danced on the floor at Foundation' }); }
   crowdReact('cheer', 3);
   return true;
 }
@@ -622,6 +623,7 @@ function endDJ(silent) {
   let bonus = 0;
   if (dur >= 60) { bonus = Math.round(peak * 0.3); if (bonus > 0) G.addMoney(bonus); G.state.stats.points = (G.state.stats.points || 0) + Math.round(peak / 10); }
   const d = W.djs[W.activeDJ] || W.djs[0];
+  bus.emit('log', { icon: '🎧', cat: 'club', text: `DJ set at Foundation — crowd peak ${peak}%`, pts: dur >= 60 ? Math.round(peak / 10) : 0, money: bonus });
   let line;
   if (peak >= 85) { line = `UNREAL. Did you see them on that drop? You can play here any night.${bonus ? ` Here's ${money(bonus)} from the door.` : ''}`; if (!f.club_news) { f.club_news = true; bus.emit('news', { title: 'A guest DJ turned Foundation upside down', body: `Regulars at the Foundation Nightclub say a guest DJ took over the booth and had the whole floor on its feet. Peak crowd energy: ${peak}%.` }); } }
   else if (peak >= 60) line = `Solid set! The room was with you.${bonus ? ` Take ${money(bonus)} for the tip jar.` : ''}`;

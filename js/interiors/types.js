@@ -82,7 +82,7 @@ function buildApartment(b, api) {
     hotspot(S, 'apt_gift', 2.6, 1.6, 2.2, 'Housewarming gift', 'Open the gift', () => {
       const f = G.state.flags; if (f.items_gift) return;
       if (G.mods.items && G.mods.items.add && G.mods.items.add('bubble_cannon')) {
-        f.items_gift = true; gift.visible = false;
+        f.items_gift = true; gift.visible = false; G.log({ icon: '🎁', cat: 'shop', text: 'Opened the housewarming gift: Bubble Cannon' });
         say('Note', '"Welcome to the city! Fog is free, joy is not. Hold it up and press . — D." Inside is a Bubble Cannon!', { portrait: '🎁', tag: 'Gift' });
       }
     });

@@ -45,6 +45,7 @@ export function addContact(info, o = {}) {
   const c = { id: info.id, name: info.name, title: info.title, info, muted: false, unread: 0, thread: [], last: { day: G.clock.day, hour: G.clock.hour, t: Date.now() } };
   st.contacts[info.id] = c;
   toast(`📱 ${info.name} saved to your contacts`);
+  bus.emit('log', { icon: '📇', cat: 'people', text: `Saved ${info.name}'s number` });
   G.audio?.sfx?.('pop');
   if (o.greet) setTimeout(() => deliver(c, { text: pickLine([`hey it's ${info.name.split(' ')[0]}, saving your number :)`, `${info.name.split(' ')[0]} here. now you have my number, use it`, 'got you in my phone. text me!']), ai: false }), 4000 + Math.random() * 4000);
   return c;

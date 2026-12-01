@@ -8,6 +8,7 @@ export function recordBlackjackResult(r) {
   const f = G.state.flags;
   f.cards_played = (f.cards_played || 0) + 1;
   if (r.res > 0) { f.cards_wins = (f.cards_wins || 0) + 1; G.state.stats.points = (G.state.stats.points || 0) + 1; }
+  if (r.kind === 'blackjack') G.log({ icon: '🃏', cat: 'place', text: 'Blackjack! A natural 21', money: r.amount, pts: 1 });
 }
 
 export function newBlackjackTable() {

@@ -49,6 +49,8 @@ export const bus = {
 };
 
 export const $ = (s, r = document) => r.querySelector(s);
+/** Journal hook for the Data Broker app: G.log({icon, text, cat, pts, money, key, gap}). */
+G.log = (e) => bus.emit('log', e);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
