@@ -25,7 +25,7 @@ const S = {
   perf: null, nextPerf: null, lastId: null, tier: 'open',
   bits: [], inserts: [], line: null, beat: 0, delivered: 0, pending: false, copHold: false, rec: null,
   pos: { x: CLUB.wings.on.x, z: CLUB.wings.on.z }, face: 0, pose: 'stand', speed: 0, visible: false, laugh: 0, lookAt: null,
-  log: [], logId: 0,
+  log: [], logId: 0, aiAct: -1, aiRetry: 0,
 };
 /** What the player is doing in the room (only while inside). */
 const W = {
@@ -152,7 +152,16 @@ function startSet(skipOpener) {
   if (skipOpener) S.bits.splice(0, 1 + (rng.next() < 0.5 ? 1 : 0));
   S.inserts = []; S.line = null; S.beat = skipOpener ? 1.2 : 0.8; S.delivered = skipOpener ? 1 : 0; S.state = 'set'; S.t = 0; S.act++;
   S.rec = skipOpener ? null : { perfId: perf.id, name: perf.name, style: perf.style, tier: S.tier, day: G.clock.day, hour: G.clock.hour, items: [] };
-  if (ai.available && watched()) fetchAiSet(perf, S.tier, S.act, n);
+  S.aiAct = -1; S.aiRetry = 0;
+  maybeAiSet();
+}
+
+/** Asks for AI material for the current set once someone is watching; retried after a failure and when a viewer joins mid-set. */
+function maybeAiSet() {
+  if (S.state !== 'set' || !S.perf || S.aiAct === S.act || S.bits.length < 3 || G.time < S.aiRetry || !ai.available || !watched()) return;
+  const act = S.act, perf = S.perf;
+  S.aiAct = act;
+  fetchAiSet(perf, S.tier, act, S.bits.length).then(ok => { if (!ok && S.act === act) { S.aiAct = -1; S.aiRetry = G.time + 12; } });
 }
 
 async function fetchAiSet(perf, tier, tok, n) {
@@ -160,10 +169,15 @@ async function fetchAiSet(perf, tier, tok, n) {
     + `Write ${n} short, original bits in their voice, each 1-2 sentences (max 40 words), PG-13, no slurs, no real people or brands. Use San Francisco life (fog, hills, robotaxis, the streetcar, sea lions, rent) where it fits. `
     + `The first bit is an opener, the last is a closer. Respond ONLY as JSON: {"bits":["...","..."]}`;
   const r = await ai.chat({ system: sys, messages: [{ role: 'user', content: `Day ${G.clock.day}, about ${Math.floor(G.clock.hour)}:00. Write the set.` }], json: true, max_tokens: 420, timeout: 15000 });
-  if (!r || tok !== S.act || S.perf !== perf || S.state !== 'set') return;
+  if (!r) return false;
+  if (tok !== S.act || S.perf !== perf || S.state !== 'set') return true;
   const j = ai.parseJSON(r.text), bits = j && Array.isArray(j.bits) ? j.bits.map(b => clean(b, 280)).filter(b => b.length > 12 && !/as an ai/i.test(b)) : [];
-  if (bits.length < 3) return;
-  S.bits = bits.slice(S.delivered > 0 ? 1 : 0, n + 1).map(text => ({ kind: 'bit', text, ai: true }));
+  const cur = S.bits.length;
+  if (bits.length < Math.min(3, cur)) return false;
+  // Replace the bits still to come; later in a set, the tail of the written set (ending on the closer) is used.
+  const take = (S.delivered > 0 ? bits.slice(-cur) : bits.slice(0, cur)).map(text => ({ kind: 'bit', text, ai: true }));
+  S.bits.splice(0, take.length, ...take);
+  return true;
 }
 
 function endSet() {
@@ -212,7 +226,7 @@ function simUpdate(dt) {
     case 'bow': if (S.t > 2.4) { S.state = 'walkOff'; S.t = 0; } return;
     case 'walkOff': if (walk(CLUB.wings.off, 1.7) || S.t > 6) { S.visible = false; S.speed = 0; S.pose = 'stand'; S.state = 'gap'; S.t = 0; S.serial++; } return;
     case 'gap': if (S.t > 3.4 + (S.copHold ? 99 : 0)) { if ((D().comedians || []).length) beginAct(false); } return;
-    case 'set': break;
+    case 'set': maybeAiSet(); break;
     default: return;
   }
   // performing
