@@ -334,7 +334,7 @@ Where the "knobs" are:
 | Server database (`sqlite`/`mysql`/`file`) | `config.php` → `db` (override in `config.local.php`) |
 | AI engine | `config.php` → `ai.ollama` (local, `model`, `url`, `timeout`) and `ai.cloud` (OpenAI-compatible `url`, `key`, `model`); put secrets in the git-ignored `config.local.php` (example: `config.local.example.php`) |
 
-The AI client ([`js/ai.js`](js/ai.js)) tries the PHP proxy, then a local Ollama directly, then returns `null`, and callers use their written fallback. A new feature that uses AI should follow that pattern: `const r = await ai.chat({ system, messages, json, max_tokens })`, and when `r` is `null`, fall back to data you ship in `data/`.
+The AI client ([`js/ai.js`](js/ai.js)) tries the PHP proxy, then a local Ollama directly, then returns `null`, and callers use their written fallback. A new feature that uses AI should follow that pattern: `const r = await ai.chat({ system, messages, json, max_tokens })`, and when `r` is `null`, fall back to data you ship in `data/`. Every call site words its own tone rules; see [AI_CONTENT.md](AI_CONTENT.md) for the call-site inventory and how to loosen or tighten them.
 
 ## Saves and compatibility
 - Saves store the player's position, inventory, clock, stats and `flags` (plus the story and race progress). They store ids, not data, so:
