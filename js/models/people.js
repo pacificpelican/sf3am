@@ -183,9 +183,10 @@ function hair(b, a, HY) {
     cap(0.1, 0.112, 0.11, 0.012, -0.025);
     if (st === 'bob') {
       const L = a.hairLen;
-      b.sph([0, HY - 0.045 * L, -0.03], [0.112, 0.085 + 0.05 * (L - 1), 0.108], h, HEAD, { w: 10, h: 7 });
-      b.sph([-0.09, HY - 0.05, 0.015], [0.03, 0.07 * L, 0.05], h, HEAD, { w: 5, h: 5 });
-      b.sph([0.09, HY - 0.05, 0.015], [0.03, 0.07 * L, 0.05], h, HEAD, { w: 5, h: 5 });
+      // keep the lower volume behind the jaw so it doesn't read as a beard under the chin
+      b.sph([0, HY - 0.045 * L, -0.07], [0.112, 0.085 + 0.05 * (L - 1), 0.092], h, HEAD, { w: 10, h: 7 });
+      b.sph([-0.092, HY - 0.04, -0.01], [0.03, 0.06 * L, 0.045], h, HEAD, { w: 5, h: 5 });
+      b.sph([0.092, HY - 0.04, -0.01], [0.03, 0.06 * L, 0.045], h, HEAD, { w: 5, h: 5 });
       if (L > 1.2) b.loft([{ p: [0, HY - 0.06, -0.07], r: [0.1, 0.05], c: h }, { p: [0, HY - 0.16, -0.065], r: [0.105, 0.05], c: h }, { p: [0, HY - 0.22, -0.06], r: [0.095, 0.04], c: h }, { p: [0, HY - 0.25, -0.055], r: [0, 0], c: h }], 9, { bone: HAIR });
     } else if (st === 'long') {
       b.loft([{ p: [0, HY - 0.0, -0.075], r: [0.104, 0.06], c: h }, { p: [0, HY - 0.12, -0.085], r: [0.11, 0.06], c: h }, { p: [0, HY - 0.26, -0.085], r: [0.115, 0.055], c: h }, { p: [0, HY - 0.39, -0.075], r: [0.1, 0.045], c: h }, { p: [0, HY - 0.43, -0.07], r: [0, 0], c: h }], 10, { bone: HAIR });
@@ -257,7 +258,13 @@ function accessories(b, a, HY, hipY, shY, skin) {
       b.box([0.045, shY - 0.17, 0.103], [0.07, 0.025, 0.026], shade(c, 0.75), CHEST, { r: [0, 0, 0.08] });
     } else if (ac === 'bag') {
       const c = a.P.hawaii ? 0x2f7f86 : (a.female ? a.accent : 0x5a4636);
-      b.box([-0.02, hipY + 0.3, 0.115], [0.026, 0.64, 0.014], shade(c, 0.7), CHEST, { r: [0, 0, -0.5], ao: 0 });
+      // strap runs from the shoulder opposite the bag down across the chest to the bag, hugging the torso
+      const strap = [];
+      for (let i = 0; i <= 7; i++) {
+        const t = i / 7, x = -0.115 + 0.285 * t;
+        strap.push({ p: [x, hipY + 0.54 - 0.5 * t, 0.012 + 0.11 * Math.sqrt(Math.max(0.15, 1 - (x / 0.168) ** 2))], r: [0.022, 0.007], c: shade(c, 0.7), n: 3 });
+      }
+      b.loft(strap, 6, { bone: CHEST });
       b.sph([0.19, hipY - 0.03, 0.02], [0.065, 0.075, 0.1], c, HIPS, { w: 8, h: 6 });
       b.box([0.19, hipY + 0.012, 0.075], [0.07, 0.03, 0.03], shade(c, 0.75), HIPS, { ao: 0 });
     }
