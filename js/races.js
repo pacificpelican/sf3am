@@ -5,6 +5,7 @@ import { toast, say, fade, closeDialogue } from './ui.js';
 import { input } from './input.js';
 import { buildRoute, sampleRoute, speedProfile, wrapIdx, auditRoute } from './races/route.js';
 import { buildVisuals } from './races/visuals.js';
+import { reconcileRaceUnlocks, raceReward } from './races/progress.js';
 
 export let active = null;
 const defs = new Map();
@@ -21,7 +22,11 @@ const _s = { x: 0, z: 0, tx: 0, tz: 0, y: 0, h: 0 }, _t = { x: 0, z: 0, tx: 0, t
 const ord = n => (['', '1st', '2nd', '3rd', '4th', '5th'][n] || n + 'th');
 const hexNum = c => (typeof c === 'number' ? c : parseInt(String(c || '#7a2f8f').replace('#', ''), 16));
 const fmtT = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-const RS = () => (G.state.flags.races ||= { won: {}, done: {}, best: {} });
+const RS = () => {
+  const rs = (G.state.flags.races ||= {});
+  rs.won ||= {}; rs.done ||= {}; rs.best ||= {};
+  return rs;
+};
 
 // ------------------------------------------------------------------ module lifecycle
 export async function init() {
@@ -35,12 +40,16 @@ export async function init() {
     buildRegistrationStands();
   }
   injectCss();
+  reconcileRaceUnlocks(G.state.flags);
   hudEl = $('#race-hud');
   const hud = $('#hud');
   if (hud) {
     countEl = document.createElement('div'); countEl.id = 'race-count'; countEl.className = 'hidden'; hud.append(countEl);
   }
-  bus.on('state:loaded', () => { if (active) cleanup(true); });
+  bus.on('state:loaded', () => {
+    reconcileRaceUnlocks(G.state.flags);
+    if (active) cleanup(true);
+  });
   bus.on('game:start', () => { if (active) cleanup(true); });
 }
 
@@ -570,16 +579,20 @@ async function closeOut(R) {
     if (!rs.best[def.id] || R.time < rs.best[def.id]) rs.best[def.id] = Math.round(R.time * 10) / 10;
     if (R.won) {
       rs.won[def.id] = (rs.won[def.id] || 0) + 1;
-      rewardMoney = Math.round((def.reward?.money || 0) * (first ? 1 : 0.4));
+      const reward = raceReward(def, first ? 0 : 1);
+      rewardMoney = reward.money;
       if (rewardMoney) G.addMoney(rewardMoney);
-      G.state.stats.points = (G.state.stats.points || 0) + (def.reward?.points || 0) * (first ? 1 : 0.4);
+      G.state.stats.points = (G.state.stats.points || 0) + reward.points;
       G.state.stats.racesWon = (G.state.stats.racesWon || 0) + 1;
     }
+    reconcileRaceUnlocks(G.state.flags);
+    const saving = G.actions?.save?.(true);
+    if (saving?.catch) saving.catch(e => console.warn('[races] progress save failed', e));
     bus.emit('news', { title: R.won ? `${def.name}: victory!` : `${def.name} results`, body: (R.won ? def.newsWin : def.newsLose) || '' });
     const pl = R.placeFinal, tm = R.time ? ` in ${Math.floor(R.time / 60)}:${(R.time % 60).toFixed(1).padStart(4, '0')}` : '';
     bus.emit('log', {
       icon: R.won ? '🏁' : '🚦', cat: 'race', text: `Race: ${def.name} — ${R.won ? 'finished first' : pl ? `finished ${pl}${pl === 2 ? 'nd' : pl === 3 ? 'rd' : 'th'}` : 'did not win'}${tm}`,
-      pts: R.won ? Math.round((def.reward?.points || 0) * (first ? 1 : 0.4)) : 0, money: rewardMoney,
+      pts: R.won ? raceReward(def, first ? 0 : 1).points : 0, money: rewardMoney,
     });
   } else if (R.abandoned) bus.emit('log', { icon: '🚧', cat: 'race', text: `Race: ${def.name} — abandoned` });
   const res = { id: def.id, won: !!R.won, place: R.placeFinal || 0, time: R.time || 0, completed: !!R.completed };

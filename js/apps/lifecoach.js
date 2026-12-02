@@ -86,8 +86,8 @@ export function renderLifeCoach(root) {
     ['Life Coach', true, 'Goals and progress'],
     ['Cracker', !!flags.crackerOwned, 'Profile scanner from Fillmore Circuits'],
     ['Bloopy', !!flags.bloopyOwned, 'AI assistant: plug into LENNY at Bloopy Labs (South of Market)'],
-    ['Hot Rod rental', !!flags.races_firstRaceDone, 'Complete your first race'],
-    ['Horse rental', !!flags.races_firstHorseRaceDone, 'Complete the Polo Derby'],
+    ['Hot Rod rental', !!flags.races_firstRaceDone, 'Finish any race'],
+    ['Horse rental', !!flags.races_firstHorseRaceDone, 'Finish the Polo Derby'],
     ['Foundation guest list', !!flags.club_friend, 'Perform a crowd-pleasing DJ set'],
   ];
   for (const [name, unlocked, detail] of unlocks) root.append(row(name, unlocked ? 'Unlocked' : 'Locked', detail));

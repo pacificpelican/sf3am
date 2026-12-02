@@ -10,8 +10,8 @@ const RENTALS = [
   { kind: 'suv', name: 'SUV', icon: '🚐', price: 35, note: 'Roomy and tall' },
   { kind: 'scooter', name: 'Scooter', icon: '🛵', price: 15, note: 'Nimble on hills' },
   { kind: 'bike', name: 'Bicycle', icon: '🚲', price: 8, note: 'Use the green bike lanes' },
-  { kind: 'hotrod', name: 'Hot Rod', icon: '🔥', price: 60, note: 'Unlocked after your first race', needs: 'races_firstRaceDone' },
-  { kind: 'horse', name: 'Horse', icon: '🐎', price: 40, note: 'Unlocked after the Polo Derby', needs: 'races_firstHorseRaceDone' },
+  { kind: 'hotrod', name: 'Hot Rod', icon: '🔥', price: 60, note: 'Finish any race to unlock', needs: 'races_firstRaceDone' },
+  { kind: 'horse', name: 'Horse', icon: '🐎', price: 40, note: 'Finish the Polo Derby to unlock', needs: 'races_firstHorseRaceDone' },
 ];
 const FALLBACK_DEF = {
   sedan: { maxSpeed: 22, accel: 9, brake: 18, turn: 1.9, reverse: 6, len: 4.4, radius: 1.4, wheelR: 0.35 },

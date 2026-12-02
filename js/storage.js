@@ -150,12 +150,18 @@ export async function saveGame(state) {
   storage.lastSaved = Date.now();
   return { ok: true, server };
 }
+export function newestSave(serverState, localState) {
+  if (!serverState) return localState;
+  if (!localState) return serverState;
+  return (Number(localState.savedAt) || 0) > (Number(serverState.savedAt) || 0) ? localState : serverState;
+}
 export async function loadGame() {
+  const local = await kvGet(saveKey());
   if (storage.php && storage.user) {
     const r = await post('save.php', { action: 'load' }, 6000);
-    if (r && r.ok && r.state) return r.state;
+    return newestSave(r && r.ok ? r.state : null, local);
   }
-  return await kvGet(saveKey());
+  return local;
 }
 export async function hasSave() { return !!(await loadGame()); }
 export async function deleteLocalSave() { await kvDel(saveKey()); }
