@@ -12,12 +12,19 @@ function check(bool $condition, string $message): void
     $tests++;
     if (!$condition) {
         $failures[] = $message;
+        fwrite(STDOUT, "  FAIL  {$message}" . PHP_EOL);
+    } else {
+        fwrite(STDOUT, "  PASS  {$message}" . PHP_EOL);
     }
 }
 
 function same(mixed $expected, mixed $actual, string $message): void
 {
-    check($expected === $actual, $message . ': expected ' . var_export($expected, true) . ', got ' . var_export($actual, true));
+    if ($expected === $actual) {
+        check(true, $message);
+        return;
+    }
+    check(false, $message . ': expected ' . var_export($expected, true) . ', got ' . var_export($actual, true));
 }
 
 function temporary_dir(): string
@@ -75,8 +82,9 @@ try {
 }
 
 if ($failures !== []) {
+    fwrite(STDERR, PHP_EOL . "PHP tests failed:" . PHP_EOL);
     fwrite(STDERR, implode(PHP_EOL, $failures) . PHP_EOL);
     exit(1);
 }
 
-echo "PHP tests: {$tests} passed" . PHP_EOL;
+echo PHP_EOL . "PHP tests: {$tests} passed" . PHP_EOL;
