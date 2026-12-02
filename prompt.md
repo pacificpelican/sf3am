@@ -34,7 +34,7 @@
 - coder's challenge: you complete a character or two in a simple HTML element and when that happens the element does a cool melting graphic and you get points and when you are wrong it goes on fire (can recycle front end code from the game or wherever; please no "foo bar")* ☑️
 - Tokyo Harbor game (as described in another draft ⬇️) ☑️
 - AR headset game where you see dinosaurs and colors turn light and tropical; and people make comments when they see you with it on, usually "whatever tech bro" type of attitude but sometimes enthusiastic drivel like "that's edge tech yo" ☑️
-- Prediction markets app where you bet on horse races and over/under on the BPM at Foundation Nightclub and how many times the streetcar will be late that day and whether it will rain in a given day, etc.*
+- Adverse Incentives: - Prediction markets app where you bet on horse races and how high Lake Shasta will get and whether HorseCoin (a made up crypto) will go up or down and how many times the streetcar will be late that day and whether it will rain in a given day, etc.* ☑️ ☑️
 - Sendro app where you can request money from people you know or pay them ☑️
 - an app version of the game's current blackjack mini-game, with horse graphic themes, called BlackHorse ☑️
 - an app called Data Broker which has the motto "everything the system knows about you" and is actually just a chronological timestamped log of all the stuff that happened in the game (of significance or whatever, not "turned left on foot" more like "entered race--finished first" or "walked dog--dalmation (Lenny)" or whatever) just like a journal of what the player has done and when, simplified ☑️
@@ -44,7 +44,7 @@
 
 * AI assisted where possible (other apps may also use AI)
 
-# Tokyo Harbor game
+# Tokyo Harbor game ⚓
 - evade all the other boats and ships in your vessel
 - the player is in a small ship that is larger than most boats but much smaller than large container ships
 - The player sees a third person view of the ship from above

@@ -1,4 +1,4 @@
-// SF3AM phone apps: SF3AM Store (download/delete apps), Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Bloopy (installed at Bloopy Labs), Developer (only while plugged into the LENNY computer), Life Coach, Bird Monitor, Coder's Challenge, BlackHorse, Scaffold, NextGossip, Sendro, AR Headset, Data Broker, Tokyo Harbor, Bag, Camera.
+// SF3AM phone apps: SF3AM Store (download/delete apps), Car Rental, News, Map (+ waypoint beacon), Cracker, Messages, Helper (AI agent console), Bloopy (installed at Bloopy Labs), Developer (only while plugged into the LENNY computer), Life Coach, Bird Monitor, Coder's Challenge, BlackHorse, Scaffold, NextGossip, Sendro, Adverse Incentives, AR Headset, Data Broker, Tokyo Harbor, Bag, Camera.
 // API: init, update, setWaypoint(x,z,name), clearWaypoint(), taxiTo(dest), openProfile(npc), setCrackerOn(bool), pushMessage({from,text}), notify({title,body}), unreadNews(), allPois().
 import { G, bus, el, esc, clockStr, $ } from './core.js';
 import { registerApp, openPhone, closePhone } from './phoneshell.js';
@@ -22,6 +22,7 @@ import { renderSendro, initSendro, updateSendro, pendingRequests } from './apps/
 import { renderAR, initAR, updateAR, isWearing, removeHeadset } from './apps/ar.js';
 import { renderBroker, closeBroker, initBroker, unread as unreadBroker } from './apps/databroker.js';
 import { renderHarbor, closeHarbor } from './apps/harbor.js';
+import { renderAdverse, closeAdverse, initAdverse, updateAdverse } from './apps/adverse.js';
 import { renderBloopy, closeBloopy } from './apps/bloopy.js';
 import { renderDeveloper, closeDeveloper, updateDeveloper, isConnected as developerConnected } from './apps/developer.js';
 import { resetSales } from './apps/salesdesk.js';
@@ -48,7 +49,7 @@ let mapStop = null, hookedStart = false;
 export async function init() {
   if (!G.data.news || !G.data.news.headlines) { try { const r = await fetch('data/news.json'); if (r.ok) G.data.news = await r.json(); } catch { /* optional */ } }
   injectCss();
-  initWaypoint(); initCracker(); initMessages(); initHelper(); initScaffold(); initGossip(); initSendro(); initAR(); initBroker();
+  initWaypoint(); initCracker(); initMessages(); initHelper(); initScaffold(); initGossip(); initSendro();   initAR(); initBroker(); initAdverse();
   initStore();
   bus.on('store:remove', id => { if (id === 'ar') removeHeadset(); else if (id === 'cracker') setOn(false); });
 
@@ -67,6 +68,7 @@ export async function init() {
   registerApp({ id: 'harbor', name: 'Tokyo Harbor', icon: '⚓', color: '#1f6fb5', render: renderHarbor, onClose: closeHarbor });
   registerApp({ id: 'databroker', name: 'Data Broker', icon: '🗂', color: '#2f3a44', badge: unreadBroker, render: renderBroker, onClose: closeBroker });
   registerApp({ id: 'ar', name: 'AR Headset', icon: '🥽', color: '#0e9aa7', render: renderAR });
+  registerApp({ id: 'adverse', name: 'Adverse Incentives', icon: '📉', color: '#8a1f3d', render: renderAdverse, onClose: closeAdverse });
   registerApp({ id: 'sendro', name: 'Sendro', icon: '💸', color: '#1f8f5a', badge: pendingRequests, render: renderSendro });
   registerApp({ id: 'gossip', name: 'NextGossip', icon: '🗣️', color: '#d9622b', badge: unreadGossip, render: renderGossip, onClose: closeGossip });
   registerApp({ id: 'scaffold', name: 'Scaffold', icon: '🎧', color: '#3b1f8f', render: renderScaffold, onClose: closeScaffold });
@@ -97,6 +99,7 @@ export function update(dt) {
   updateComedyApp(dt);
   updateScaffold();
   updateGossip(dt);
+  updateAdverse();
   if (isInstalled('sendro')) updateSendro(dt);
   if (isInstalled('ar') || isWearing()) updateAR(dt);
   updateDeveloper();

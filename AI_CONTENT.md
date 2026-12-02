@@ -130,6 +130,7 @@ Where the model is prompted and the tone wording found when this document was wr
 | [`js/apps/genapps.js`](js/apps/genapps.js) (chat, adventure, generator) | `${ai.tone}`; chat also "never mention apps or games" |
 | [`js/apps/gossip.js`](js/apps/gossip.js) `persona` | `${ai.tone}`, plus "no real people or brands" |
 | [`js/apps/sendro.js`](js/apps/sendro.js) | `${ai.tone}` |
+| [`js/apps/adverse.js`](js/apps/adverse.js) (daily market wrap) | `${ai.tone}`, plus "use only those facts and numbers" |
 | [`js/apps/databroker.js`](js/apps/databroker.js) | `${ai.tone}`, plus "lighthearted" |
 | [`js/apps/news.js`](js/apps/news.js) | "witty… gently quirky" |
 | [`js/apps/harbor.js`](js/apps/harbor.js) | "lighthearted casual boat game" |

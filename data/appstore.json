@@ -19,6 +19,7 @@
     { "id": "blackhorse", "category": "Games", "desc": "Blackjack, dressed as a day at the races." },
     { "id": "harbor", "category": "Games", "start": "available", "desc": "Steer a cargo ship into the Port of Tokyo without hitting a thing." },
     { "id": "sendro", "category": "Finance", "start": "available", "desc": "Send and request money from friends." },
+    { "id": "adverse", "category": "Finance", "start": "available", "desc": "Prediction markets: horse races, Lake Shasta, HorseCoin, the streetcar and the weather." },
     { "id": "ar", "category": "Tools", "start": "available", "desc": "Put on the AR headset and see the city differently." },
     { "id": "coder", "category": "Games", "start": "available", "desc": "Finish the missing characters in a bit of HTML. Wrong answers burn." },
     { "id": "cracker", "category": "Tools", "found": "crackerOwned", "desc": "Profile scanner. Hex codes over everyone's head." },
