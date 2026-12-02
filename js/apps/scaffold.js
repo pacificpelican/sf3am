@@ -5,8 +5,12 @@ import { CHANNELS, DEFAULT_CHANNEL, setChannel, setVolume, skip, nowPlaying, key
 
 let poll = null;
 
+const GROOVE_LABELS = { 'nu-jazz': 'nu-jazz', fusion80s: '80s fusion', modal: 'modal', waltz: 'jazz waltz' };
+const LEAD_LABELS = { flugel: 'flugelhorn', vibes: 'vibes', flute: 'flute', rhodes: 'Rhodes' };
+
 function trackMeta(ch, t) {
   if (ch.engine === 'jazz') return `${keyName(t.key, true)} ${t.form === 'blues' ? 'blues' : t.form === 'minor' ? 'minor' : 'major'} · ${t.bpm} BPM`;
+  if (ch.engine === 'portland') return `${keyName(t.key, true)} ${GROOVE_LABELS[t.groove] || 'modern'} · ${LEAD_LABELS[t.lead] || 'keys'} · ${t.bpm} BPM`;
   return `${keyName(t.key)} ${ch.engine === 'rock' ? 'major' : 'minor'} · ${t.bpm} BPM`;
 }
 

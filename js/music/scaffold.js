@@ -5,6 +5,7 @@ import { G, bus, rng } from '../core.js';
 import { ai } from '../ai.js';
 import { DJEngine } from '../club/engine.js';
 import { JazzEngine, FORMS } from './jazz.js';
+import { PortlandJazzEngine, GROOVES, LEADS, PROGRESSIONS, parseProgression } from './portland.js';
 
 export const DEFAULT_CHANNEL = 'sfo';
 export const CHANNELS = [
@@ -31,6 +32,13 @@ export const CHANNELS = [
     artists: ['The Rampart Five', 'Delphine Marchand Trio', 'Big Eddie Thibodeaux', 'Cora Lee Dupree Quartet', 'Louis Fontenot Sextet', 'Sweets Beaumont'],
   },
   {
+    id: 'portland', name: 'Portland Jazz', genre: 'Modern jazz', icon: '🎹', color: '#2a7f6b', blurb: 'Rainy-night Rhodes, fretless bass, breathy horns and 80s-tinged modern grooves.',
+    engine: 'portland', bpm: [80, 122], keys: [2, 5, 10, 0, 7, 3, 9], len: 32,
+    place: ['Hawthorne', 'Burnside', 'Willamette', 'Division', 'Alberta', 'St. Johns', 'Laurelhurst', 'Pearl District'],
+    words: ['Rainlight', 'Overcast', 'Velvet', 'Drift', 'Skyline', 'Cedar', 'Nocturne', 'Afterglow', 'Bridge', 'Glass'],
+    artists: ['Milo Vance Trio', 'Soraia & the Keys', 'The Burnside Collective', 'Nolan Reyes Quartet', 'Cascadia Electric', 'Tessa Park Ensemble'],
+  },
+  {
     id: 'rocksalt', name: 'Rock Salt', genre: 'Rock', icon: '🤘', color: '#b33d2e', blurb: 'Gritty guitars, steady backbeats and riffs with a little San Francisco edge.',
     engine: 'rock', bpm: [102, 138], keys: [4, 9, 7, 2, 0, 11, 5], len: 48, drops: [16, 36],
     place: ['Mission', 'Ocean Beach', 'The Embarcadero', 'Potrero Hill', 'Bay Bridge', 'Twin Peaks', 'The Castro'],
@@ -46,8 +54,13 @@ const MOOD_TIMBRE = { warm: 0.35, bright: 0.75, dark: 0.22, dreamy: 0.5 };
 const ADJ = {
   house: ['Sunny', 'Velvet', 'Midnight', 'Electric', 'Soft', 'Hot'], trance: ['Endless', 'Distant', 'Silver', 'Hollow', 'Rising', 'Last'],
   jazz: ['Blue', 'Lazy', 'Smoky', 'Sweet', 'Back Alley', 'Satin'],
+  portland: ['Misty', 'Amber', 'Electric', 'Velvet', 'Midnight', 'Rainy'],
   rock: ['Burning', 'Broken', 'Chrome', 'Heavy', 'Live Wire', 'Wild'],
 };
+const PORTLAND_MOTIFS = [
+  [0, 2, 4, 3, 1], [0, 3, 2, 4, 5], [2, 1, 0, 3, 2],
+  [0, 1, 3, 5, 4], [4, 2, 1, 0, 2], [0, 2, 1, 4, 3],
+];
 
 const S = { channel: DEFAULT_CHANNEL, volume: 0.8, engine: null, engineChannel: null, track: null, queue: [], startBar: 0, dropped: new Set(), level: -1, fetching: false, coolUntil: 0, clubActive: false };
 
@@ -69,6 +82,16 @@ function finishTrack(ch, t) {
   if (ch.engine === 'jazz') {
     t.form = rng.pick(['blues', 'standard', 'minor']);
     t.len = FORMS[t.form].length * (t.form === 'blues' ? 3 : 4);
+  } else if (ch.engine === 'portland') {
+    const grooveKeys = Object.keys(GROOVES);
+    t.groove = GROOVES[t.groove] ? t.groove : rng.pick(grooveKeys);
+    const g = GROOVES[t.groove];
+    if (!t.ai) t.bpm = rng.int(g.bpm[0], g.bpm[1]);
+    t.lead = LEADS.includes(t.lead) ? t.lead : rng.pick(LEADS);
+    if (!Array.isArray(t.progression) || t.progression.length < 4) t.progression = rng.pick(PROGRESSIONS[t.groove]);
+    if (!Array.isArray(t.motif) || t.motif.length < 3) t.motif = rng.pick(PORTLAND_MOTIFS);
+    t.swing = typeof t.swing === 'number' ? t.swing : g.swing;
+    t.len = ch.len;
   } else { t.len = ch.len; t.drops = ch.drops; }
   return t;
 }
@@ -77,10 +100,14 @@ async function fetchAITracks(ch) {
   if (S.fetching || !ai.available || performance.now() < S.coolUntil) return;
   S.fetching = true;
   try {
+    const isPortland = ch.engine === 'portland';
+    const prompt = isPortland
+      ? `Compose 3 original modern jazz tracks for "${ch.name}" as {"tracks":[{"title":"2-4 words","artist":"made-up modern jazz artist or trio, not a real musician","key":"e.g. D or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy","groove":"nu-jazz|fusion80s|modal|waltz","lead":"flugel|vibes|flute|rhodes","chords":["4 to 8 modern jazz chord symbols like Dm11, G13, Cmaj9, A7alt"],"motif":[4 to 6 integer scale-degree steps between -3 and 5]}]}. Flavor: ${ch.blurb}`
+      : `Invent 3 new tracks for this channel as {"tracks":[{"title":"2-4 words","artist":"made-up artist, not a real musician","key":"e.g. A or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy"}]}. Flavor: ${ch.blurb}`;
     const res = await ai.chat({
       system: `You are the programmer of "${ch.name}", a fictional ${ch.genre} radio channel inside a San Francisco video game. Reply with JSON only.`,
-      messages: [{ role: 'user', content: `Invent 3 new tracks for this channel as {"tracks":[{"title":"2-4 words","artist":"made-up artist, not a real musician","key":"e.g. A or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy"}]}. Flavor: ${ch.blurb}` }],
-      json: true, max_tokens: 260, timeout: 9000,
+      messages: [{ role: 'user', content: prompt }],
+      json: true, max_tokens: isPortland ? 460 : 260, timeout: isPortland ? 11000 : 9000,
     });
     const j = res && ai.parseJSON(res.text);
     for (const x of (j && Array.isArray(j.tracks) ? j.tracks : [])) {
@@ -88,7 +115,18 @@ async function fetchAITracks(ch) {
       if (!x || typeof x.title !== 'string' || typeof x.artist !== 'string' || key == null || !Number.isFinite(bpm)) continue;
       const title = x.title.trim().slice(0, 40), artist = x.artist.trim().slice(0, 40);
       if (title.length < 2 || artist.length < 2) continue;
-      S.queue.push(finishTrack(ch, { id: `${ch.id}:ai:${Math.floor(Math.random() * 1e9).toString(36)}`, title, artist, key, bpm: Math.max(ch.bpm[0], Math.min(ch.bpm[1], bpm)), timbre: MOOD_TIMBRE[x.mood] ?? 0.5, ai: true }));
+      const base = { id: `${ch.id}:ai:${Math.floor(Math.random() * 1e9).toString(36)}`, title, artist, key, bpm: Math.max(ch.bpm[0], Math.min(ch.bpm[1], bpm)), timbre: MOOD_TIMBRE[x.mood] ?? 0.5, ai: true };
+      if (isPortland) {
+        if (GROOVES[x.groove]) base.groove = x.groove;
+        if (LEADS.includes(x.lead)) base.lead = x.lead;
+        const prog = parseProgression(x.chords, key);
+        if (prog) base.progression = prog;
+        if (Array.isArray(x.motif)) {
+          const m = x.motif.map(n => Math.round(+n)).filter(n => Number.isFinite(n)).map(n => Math.max(-4, Math.min(6, n))).slice(0, 6);
+          if (m.length >= 3) base.motif = m;
+        }
+      }
+      S.queue.push(finishTrack(ch, base));
     }
   } catch { /* the local generator keeps the music going */ }
   S.fetching = false; S.coolUntil = performance.now() + 20000;
@@ -104,6 +142,8 @@ function applyTrack(e, ch, t, initial) {
   if (ch.engine === 'jazz') {
     if (initial) { e.setKey(t.key); e.bpm = e.bpmNow = t.bpm; e.setTimbre(t.timbre); e.form = t.form; e.formStart = 0; }
     else e.setTrack({ key: t.key, bpm: t.bpm, timbre: t.timbre, form: t.form });
+  } else if (ch.engine === 'portland') {
+    e.setTrack({ key: t.key, bpm: t.bpm, timbre: t.timbre, groove: t.groove, lead: t.lead, progression: t.progression, motif: t.motif, swing: t.swing }, initial);
   } else {
     e.setKey(t.key, initial); e.setBpm(t.bpm); e.setTimbre(t.timbre);
     if (initial) e.bpmNow = t.bpm;
@@ -114,8 +154,8 @@ function applyTrack(e, ch, t, initial) {
 function startEngine(ch) {
   const a = G.audio; if (!a || !a.ready) return;
   a.resume();
-  const e = ch.engine === 'jazz' ? new JazzEngine(a) : new DJEngine(a);
-  if (ch.engine !== 'jazz') e.setStyle(ch.engine, true);
+  const e = ch.engine === 'jazz' ? new JazzEngine(a) : ch.engine === 'portland' ? new PortlandJazzEngine(a) : new DJEngine(a);
+  if (ch.engine !== 'jazz' && ch.engine !== 'portland') e.setStyle(ch.engine, true);
   e.setOutsideMix(22000, Math.max(0, S.level));
   S.engine = e; S.engineChannel = ch.id; S.queue = S.queue.filter(t => t.id.startsWith(ch.id + ':'));
   applyTrack(e, ch, nextTrackFor(ch), true);

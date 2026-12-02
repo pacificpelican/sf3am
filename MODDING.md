@@ -281,7 +281,7 @@ Add an object to `CHANNELS` in `js/music/scaffold.js`. The app lists that array 
 |---|---|
 | `id` | Stable saved identifier and the prefix for queued track ids. |
 | `name`, `genre`, `icon`, `color`, `blurb` | All station card and now-playing presentation. |
-| `engine` | `house`, `trance`, `rock` or `jazz`. The first three use `DJEngine`; jazz uses `JazzEngine`. |
+| `engine` | `house`, `trance`, `rock`, `jazz` or `portland`. The first three use `DJEngine`; `jazz` uses `JazzEngine`; `portland` uses `PortlandJazzEngine` ([`js/music/portland.js`](js/music/portland.js)). |
 | `bpm`, `keys` | Random ranges/pitches for generated tracks. Keys are pitch-class numbers (`C=0` through `B=11`). |
 | `len`, `drops` | Track length and build/drop trigger bars for `DJEngine`; jazz calculates its length from a `FORM` instead. |
 | `place`, `words`, `artists` | Pools for the offline track-title and artist generator. Add a matching adjective list in `ADJ` when introducing a new `engine` value. |
