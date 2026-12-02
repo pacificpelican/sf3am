@@ -1,6 +1,7 @@
 // Data Broker: "everything the system knows about you" — which is a short, timestamped journal of the notable things you did.
 // Modules report with G.log({icon, text, cat, pts, money, key, gap}) (bus event 'log'); a few existing events are picked up directly.
-import { G, el, bus, clockStr } from '../core.js';
+import { G, el, esc, bus, clockStr, fileStamp } from '../core.js';
+import { toast } from '../ui.js';
 import { ai } from '../ai.js';
 
 const MAX = 400;
@@ -83,7 +84,9 @@ export function renderBroker(root, api) {
   refreshProfile(s);
   root.append(
     el('div', { class: 'row sp' }, el('h3', { style: 'margin:4px 0;color:#9fe3c0;font-family:Consolas,monospace;letter-spacing:.04em' }, '🗂 DATA BROKER'),
-      el('span', { class: 'tag', style: `background:${s.profile ? '#2f8f5a' : '#3a3f4d'}` }, s.profile ? '✨ AI summary' : 'on file')),
+      el('div', { class: 'row', style: 'gap:6px;align-items:center' },
+        el('button', { class: 'btn small', title: 'Print / save as PDF', 'aria-label': 'Print or save as PDF', onclick: exportBroker }, '🖨'),
+        el('span', { class: 'tag', style: `background:${s.profile ? '#2f8f5a' : '#3a3f4d'}` }, s.profile ? '✨ AI summary' : 'on file'))),
     el('div', { class: 'db-motto' }, 'everything the system knows about you'));
   const sum = s.log.length ? (s.profile ? s.profile.text : offlineSummary(s.log)) : 'No records yet. The system is watching and waiting.';
   root.append(el('div', { class: 'db-sum' }, el('div', { class: 'fine', style: 'margin:0 0 3px;letter-spacing:.14em;text-transform:uppercase' }, 'Profile summary'), sum));
@@ -109,6 +112,33 @@ export function renderBroker(root, api) {
 }
 
 export function closeBroker() { rerender = null; }
+
+const PRINT_CSS = `.sum{border:1px solid #bbb;border-radius:8px;padding:8px 10px;background:#f4f1fa;font-family:Consolas,monospace;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.day{margin:16px 0 4px;font:800 12px Consolas,monospace;letter-spacing:.2em;color:#4b2188;break-after:avoid}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:5px 2px;border-bottom:1px solid #eee;break-inside:avoid}
+.ev .ico{width:26px;text-align:center;flex:none}.ev .txt{flex:1}.ev .t{color:#777;font-size:11px}
+.ev .bd{text-align:right;font:700 12px Consolas,monospace;white-space:nowrap}.pts{color:#a07800}.in{color:#1f7a47}.out{color:#b5541a}`;
+
+/** Prints the whole journal (ignoring the on-screen filter) as a chronological storyline. */
+export function exportBroker() {
+  const s = JS();
+  if (!s.log.length) return toast('Nothing on file to print yet.');
+  const log = [...s.log].reverse();
+  const summary = s.profile ? s.profile.text : offlineSummary(s.log);
+  const days = [];
+  for (const e of log) {
+    if (!days.length || days[days.length - 1].day !== e.day) days.push({ day: e.day, items: [] });
+    days[days.length - 1].items.push(e);
+  }
+  const row = e => `<div class="ev"><span class="ico">${esc(e.icon)}</span><div class="txt">${esc(e.text)}<div class="t">${esc(clockStr(e.hour))}</div></div><div class="bd">${e.pts ? `<div class="pts">+${e.pts} pts</div>` : ''}${e.money ? `<div class="${e.money > 0 ? 'in' : 'out'}">${esc(fmtMoney(Math.round(e.money * 100) / 100))}</div>` : ''}</div></div>`;
+  G.exportPrintable({
+    title: 'Data Broker Printout', fileName: `SF3AM__Data_Broker_Printout__${fileStamp()}`, css: PRINT_CSS,
+    sections: [
+      { h: 'Profile summary', html: `<div class="sum">${esc(summary)}</div>` },
+      { h: `Event history (${log.length})`, html: days.map(d => `<div class="day">DAY ${d.day}</div>${d.items.map(row).join('')}`).join('') },
+    ],
+  });
+}
 
 function injectCss() {
   if (document.getElementById('broker-css')) return;

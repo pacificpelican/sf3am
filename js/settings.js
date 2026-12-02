@@ -48,9 +48,9 @@ G.screenshot = takeScreenshot;
 
 // ------------------------------------------------------------------ printable / PDF
 const clockText = () => `${pad2(Math.floor(G.clock.hour))}:${pad2(Math.floor((G.clock.hour % 1) * 60))}`;
-/** exportPrintable({title, kind:'conversation'|'stats', sections:[{h, html}]}) */
-export function exportPrintable({ title, kind = 'report', sections = [] }) {
-  const name = `${GAME_NAME}__${kind}_${fileStamp()}`;
+/** exportPrintable({title, kind:'conversation'|'stats', sections:[{h, html}], css?, fileName?}) — the page <title> becomes the default PDF name. */
+export function exportPrintable({ title, kind = 'report', sections = [], css = '', fileName }) {
+  const name = fileName || `${GAME_NAME}__${kind}_${fileStamp()}`;
   const who = (G.state && G.state.player.name) || 'Player 1';
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(name)}</title><style>
 body{font:14px/1.5 'Trebuchet MS',Arial,sans-serif;color:#1b1033;max-width:760px;margin:24px auto;padding:0 18px}
@@ -58,11 +58,11 @@ header{display:flex;align-items:center;gap:16px;border-bottom:3px solid #ff8a2b;
 header img{height:70px;border-radius:10px}h1{margin:0;color:#4b2188;font-size:22px}h2{color:#7a2f8f;border-bottom:1px solid #ddd;margin-top:22px}
 .meta{color:#666;font-size:12px}table{width:100%;border-collapse:collapse}td{padding:4px 6px;border-bottom:1px solid #eee}td:last-child{text-align:right}
 .line{margin:4px 0}.line b{color:#4b2188}footer{margin-top:30px;border-top:1px solid #ccc;padding-top:8px;font-size:12px;color:#555}
-@media print{body{margin:0}}</style></head><body>
+@media print{body{margin:0}}${css}</style></head><body>
 <header><img src="${new URL('art/sf3am-logo.svg', location.href).href}" alt="SF3AM"><div><h1>${esc(title)}</h1>
 <div class="meta">Player: ${esc(who)} · Session: Day ${G.clock.day}, ${clockText()} · Generated ${esc(stamp())}</div></div></header>
 ${sections.map(s => `<h2>${esc(s.h)}</h2>${s.html}`).join('')}
-<footer>Created by ${CREDIT_NAME} <a href="${CREDIT_URL}">${CREDIT_URL}</a></footer>
+<footer>Created by ${CREDIT_NAME} <a href="${CREDIT_URL}">${CREDIT_URL}</a> · ${esc(stamp())}</footer>
 <script>addEventListener('load',()=>setTimeout(()=>print(),300))<\/script></body></html>`;
   const w = window.open('', '_blank');
   if (w) { w.document.open(); w.document.write(html); w.document.close(); return; }
