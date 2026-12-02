@@ -57,26 +57,12 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 - `lib/` — vendored three.js (MIT license)
 - `art/`, `spec/`, `prompt.md` — art direction, design standards and the original brief
 
-## Known limitations
-- **Karen encounter:** camping with the tent summons a cop or a Karen at random. The cop path was tested; the Karen path has not been seen in testing.
-- **Coyotes** only appear in the big parks at night or on random days and were not observed in testing.
-- **Streetcar:** hard to catch while it is moving (wait for it at a stop); the camera sits behind the roof so the rider is hidden.
-- **Robotaxi** stops at the nearest road, so from a park lawn you may walk ~60 m to it.
-- **Races:** `marina_sprint` was driven to the finish, and the two horse races were won, only by a scripted bot. `presidio_hill_climb`, `japantown_drift` and `twin_peaks_dash` were started and driven but not completed, so their balance and difficulty are untested by a human. Parked curb cars (instanced in `traffic.js`) can block the outer 2–3 m of a road; going more than 45 m off a route stops route tracking until you return.
-- **DJ panel** covers about 60% of a small viewport; the club closes at 4 AM game time, which comes quickly because the clock runs about 25 s per game hour.
-- **Conure** will not walk in rain or at night.
-- **Performance:** about 37 fps in busy Japantown under headless software rendering (60 fps elsewhere); NPC density scales down automatically (`G.npcScale`) and render resolution adapts. Real-GPU and mobile-device profiling is still outstanding.
-- **Models:** some pieces (horses, a few props) are intentionally simple; `makePerson().setColor` is a no-op because outfit colours are baked into shared geometry.
-- **Saves:** one report of a loaded save being older than the last save (possible storage/load timing issue) was not reproduced or investigated.
-- **Bag key** (`'`) is ignored while a dialogue or modal is open.
-- **PHP backend:** with no `pdo_sqlite` extension it uses a flat-file store (`data_store/`); the MySQL/MariaDB driver is untested. Without PHP, accounts are local to the browser (salted SHA-256 hashes) — fine for a game, not for real security.
-- **Embedded/hidden browser tabs** do not fire `requestAnimationFrame`, so automated browser tests must override it (e.g. `window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16)` via an init script); normal browsers are unaffected.
-
 ## Modding and contributing
 - [Modding guide](MODDING.md) — where every kind of game data lives and step-by-step recipes for adding buildings, named NPCs, items, races, comedians, news, phone apps, interiors and feature modules.
 - [AI content guide](AI_CONTENT.md) — how AI-written text is prompted, the case study of tuning the Store's AI-built apps, and the levers for loosening or tightening tone (for example for an 18+ audience).
 
 ## Playthroughs and Audits
+- [Observed Limitations and Test Gaps](observed_limitations.md) — a dated snapshot of gameplay limitations, untested paths, environment-specific findings, and known intentional tradeoffs.
 - [Mobile and Small-Screen Audit](Mobile_Audit.md) — portrait, landscape, and tablet browser checks covering the title screen, HUD, on-screen controller, and in-game phone.
 - [December 2026 Playthrough and Replayability Audit](Playthrough_2026-12-01.md) — presentation and gameplay findings, accelerated virtual-week testing, and cycling events and longer-term challenge proposals.
 - [Waypoint and Playability Audit](Waypoint_Audit.md) — fresh-playthrough findings, accelerated long-run observations, and prioritized improvements.
