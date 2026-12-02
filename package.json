@@ -1,0 +1,10 @@
+{
+  "name": "sf3am",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:frontend && npm run test:php",
+    "test:frontend": "node --test tests/js",
+    "test:php": "php tests/php/run.php"
+  }
+}

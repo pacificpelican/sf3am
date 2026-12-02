@@ -56,10 +56,23 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 - `api/` — optional PHP backend (auth, save/load, AI proxy)
 - `lib/` — vendored three.js (MIT license)
 - `art/`, `spec/`, `prompt.md` — art direction, design standards and the original brief
+- [`API_INFO.md`](API_INFO.md) — PHP endpoint contracts, storage, AI tiers, configuration, and test details
 
 ## Modding and contributing
 - [Modding guide](MODDING.md) — where every kind of game data lives and step-by-step recipes for adding buildings, named NPCs, items, races, comedians, news, phone apps, interiors and feature modules.
 - [AI content guide](AI_CONTENT.md) — how AI-written text is prompted, the case study of tuning the Store's AI-built apps, and the levers for loosening or tightening tone (for example for an 18+ audience).
+
+## Automated tests
+
+The test suite uses Node's built-in test runner and a small dependency-free PHP runner:
+
+```
+npm test                 # front-end unit/smoke checks plus PHP tests
+npm run test:frontend    # JavaScript helpers, route geometry, module/data smoke checks
+npm run test:php         # credential and storage unit tests
+```
+
+Node 18+ and PHP 8.1+ are required. The PHP suite uses temporary storage and does not change the configured game database. The front-end smoke tests validate the module graph and JSON data without requiring a browser or WebGL; use a real browser as described under **Run it** for interactive playtesting.
 
 ## Playthroughs and Audits
 - [Observed Limitations and Test Gaps](observed_limitations.md) — a dated snapshot of gameplay limitations, untested paths, environment-specific findings, and known intentional tradeoffs.
@@ -70,7 +83,6 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 ## To-do / ideas not yet done
 - Human playtest and tuning pass: race difficulty, economy (prices, tips, rewards), NPC density per district, night-time spookiness, shop stock rotation.
 - Mobile/touch testing on real devices (D-pad feel, DJ panel layout, pinch zoom, Web Share save flow for screenshots).
-- Automated tests (unit tests for the PHP API and smoke tests for the front end); none are in the repo yet.
 - More variety: additional interior types and decor, more named NPC story arcs and quests, more races/horse tracks, more NPC–NPC text threads for the Cracker app.
 - Audio: music beyond the club (ambient radio, streetcar and shop sounds) and positional audio.
 - Accessibility: keyboard-only menu navigation audit, reduced-motion option, colour-contrast review.

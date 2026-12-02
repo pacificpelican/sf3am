@@ -139,6 +139,20 @@ function client_ip(): string
     return (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
 }
 
+function validate_credentials(string $username, string $password): ?string
+{
+    if (!preg_match('/^[A-Za-z0-9_ -]{3,24}$/D', $username)) {
+        return 'Username must be 3-24 characters: letters, numbers, space, underscore or hyphen';
+    }
+    if (strlen($password) < 6) {
+        return 'Password must be at least 6 characters';
+    }
+    if (strlen($password) > 72) {
+        return 'Password must be at most 72 bytes';
+    }
+    return null;
+}
+
 // Counts an event in a sliding window; returns hits including this one (0 if storage unavailable).
 function rate_hit(string $key, int $windowSeconds): int
 {

@@ -43,20 +43,6 @@ function login_session(int $uid): void
     $_SESSION = ['uid' => $uid];
 }
 
-function validate_credentials(string $username, string $password): ?string
-{
-    if (!preg_match('/^[A-Za-z0-9_ -]{3,24}$/D', $username)) {
-        return 'Username must be 3-24 characters: letters, numbers, space, underscore or hyphen';
-    }
-    if (strlen($password) < 6) {
-        return 'Password must be at least 6 characters';
-    }
-    if (strlen($password) > 72) {
-        return 'Password must be at most 72 bytes';
-    }
-    return null;
-}
-
 function current_user(Store $store): ?array
 {
     $uid = (int)($_SESSION['uid'] ?? 0);

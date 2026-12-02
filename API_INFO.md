@@ -1,0 +1,171 @@
+# SF3AM API and backend
+
+The PHP backend is optional. The browser probes `api/probe.php` during startup and otherwise uses IndexedDB/localStorage accounts and saves. Browser clients should treat API failure as an unavailable backend rather than a fatal game error.
+
+## Response format
+
+The PHP endpoints return JSON with an `ok` boolean. Errors also include a human-readable `error`:
+
+```json
+{"ok":false,"error":"Not logged in"}
+```
+
+Responses disable caching and set `X-Content-Type-Options: nosniff`. Warnings and uncaught PHP exceptions are logged and are converted into a generic JSON server error instead of being sent to the client.
+
+All request bodies are JSON. The shared request helpers accept an empty JSON body where appropriate, reject malformed JSON, and enforce a maximum body size per endpoint.
+
+## Endpoints
+
+### `GET /api/probe.php`
+
+Detects PHP, reports the active storage driver, and checks which AI tier is usable. Also accepts `HEAD`.
+
+```json
+{
+  "ok": true,
+  "php": true,
+  "version": "8.5.0",
+  "driver": "sqlite",
+  "session": "php",
+  "ai": "ollama"
+}
+```
+
+`driver` is `sqlite`, `mysql`, or `file`. `ai` is `ollama`, `cloud`, or `fallback`.
+
+### `GET` or `POST /api/auth.php`
+
+`action` is normally supplied in a POST JSON body. A bodyless GET is equivalent to `{ "action": "me" }`.
+
+| Action | Request fields | Result |
+| --- | --- | --- |
+| `me` | none | Current login state and username |
+| `register` | `username`, `password` | Creates an account and starts its session |
+| `login` | `username`, `password` | Starts a session for an existing account |
+| `logout` | none | Ends the current session |
+| `delete` | `password` | Requires the current password, then removes the user and save |
+
+Successful responses have this shape:
+
+```json
+{"ok":true,"loggedIn":true,"username":"Player 1"}
+```
+
+Usernames must be 3-24 characters and contain only letters, numbers, spaces, underscores, or hyphens. Passwords are limited to 6-72 bytes. PHP uses `password_hash` and `password_verify`; usernames are unique without regard to case.
+
+Authentication uses the `sf3am_sid` HTTP-only, SameSite=Lax session cookie. Failed login timing is reduced by always running a password-hash check, and repeated failures, logins, and registrations are rate-limited.
+
+### `POST /api/save.php`
+
+Save and load operations require a logged-in PHP session.
+
+Save:
+
+```json
+{
+  "action": "save",
+  "state": {
+    "player": {"name":"Player 1","money":250}
+  }
+}
+```
+
+The response contains the Unix update time:
+
+```json
+{"ok":true,"updated":1780000000}
+```
+
+Load:
+
+```json
+{"action":"load"}
+```
+
+Response:
+
+```json
+{"ok":true,"state":{},"updated":1780000000}
+```
+
+When no save exists, `state` and `updated` are `null`. The serialized game state is limited to 512 KiB; the request receives modest additional space for JSON escapes and whitespace.
+
+### `POST /api/ai.php`
+
+Requests a generated response through the configured tier order:
+
+1. Ollama
+2. Cloud/OpenAI-compatible provider
+3. Deterministic client fallback
+
+Request:
+
+```json
+{
+  "system": "You are a local NPC.",
+  "messages": [
+    {"role":"user","content":"What's nearby?"}
+  ],
+  "json": false,
+  "max_tokens": 256
+}
+```
+
+The system prompt is limited to 4,000 bytes, each message to 4,000 bytes, and the last 20 valid `user`/`assistant` messages are retained. `max_tokens` is clamped to 16-1,024. The endpoint accepts at most 64 KiB of request JSON and rate-limits AI calls.
+
+On success:
+
+```json
+{"ok":true,"text":"Try the Bluebird Cafe.","tier":"ollama"}
+```
+
+If no provider answers, the endpoint intentionally returns HTTP 200 with:
+
+```json
+{"ok":false,"tier":"fallback"}
+```
+
+## Storage
+
+`api/bootstrap.php` implements one `Store` interface with two backends:
+
+- `PdoStore` for SQLite and MySQL/MariaDB
+- `FileStore` for a guarded JSON/PHP file when PDO or the configured database is unavailable
+
+The FileStore writes `store.json.php` with a PHP denial guard at the beginning. Runtime data directories also receive an `.htaccess` deny rule, and the application attempts to keep generated data, sessions, rate-limit counters, and logs private.
+
+Deleting an account removes its database/file user record and server save in the same storage operation.
+
+## Configuration
+
+Defaults are in `config.php`. Deployment overrides belong in the git-ignored `config.local.php`; start from `config.local.example.php`.
+
+Important settings:
+
+- `db.driver`: `sqlite`, `mysql`, or `file`
+- `db.path`: SQLite database path
+- `db.host`, `db.port`, `db.name`, `db.user`, `db.pass`: MySQL/MariaDB settings
+- `store_dir`: private directory for the file store, rate limits, and logs
+- `session_dir`: optional preferred private PHP session directory
+- `ai.ollama`: local Ollama URL, model, timeout, and enabled flag
+- `ai.cloud`: OpenAI-compatible URL, key, model, timeout, and enabled flag
+
+Relative paths are resolved from the repository root. SQLite/MySQL initialization failures fall back to the flat-file store where possible.
+
+## Static-browser mode
+
+When `probe.php` cannot be reached, `js/storage.js` stores game data in IndexedDB with a localStorage mirror. Accounts in this mode exist only in that browser. If local Ollama permits the game origin, the browser can call it directly at `http://localhost:11434`; otherwise gameplay uses its deterministic content fallbacks.
+
+Static mode is intentionally independent of the PHP files, so it remains suitable for static hosting.
+
+## Tests
+
+Run:
+
+```sh
+npm test
+npm run test:frontend
+npm run test:php
+```
+
+The JavaScript suite covers deterministic helpers, route geometry, the page shell, relative module resolution, and JSON validity. The PHP suite exercises credential validation plus FileStore and SQLite/PDO behavior using temporary data. Tests should not call or mutate the configured production store.
