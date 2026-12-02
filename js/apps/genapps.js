@@ -11,6 +11,34 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const clip = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
 const lines = app => (app.lines && app.lines.length ? app.lines : ['...']);
 
+/** Shortens to at most n characters, ending on a sentence boundary when there is one (else a word boundary with an ellipsis). */
+const fit = (t, n) => (t.length <= n ? t : t.slice(0, n).match(/^.*[.!?](?=\s|$)/)?.[0] || t.slice(0, n).replace(/\s+\S*$/, '') + '…');
+
+/** Small models wrap answers: "Sure! Here's one: "…"". Strips up to two filler lead-ins (ending in ! or :) and one pair of wrapping quotes. */
+export function tidyLine(text) {
+  let t = String(text || '').replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < 2; i++) {
+    const m = t.match(/^(?:sure|certainly|of course|absolutely|here(?:'s| is| are))\b[^!:]*[!:]\s+(?=\S)/i);
+    if (!m) break;
+    t = t.slice(m[0].length);
+  }
+  const q = t.match(/^["“'](.+)["”']$/);
+  return (q ? q[1] : t).replace(/\s*#\w+/g, '').replace(/\s*\(?\bseed\b:?\s*\d+\)?\.?/gi, '').trim();
+}
+/** Adventure options often come back numbered ("Option 1: Raid the fridge"). */
+export const tidyChoice = c => clip(typeof c === 'string' ? c : c?.text || c?.label, 80).replace(/^(?:option\s*[a-c0-9]+\s*[.):-]\s*|\d+\s*[.):-]\s*|[a-c][.)]\s+)/i, '');
+
+/** Reads {scene, choices} from the model's JSON. Some models put "Choices: 1. … 2. …" inside the scene text and leave the array empty. */
+export function parseTurn(j) {
+  let scene = String(j.scene || ''), choices = Array.isArray(j.choices) ? j.choices : [];
+  const at = scene.search(/\bchoices?\s*:/i);
+  if (at >= 0) {
+    if (!choices.length) choices = scene.slice(at).replace(/^[^:]*:/, '').split(/\n+|(?:^|\s)\d+[.)]\s+/);
+    scene = scene.slice(0, at);
+  }
+  return { scene: clip(scene, 320), choices: choices.map(tidyChoice).filter(c => c.length > 1).slice(0, 3) };
+}
+
 export function renderGenApp(app, root) {
   const body = el('div', { class: 'ga' });
   root.append(
@@ -40,7 +68,7 @@ function renderChat(app, body, d) {
     busy = true; send.disabled = true; input.value = '';
     d.log.push({ me: true, t: text }); draw();
     const res = await ai.chat({
-      system: `You are a character in a chat app called "${app.name}", set in San Francisco at 3 AM. Character: ${app.persona || app.tagline}. Stay in character, keep it family-friendly, and never mention apps or games. Reply in one or two short sentences, plain text.`,
+      system: `You are a character in a chat app called "${app.name}", set in San Francisco at 3 AM. Character: ${app.persona || app.tagline}. Stay in character and never mention apps or games. Reply in one or two short sentences, plain text. ${ai.tone}`,
       messages: d.log.slice(-8).map(m => ({ role: m.me ? 'user' : 'assistant', content: m.t })), max_tokens: 90, timeout: 9000,
     });
     d.log.push({ me: false, t: clip(res?.text, 220) || pick(lines(app)) });
@@ -76,15 +104,16 @@ function renderGame(app, body, d) {
     run.turn++; busy = true; draw();
     const prompt = choice ? `Turn ${run.turn} of ${MAX_TURNS}. The player chose: ${choice}` : `Begin the adventure. Turn 1 of ${MAX_TURNS}.`;
     const res = await ai.chat({
-      system: `You run a short, funny, family-friendly text adventure in a phone app called "${app.name}". Premise: ${app.premise || app.tagline}. Reply ONLY with JSON: {"scene":"two short sentences","choices":["option","option","option"],"end":false}. Each scene under 260 characters. On turn ${MAX_TURNS} set "end" to true, write the ending, and use an empty choices list.`,
+      system: `You run a short, funny text adventure in a phone app called "${app.name}". Premise: ${app.premise || app.tagline}. Reply ONLY with JSON: {"scene":"two short sentences","choices":["option","option","option"],"end":false}. Each scene under 260 characters, and choices are plain actions with no numbering. On turn ${MAX_TURNS} set "end" to true, write the ending, and use an empty choices list. ${ai.tone}`,
       messages: [...run.hist.slice(-6), { role: 'user', content: prompt }], json: true, max_tokens: 260, timeout: 12000,
     });
     const j = res && ai.parseJSON(res.text);
     const last = run.turn >= MAX_TURNS;
     if (j && j.scene) {
-      run.scene = clip(j.scene, 320);
-      run.choices = Array.isArray(j.choices) ? j.choices.map(c => clip(c, 60)).filter(Boolean).slice(0, 3) : [];
-      run.end = last || (!!j.end) || !run.choices.length;
+      const turn = parseTurn(j);
+      run.scene = turn.scene;
+      run.choices = turn.choices.length ? turn.choices : ['Press on', 'Try something else', 'Wait and see'];
+      run.end = last || j.end === true;
       run.hist.push({ role: 'user', content: prompt }, { role: 'assistant', content: res.text.slice(0, 500) });
     } else {
       run.scene = `${pick(lines(app))} ${last ? 'Somehow, you make it through. Nobody will believe you.' : 'Something is about to happen.'}`;
@@ -113,10 +142,11 @@ function renderOracle(app, body, d) {
     if (busy) return;
     busy = true; draw();
     const res = await ai.chat({
-      system: `You power a one-tap generator in a phone app called "${app.name}" (${app.tagline}), set in San Francisco at 3 AM. Task: ${app.premise || app.tagline}. Write the result itself, never a description of the app. Output exactly one funny, family-friendly sentence, at most 140 characters, plain text, no quotes.`,
-      messages: [{ role: 'user', content: `Another one. Seed ${Math.floor(Math.random() * 1e6)}.` }], max_tokens: 70, timeout: 9000,
+      system: `You power a one-tap generator in a phone app called "${app.name}" (${app.tagline}), set in San Francisco at 3 AM. Task: ${app.premise || app.tagline}. Write the result itself, never a description of the app. Output exactly one funny sentence, at most 140 characters, plain text, no quotes, no hashtags, no preamble. ${ai.tone}`,
+      messages: [{ role: 'user', content: d.hist.length ? `Another one, different from these: ${d.hist.slice(0, 3).join(' / ')}` : 'Give me one.' }], max_tokens: 70, timeout: 9000,
     });
-    d.hist.unshift(clip(res?.text, 160) || pick(lines(app)));
+    const t = fit(tidyLine(res?.text), 160);
+    d.hist.unshift(t.length >= 6 ? t : pick(lines(app)));
     if (d.hist.length > 5) d.hist.length = 5;
     busy = false;
     if (body.isConnected) draw();

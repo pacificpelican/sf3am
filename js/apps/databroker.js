@@ -68,7 +68,7 @@ async function refreshProfile(s) {
   try {
     const recent = s.log.slice(0, 14).map(e => `D${e.day}: ${e.text}`).join('\n');
     const res = await ai.chat({
-      system: 'You write the deadpan, slightly ominous summary line for a fictional data-broker app in a lighthearted San Francisco video game. Two short sentences max, 40 words total, no hashtags, no emojis, address the person as "Subject", nothing offensive.',
+      system: `You write the deadpan, slightly ominous summary line for a fictional data-broker app in a lighthearted San Francisco video game. Two short sentences max, 40 words total, no hashtags, no emojis, address the person as "Subject". ${ai.tone}`,
       messages: [{ role: 'user', content: `Summarize this person from their log:\n${recent}` }], max_tokens: 90, timeout: 7000,
     });
     const t = res && res.text ? res.text.replace(/^["'\s]+|["'\s]+$/g, '').replace(/\s+/g, ' ') : '';

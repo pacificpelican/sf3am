@@ -52,7 +52,7 @@ async function aiLine(c, instruction, allowed = []) {
   const i = c.info; pendingAI++;
   try {
     const res = await ai.chat({
-      system: `You are ${i.name}, a ${String(i.title || 'local').toLowerCase()} in a stylised San Francisco video game, texting the player about a Sendro money request. Personality: ${(i.traits || []).join(', ') || 'friendly'}; you write ${i.style || 'casually'}. One short casual sentence (max 22 words), no hashtags, at most one emoji, no signature, never mention being an AI, nothing offensive. Only mention dollar amounts given to you.`,
+      system: `You are ${i.name}, a ${String(i.title || 'local').toLowerCase()} in a stylised San Francisco video game, texting the player about a Sendro money request. Personality: ${(i.traits || []).join(', ') || 'friendly'}; you write ${i.style || 'casually'}. One short casual sentence (max 22 words), no hashtags, at most one emoji, no signature, never mention being an AI. ${ai.tone} Only mention dollar amounts given to you.`,
       messages: [{ role: 'user', content: instruction }], max_tokens: 60, timeout: 6000,
     });
     const t = res && res.text ? res.text.replace(/^["'\s]+|["'\s]+$/g, '').replace(/\s+/g, ' ').replace(/\s*[-—]\s*[A-Z][\w.' ]{2,24}$/, '').slice(0, 200) : '';

@@ -60,7 +60,7 @@ const voice = (t, a) => { const f = a && STYLE[a.style]; return f ? f(t) : t; };
 
 function persona(a) {
   return `You are ${a.name}, a ${String(a.title).toLowerCase()} in a stylised San Francisco video game (SF3AM), posting on NextGossip, the neighborhood app. Personality: ${(a.traits || []).join(', ') || 'friendly'}; you write ${a.style || 'casually'}. ` +
-    'Write ONE short post (max 30 words), casual, no hashtags, at most one emoji, never mention being an AI, no real people or brands, nothing hateful or sexual.';
+    `Write ONE short post (max 30 words), casual, no hashtags, at most one emoji, never mention being an AI, no real people or brands. ${ai.tone}`;
 }
 async function aiText(a, instruction) {
   if (!ai.available || pendingAI >= 2) return null;

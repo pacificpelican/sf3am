@@ -4,7 +4,18 @@ import { storage } from './storage.js';
 let fails = 0, coolUntil = 0, inflight = 0;
 const cache = new Map();
 
+/** Content-tone clauses appended to prompts that write player-facing text. Change `DEFAULT_LEVEL` (or set `ai.level` at runtime) to retune every call site that uses `ai.tone`. See AI_CONTENT.md. */
+export const TONES = {
+  strict: 'Keep it wholesome and suitable for children: no violence, romance, insults, crude humour, drugs, alcohol or politics.',
+  default: 'Write with friendly, cheeky satire: poke fun at San Francisco and tech culture with a wink, never at people. A little edge is welcome; mean is not. Specific and surprising beats polite and generic. Hard limits: no slurs or hateful content, nothing sexual, no real named people.',
+  mature: 'Written for adults: crude, dark or sweary humour is allowed. Never include slurs, anything sexual involving minors, real named people, or instructions for crime or self-harm.',
+};
+const DEFAULT_LEVEL = 'default';
+
 export const ai = {
+  level: DEFAULT_LEVEL,
+  /** The clause for the current level; unknown levels fall back to the default. */
+  get tone() { return TONES[ai.level] || TONES[DEFAULT_LEVEL]; },
   get status() { return storage.aiTier; },
   get available() { return storage.aiTier !== 'Fallback Mode' && performance.now() > coolUntil; },
   /**
