@@ -14,6 +14,7 @@ This is for anyone forking the project, adding content, or working on the game l
    - [Add or change dialogue and rumours](#add-or-change-dialogue)
    - [Add an item](#add-an-item)
    - [Add a race](#add-a-race)
+   - [Add or change a music station](#add-or-change-a-music-station)
    - [Add a comedian or a comedy channel](#add-a-comedian-or-channel)
    - [Change Bloopy Labs (the startup)](#change-bloopy-labs-the-startup)
    - [Add news](#add-news)
@@ -52,6 +53,8 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | SF3AM Store: which apps are listed, built-in, or not downloaded at the start; offline "AI-built" app seeds | [`data/appstore.json`](data/appstore.json) | See [Add a phone app](#add-a-phone-app). |
 | Story objectives (the tip at the top of the screen) | [`js/story.js`](js/story.js) `STEPS` | Code, not data. |
 | Phone apps | [`js/apps.js`](js/apps.js), [`js/apps/`](js/apps/) | `registerApp(...)`. |
+| Scaffold radio stations and generated track metadata | [`js/music/scaffold.js`](js/music/scaffold.js) | The app UI reads `CHANNELS`; synthesis lives in the music engines. |
+| Foundation Nightclub DJ music, crowd reactions and DJ mode | [`js/club.js`](js/club.js), [`js/club/engine.js`](js/club/engine.js) | The shared `DJEngine` is also used by Scaffold's electronic and rock stations. |
 | Building interiors | [`js/interiors/`](js/interiors/), [`js/interiors.js`](js/interiors.js) | `registerType(...)`; opening hours in `HOURS`. |
 | Character looks (outfits, hair, hats) | [`js/models/people.js`](js/models/people.js) | `OUT` outfit presets, `SKINS`, `HAIRS`. |
 | Furniture and props used in rooms | [`js/models/props.js`](js/models/props.js) | `makeFurniture(kind)`. |
@@ -240,6 +243,77 @@ A race is an entry in `data/races.json` → `races`, plus an NPC who offers it. 
 4. Races automatically appear in the Map app (🏁) and the Life Coach records.
 
 Races use roads from the generated map: after changing `world.json`, re-check the `anchors` still lie on roads.
+
+### Add or change a music station
+
+The game's music has three related but separate layers:
+
+1. **Music for SFO**, the default city bed, is synthesized in [`js/audio.js`](js/audio.js). It stays available on `G.audio.ambient` while the rain, wind, city noise and occasional foghorn are updated. Scaffold's `sfo` channel does not start another engine; it only keeps this bed audible.
+2. **Scaffold**, the phone streaming app, is controlled by [`js/music/scaffold.js`](js/music/scaffold.js) and rendered by [`js/apps/scaffold.js`](js/apps/scaffold.js). Selecting a generated station fades out the city bed, creates a music engine routed into `G.audio.music`, and maintains an endless queue of track metadata.
+3. **Foundation Nightclub** uses the same `DJEngine` class in [`js/club/engine.js`](js/club/engine.js). [`js/club.js`](js/club.js) owns the venue: opening hours, the auto-DJ, outdoor bass leakage, the player DJ controls, and crowd/light reactions. Its public-facing styles are still house and trance even though the shared engine also has the Scaffold-only rock style.
+
+All generated engines use Web Audio oscillators, filters, envelopes and look-ahead timers; there are no music files to replace. Their output goes through `G.audio.music`, while the original ambient bed goes through `G.audio.ambient`. Both ultimately connect to the game's master gain, so the normal mute control affects every source.
+
+#### Add a Scaffold station
+
+Add an object to `CHANNELS` in `js/music/scaffold.js`. The app lists that array in order, and the station id is saved in `G.state.flags.scaffold.channel`, so keep ids stable.
+
+```js
+{
+  id: 'rocksalt',
+  name: 'Rock Salt',
+  genre: 'Rock',
+  icon: '🤘',
+  color: '#b33d2e',
+  blurb: 'Gritty guitars, steady backbeats and riffs.',
+  engine: 'rock',
+  bpm: [102, 138],
+  keys: [4, 9, 7, 2, 0, 11, 5],
+  len: 48,
+  drops: [16, 36],
+  place: ['Mission', 'Ocean Beach', 'The Embarcadero'],
+  words: ['Voltage', 'Aftershock', 'Feedback', 'Last Exit'],
+  artists: ['The Fault Lines', 'Mercury Static', 'Redwood Riot'],
+}
+```
+
+| Field | Purpose |
+|---|---|
+| `id` | Stable saved identifier and the prefix for queued track ids. |
+| `name`, `genre`, `icon`, `color`, `blurb` | All station card and now-playing presentation. |
+| `engine` | `house`, `trance`, `rock` or `jazz`. The first three use `DJEngine`; jazz uses `JazzEngine`. |
+| `bpm`, `keys` | Random ranges/pitches for generated tracks. Keys are pitch-class numbers (`C=0` through `B=11`). |
+| `len`, `drops` | Track length and build/drop trigger bars for `DJEngine`; jazz calculates its length from a `FORM` instead. |
+| `place`, `words`, `artists` | Pools for the offline track-title and artist generator. Add a matching adjective list in `ADJ` when introducing a new `engine` value. |
+
+`DEFAULT_CHANNEL` should normally remain `sfo`. `byId` falls back to the first array entry, which prevents an old or invalid saved id from breaking the app.
+
+When the AI client is available, `fetchAITracks` asks for three fictional tracks using the station's genre, blurb and tempo range. The response is JSON-validated: titles/artists must be strings, the key is parsed as a note name, and the tempo is clamped to the station range. If the AI is unavailable, timed out or returns invalid entries, `localTrack` immediately supplies a track from the arrays above. AI content is therefore optional and not part of the save data.
+
+The controller in `js/music/scaffold.js` keeps at most an ahead-of-time queue, applies track key/tempo/timbre/form at bar boundaries where the engine supports it, advances automatically at `len`, and exposes `nowPlaying()` to the UI. Channel volume, station choice and skip are handled in the controller; `js/apps/scaffold.js` should not synthesize audio itself.
+
+#### Add a synthesis style
+
+Before assigning an `engine` name that is not already supported, update the engine:
+
+- For house, trance or another `DJEngine` style, add a progression to `PROG`, recognize the style in `_step`, and synthesize the intended drum/bass/harmonic/lead pattern there. Add the public style to `setStyle` callers' documentation and make `trackMeta` show the appropriate harmonic mode if it is not minor.
+- For a rhythmically different instrument model, add a separate engine beside [`js/music/jazz.js`](js/music/jazz.js). It should expose the same lifecycle/mix contract used by Scaffold (`start`, `stop`, `setOutsideMix`, `level`, `ctx`, `bar`, `running`) and implement track application in `startEngine`/`applyTrack`.
+- For a new style that Foundation should expose in DJ mode, also add the appropriate selector in `showUi`, update `updateUi`/`engineEvent` labels, and revise `djFrame`'s crowd-preferred tempo range. Do not add a Scaffold-only style to the club UI accidentally.
+
+`DJEngine`'s state (`key`, `bpm`, `timbre`, `style`, `phase`, `bar`) is also the input for Foundation's game systems. The scheduler emits beat, bar, build, drop, key and style events which `js/club.js` turns into visual pulses, light flashes, crowd reactions and DJ feedback.
+
+#### How Scaffold and Foundation cooperate
+
+Only one of their generated engines should be audible. While Foundation's module reports `G.mods.club.api.engine`, Scaffold reduces its engine level to zero but retains its selected station and playback state. Near Foundation while it is open, the club creates its engine for the exterior low-pass bass leak; inside, the full-range mix is restored. Leaving the club allows Scaffold's stored volume level to fade back in.
+
+Foundation has its own progression and interaction rules:
+
+- Two DJs supply the alternating initial/automatic house or trance styles.
+- The auto-DJ changes key, requests builds/drops and alternates DJs on bar boundaries.
+- Player DJ mode queues key/style changes for the next bar, glides tempo through `bpmNow`, changes timbre continuously and requests four-bar build/drop sections.
+- Crowd mood rewards musical tempo changes, time spent performing and drops; it also reacts to key changes, idle sets and the active engine analyser level.
+
+When testing a music change, start a local HTTP server, open the phone's Scaffold app, switch to each station, verify the next/skip and volume controls, and confirm console/audio-context errors are absent. For Foundation, also test the booth controls, an entrance/leaving transition, the exterior bass leak and a switch back to Scaffold. Use the browser's audio unlock gesture before expecting playback.
 
 ### Add a comedian or channel
 - Club comedians: [`data/comedy.json`](data/comedy.json) → `comedians`. Each has `id`, `name`, `tier` (`open` mic 10 AM–5 PM or `pro`), `style`, `portrait` (emoji), `skill` (0–1; higher = bigger laughs), `patience` (how long before they call the cops on a heckler), `persona` (used to prompt the AI), `look` (same fields as an NPC but colours are integers), and `bits` (the written jokes; the first is the opener and the last the closer), plus `crowd`, `friendly`, `roast`, `ignore`, `cops` lines for heckling. Venue hours are in `venue` (and `HOURS.comedy` in `js/interiors.js`); how many bits per set are in `tiers`.

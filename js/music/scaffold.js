@@ -30,6 +30,13 @@ export const CHANNELS = [
     words: ['Rendezvous', 'Stomp', 'Shuffle', 'Lullaby', 'Strut', 'Blues', 'Second Line', 'After Hours', 'Mood', 'Parade'],
     artists: ['The Rampart Five', 'Delphine Marchand Trio', 'Big Eddie Thibodeaux', 'Cora Lee Dupree Quartet', 'Louis Fontenot Sextet', 'Sweets Beaumont'],
   },
+  {
+    id: 'rocksalt', name: 'Rock Salt', genre: 'Rock', icon: '🤘', color: '#b33d2e', blurb: 'Gritty guitars, steady backbeats and riffs with a little San Francisco edge.',
+    engine: 'rock', bpm: [102, 138], keys: [4, 9, 7, 2, 0, 11, 5], len: 48, drops: [16, 36],
+    place: ['Mission', 'Ocean Beach', 'The Embarcadero', 'Potrero Hill', 'Bay Bridge', 'Twin Peaks', 'The Castro'],
+    words: ['Voltage', 'Aftershock', 'Static', 'Redline', 'Feedback', 'Midnight', 'Open Road', 'Riptide', 'Last Exit', 'Salt Stain'],
+    artists: ['The Fault Lines', 'Mercury Static', 'June & the Breakers', 'Redwood Riot', 'Signal Fires', 'Motel Comet'],
+  },
 ];
 export const byId = id => CHANNELS.find(c => c.id === id) || CHANNELS[0];
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -39,6 +46,7 @@ const MOOD_TIMBRE = { warm: 0.35, bright: 0.75, dark: 0.22, dreamy: 0.5 };
 const ADJ = {
   house: ['Sunny', 'Velvet', 'Midnight', 'Electric', 'Soft', 'Hot'], trance: ['Endless', 'Distant', 'Silver', 'Hollow', 'Rising', 'Last'],
   jazz: ['Blue', 'Lazy', 'Smoky', 'Sweet', 'Back Alley', 'Satin'],
+  rock: ['Burning', 'Broken', 'Chrome', 'Heavy', 'Live Wire', 'Wild'],
 };
 
 const S = { channel: DEFAULT_CHANNEL, volume: 0.8, engine: null, engineChannel: null, track: null, queue: [], startBar: 0, dropped: new Set(), level: -1, fetching: false, coolUntil: 0, clubActive: false };

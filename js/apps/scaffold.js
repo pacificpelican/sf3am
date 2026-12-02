@@ -7,7 +7,7 @@ let poll = null;
 
 function trackMeta(ch, t) {
   if (ch.engine === 'jazz') return `${keyName(t.key, true)} ${t.form === 'blues' ? 'blues' : t.form === 'minor' ? 'minor' : 'major'} · ${t.bpm} BPM`;
-  return `${keyName(t.key)} minor · ${t.bpm} BPM`;
+  return `${keyName(t.key)} ${ch.engine === 'rock' ? 'major' : 'minor'} · ${t.bpm} BPM`;
 }
 
 export function renderScaffold(root, api) {

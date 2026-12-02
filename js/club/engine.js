@@ -1,5 +1,5 @@
-// Generative house / trance engine for Foundation Nightclub. Pure WebAudio, look-ahead scheduler, routed into G.audio.music.
-// Public: new DJEngine(audio) -> start(), stop(), setKey(0..11), setBpm(100..150), setTimbre(0..1), setStyle('house'|'trance'),
+// Generative house / trance engine for Foundation Nightclub, with a rock style for Scaffold. Pure WebAudio, look-ahead scheduler, routed into G.audio.music.
+// Public: new DJEngine(audio) -> start(), stop(), setKey(0..11), setBpm(100..150), setTimbre(0..1), setStyle('house'|'trance'|'rock'),
 // triggerDrop(), setOutsideMix(lowpassHz, level), drain(now, cb), level(), plus fields phase/step/bar/bpmNow/key/style/timbre.
 import { G } from '../core.js';
 
@@ -11,6 +11,7 @@ const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const PROG = {
   house: [[0, 'm7'], [10, 'M'], [8, 'M'], [10, 'M']],
   trance: [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M']],
+  rock: [[0, 'M'], [8, 'M'], [3, 'M'], [10, 'M']],
 };
 const QUAL = { m: [0, 3, 7, 12], m7: [0, 3, 7, 10], M: [0, 4, 7, 12] };
 const HOUSE_BASS = { 2: 0, 3: 0, 6: 0, 10: 0, 11: 12, 14: 7 };
@@ -116,12 +117,18 @@ export class DJEngine {
   _step(step, t) {
     const s = step % 16, sd = this.stepDur;
     if (s === 0) this._barStart(t);
-    const house = this.style === 'house', ph = this.phase, bb = this.phaseBar;
+    const house = this.style === 'house', rock = this.style === 'rock', ph = this.phase, bb = this.phaseBar;
     const building = ph === 'build', lastBuildBar = building && bb === this.buildBars - 1;
     if (s % 4 === 0) this._emit(t, 'beat', s / 4);
 
-    if (s % 4 === 0 && !lastBuildBar) { this._kick(t, building ? 0.7 : 1); this._duckAt(t, sd * 3.4); }
-    if (!building || bb >= 1) {
+    if (rock) {
+      if ((s === 0 || s === 8 || (s === 14 && ph === 'drop')) && !lastBuildBar) { this._kick(t, building ? 0.72 : 1.08); this._duckAt(t, sd * 3.4); }
+      if (!building) {
+        if (s === 4 || s === 12) this._snare(t, 0.48);
+        if (s % 2 === 0) this._hat(t, s === 14, s === 14 ? 0.17 : 0.08);
+      } else if (s % 2 === 0 && bb >= 1) this._hat(t, false, 0.05);
+    } else if (s % 4 === 0 && !lastBuildBar) { this._kick(t, building ? 0.7 : 1); this._duckAt(t, sd * 3.4); }
+    if (!rock && (!building || bb >= 1)) {
       if (house) {
         if (s % 4 === 2) this._hat(t, true, 0.13);
         else if (s % 2 === 1 && ph === 'drop') this._hat(t, false, 0.06);
@@ -134,11 +141,15 @@ export class DJEngine {
     }
     if (!building) {
       const bm = this._bassMidi();
-      if (house) { if (HOUSE_BASS[s] != null) this._bass(t, bm + HOUSE_BASS[s], sd * (s === 3 ? 0.9 : 1.6), 0.5); }
+      if (rock) { if (s === 0 || s === 6 || s === 8 || s === 14) this._bass(t, bm + (s === 14 ? 12 : 0), sd * 1.8, 0.54); }
+      else if (house) { if (HOUSE_BASS[s] != null) this._bass(t, bm + HOUSE_BASS[s], sd * (s === 3 ? 0.9 : 1.6), 0.5); }
       else if (s % 4 !== 0) this._bass(t, bm + (s % 4 === 2 ? 12 : 0), sd * 0.8, 0.42);
     }
-    if (s === 0) this._pad(t, sd * 16);
-    if (house) {
+    if (s === 0 && !rock) this._pad(t, sd * 16);
+    if (rock) {
+      if (s === 0 || s === 8) this._guitar(t, this._bassMidi() + 24, sd * (s === 0 ? 6 : 4), 0.12);
+      if (ph === 'drop' && (s === 2 || s === 6 || s === 10 || s === 14)) this._riff(t, this._bassMidi() + 48 + this.chord[LEAD_PAT[s] < 0 ? 0 : LEAD_PAT[s] % 4], sd * 1.3);
+    } else if (house) {
       if (s === 3 || s === 6 || s === 11 || (ph === 'drop' && s === 14)) this._stab(t, sd * 1.2);
     } else {
       if (!building || bb >= 1) this._arp(t, this._bassMidi() + 36 + this.chord[ARP_PAT[s] % 4], sd * 1.1);
@@ -273,6 +284,30 @@ export class DJEngine {
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.065, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     fl.connect(g); g.connect(this.leadBus); this._saws(fl, midi, 3, 14 + this.timbre * 10, t, t + dur + 0.03);
     this._later((dur + 0.5) * 1000, fl, g);
+  }
+  _guitar(t, midi, dur, vol) {
+    const c = this.ctx, fl = c.createBiquadFilter(), sh = c.createWaveShaper(), g = c.createGain();
+    fl.type = 'lowpass'; fl.Q.value = 1.6; fl.frequency.setValueAtTime(800 + this.timbre * 4200, t);
+    fl.frequency.exponentialRampToValueAtTime(500 + this.timbre * 1600, t + dur);
+    const curve = new Float32Array(256);
+    for (let i = 0; i < curve.length; i++) { const x = i * 2 / (curve.length - 1) - 1; curve[i] = Math.tanh(x * 2.8); }
+    sh.curve = curve; sh.oversample = '2x';
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.015);
+    g.gain.setValueAtTime(vol * 0.75, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    fl.connect(sh); sh.connect(g); g.connect(this.leadBus);
+    for (const d of [0, 7, 12]) this._saws(fl, midi + d, 2, 7 + this.timbre * 7, t, t + dur + 0.04);
+    this._later((dur + 0.6) * 1000, fl, sh, g);
+  }
+  _riff(t, midi, dur) {
+    const c = this.ctx, o = c.createOscillator(), fl = c.createBiquadFilter(), sh = c.createWaveShaper(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = mtof(midi);
+    fl.type = 'lowpass'; fl.frequency.setValueAtTime(1400 + this.timbre * 6500, t); fl.Q.value = 3.5;
+    const curve = new Float32Array(128);
+    for (let i = 0; i < curve.length; i++) { const x = i * 2 / (curve.length - 1) - 1; curve[i] = Math.tanh(x * 4); }
+    sh.curve = curve; sh.oversample = '2x';
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.085, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(fl); fl.connect(sh); sh.connect(g); g.connect(this.leadBus);
+    o.start(t); o.stop(t + dur + 0.03); this._end(o, fl, sh, g);
   }
   _startRiser(t) {
     const c = this.ctx, total = this.buildBars * 16 * this.stepDur;
