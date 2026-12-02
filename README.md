@@ -77,6 +77,7 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 - [AI content guide](AI_CONTENT.md) — how AI-written text is prompted, the case study of tuning the Store's AI-built apps, and the levers for loosening or tightening tone (for example for an 18+ audience).
 
 ## Playthroughs and Audits
+- [Mobile and Small-Screen Audit](Mobile_Audit.md) — portrait, landscape, and tablet browser checks covering the title screen, HUD, on-screen controller, and in-game phone.
 - [December 2026 Playthrough and Replayability Audit](Playthrough_2026-12-01.md) — presentation and gameplay findings, accelerated virtual-week testing, and cycling events and longer-term challenge proposals.
 - [Waypoint and Playability Audit](Waypoint_Audit.md) — fresh-playthrough findings, accelerated long-run observations, and prioritized improvements.
 
