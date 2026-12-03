@@ -218,6 +218,7 @@
     { "key": "music_shop", "near": [-620, 1100], "style": "shop", "interior": "shop", "type": "shop", "shopKind": "record", "name": "Wax & Wire Records", "sign": "WAX & WIRE RECORDS", "enterable": true },
     { "key": "police_station", "near": [900, 640], "style": "plain", "interior": "police", "type": "police", "name": "SFPD Northern Station", "sign": "SFPD", "enterable": true },
     { "key": "circe_mural", "near": [680, 1160], "row": "S", "style": "industrial", "interior": null, "type": "mural", "name": "Circe Mural", "sign": "", "enterable": false, "floors": 1, "colors": { "body": 11310794, "trim": 14211272, "roof": 4869990 }, "mural": { "image": "art/Circe_Quaker_parrot_2026_mural.avif", "maxWidth": 12 } },
+    { "key": "mango_mural", "near": [790, 1160], "row": "S", "style": "industrial", "interior": null, "type": "mural", "name": "Mango Mural", "sign": "", "enterable": false, "floors": 1, "colors": { "body": 15255968, "trim": 16116700, "roof": 4869990 }, "mural": { "image": "art/Mango_Quaker_parrot_2026_mural.avif", "maxWidth": 12 } },
     { "key": "museum_gg", "free": true, "at": [-742, 600], "w": 30, "d": 20, "rot": 1.5708, "style": "library", "interior": "museum", "type": "museum", "name": "Garden Museum", "sign": "GARDEN MUSEUM", "enterable": true, "floors": 2 },
     { "key": "bloopy_labs", "near": [1480, 1255], "style": "industrial", "interior": "startup", "type": "startup", "name": "Bloopy Labs", "sign": "BLOOPY LABS", "colors": { "body": 3107327, "trim": 16119280, "roof": 4802898 }, "enterable": true }
   ],
