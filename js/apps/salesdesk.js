@@ -1,13 +1,13 @@
 // Sales desk at Bloopy Labs: text the owners of businesses around the city and pitch Bloopy. Each lead gets up to three messages;
 // replies come from the AI engine when it is available and from the written lines in data/startup.json (scored on the pitch) otherwise.
-// A closed deal pays a cash commission (a few per day), and a business only ever signs up once.
-import { G, el, hashStr, money, clamp } from '../core.js';
+// Every pitch pays a wage, a closed deal adds commission (a few per day), and a business only ever signs up once.
+import { G, bus, el, hashStr, money, clamp } from '../core.js';
 import { openModal, toast } from '../ui.js';
 import { ai } from '../ai.js';
 
 const D = () => G.data.startup || {};
 const S = () => D().sales || {};
-const PAY = () => ({ min: 18, max: 45, perDay: 3, maxMessages: 3, ...(D().pay || {}) });
+const PAY = () => ({ min: 18, max: 45, perDay: 3, maxMessages: 3, perAttempt: 50, weeklySalary: 500, salaryEveryDays: 7, ...(D().pay || {}) });
 const fl = () => G.state.flags;
 const pick = (a, h = Math.floor(Math.random() * 1e6)) => a[h % a.length];
 const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
@@ -16,6 +16,54 @@ const meName = () => String(G.state.player.name || '').trim() || 'your rep';
 
 let leadsDay = 0, leads = [], threads = new Map();
 export function resetSales() { leadsDay = 0; leads = []; threads = new Map(); }
+
+export function activateSalary() {
+  if (!G.state?.flags) return;
+  const f = fl();
+  if (f.startup_salary && typeof f.startup_salary === 'object') return;
+  const interval = Math.max(1, PAY().salaryEveryDays || 7);
+  f.startup_salary = { startedOn: G.clock.day, nextDay: G.clock.day + interval, checks: 0 };
+}
+
+export function salaryChecksDue(nextDay, day, interval = 7) {
+  const every = Math.max(1, Number(interval) || 7);
+  const due = Number(nextDay), current = Number(day);
+  if (!Number.isFinite(due) || !Number.isFinite(current) || current < due) return 0;
+  return Math.floor((current - due) / every) + 1;
+}
+
+export function settleSalary() {
+  if (!G.state?.flags?.startup_met) return 0;
+  activateSalary();
+  const p = PAY(), salary = fl().startup_salary;
+  const interval = Math.max(1, p.salaryEveryDays || 7);
+  const next = Number(salary.nextDay);
+  if (!Number.isFinite(next)) {
+    salary.startedOn = G.clock.day;
+    salary.nextDay = G.clock.day + interval;
+    salary.checks = salary.checks || 0;
+    return 0;
+  }
+  const checks = salaryChecksDue(next, G.clock.day, interval);
+  if (!checks) return 0;
+  const pay = Math.max(0, p.weeklySalary || 0) * checks;
+  salary.nextDay += checks * interval;
+  salary.checks = (salary.checks || 0) + checks;
+  if (pay) {
+    G.addMoney(pay);
+    G.log?.({ icon: '💵', cat: 'work', text: checks === 1 ? 'Received the weekly Bloopy Labs paycheck' : `Received ${checks} weekly Bloopy Labs paychecks`, money: pay });
+    toast(`💵 Bloopy Labs paycheck: +${money(pay)}.`);
+  }
+  return pay;
+}
+
+let salaryBound = false;
+export function initSales() {
+  if (salaryBound) return;
+  salaryBound = true;
+  bus.on('newday', settleSalary);
+  bus.on('state:loaded', settleSalary);
+}
 
 /** {total, today, perDay}: deals you closed overall and today. */
 export function dealStats() {
@@ -96,6 +144,12 @@ async function send(lead, text, ctl) {
   const th = thread(lead);
   th.msgs.push({ me: true, t: text });
   G.advanceTime(0.25);
+  const attemptPay = Math.max(0, PAY().perAttempt || 0);
+  if (attemptPay) {
+    G.addMoney(attemptPay);
+    G.log?.({ icon: '💼', cat: 'work', text: `Made a Bloopy sales pitch to ${lead.biz}`, money: attemptPay });
+    toast(`💼 Sales attempt: +${money(attemptPay)}.`);
+  }
   ctl.busy = true; ctl.draw();
   const r = await respond(lead, th, text);
   th.msgs.push({ t: fill(r.reply, { contact: lead.contact, biz: lead.biz, pain: lead.pain, me: meName() }), ai: !!r.ai });
@@ -120,7 +174,7 @@ export function openSalesDesk() {
   ctl.draw = () => {
     const keep = box && box.value, st = dealStats(), p = PAY();
     body.innerHTML = '';
-    body.append(el('div', { class: 'sd-top' }, el('span', {}, `Deals today ${st.today}/${st.perDay}`), el('span', {}, `Commission ${money(p.min)}–${money(p.max)}`), el('span', {}, `Closed ${st.total}`)));
+    body.append(el('div', { class: 'sd-top' }, el('span', {}, `Deals today ${st.today}/${st.perDay}`), el('span', {}, `Pitch ${money(p.perAttempt)} · Commission ${money(p.min)}–${money(p.max)}`), el('span', {}, `Closed ${st.total}`)));
     const row = el('div', { class: 'sd-leads' });
     for (const l of leads) {
       const th = threads.get(l.id), cls = 'sd-lead' + (ctl.sel === l ? ' sel' : '') + (th?.done === 'won' ? ' won' : th?.done ? ' lost' : '');
@@ -148,7 +202,7 @@ export function openSalesDesk() {
     box.value = keep || '';
     box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
     const go = () => { const v = box.value.trim(); if (!v || ctl.busy) return; box.value = ''; send(l, v, ctl); };
-    body.append(chips, el('div', { class: 'sd-row' }, box, el('button', { class: 'btn small primary', type: 'button', onclick: go }, 'Send')), el('p', { class: 'fine' }, `Message ${sent(th) + 1} of ${p.maxMessages}. Each text costs 15 minutes.`));
+    body.append(chips, el('div', { class: 'sd-row' }, box, el('button', { class: 'btn small primary', type: 'button', onclick: go }, 'Send')), el('p', { class: 'fine' }, `Message ${sent(th) + 1} of ${p.maxMessages}. Each text costs 15 minutes and pays ${money(p.perAttempt)}.`));
   };
   ctl.draw();
   openModal('💼 Sales Desk', body, { buttons: [{ label: 'Close' }] });

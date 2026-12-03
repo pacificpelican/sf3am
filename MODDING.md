@@ -327,7 +327,7 @@ The startup building (`bloopy_labs` in `world.json` → `specials`, interior `st
 
 | Key | Controls |
 |---|---|
-| `pay` | Sales commission range (`min`, `max`), deals per day (`perDay`), messages per lead (`maxMessages`) and the CEO's one-time `bonus` after `bonusAfter` deals. |
+| `pay` | Sales pay per sent pitch (`perAttempt`), commission range (`min`, `max`), deals per day (`perDay`), messages per lead (`maxMessages`), recurring weekly salary (`weeklySalary`, `salaryEveryDays`) and the CEO's one-time `bonus` after `bonusAfter` deals. The salary schedule starts on the first CEO conversation. |
 | `people.ceo`, `people.dev` | The two named staff: `name`, `title`, `look` (same fields as a comedian's), `persona` (AI prompt), `greet`, `lines`, `topics` (regex → reply, as for named NPCs) and the answers behind their menu buttons. The CEO also has `work`, `lenny`, `bonus`, `status` (tokens `{deals}`, `{today}`, `{rival}`). |
 | `snacks` | Fridge choices: `id` must be an item in `items.json` (the three `startup_*` items have `shops: []` so no shop sells them). One of each per player per day. |
 | `robots` | Each robot: `name`, `color`/`eye` (integers), `tool` (`shovel`, `hammer` or `both`), starting `x`/`z` inside the pen, `greet`, `persona`, `lines` (the Chat button) and `fail` (what they say when a tool gets away). `robotQuips` are their short idle mutterings. |

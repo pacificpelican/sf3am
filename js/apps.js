@@ -25,7 +25,7 @@ import { renderHarbor, closeHarbor } from './apps/harbor.js';
 import { renderAdverse, closeAdverse, initAdverse, updateAdverse } from './apps/adverse.js';
 import { renderBloopy, closeBloopy } from './apps/bloopy.js';
 import { renderDeveloper, closeDeveloper, updateDeveloper, isConnected as developerConnected } from './apps/developer.js';
-import { resetSales } from './apps/salesdesk.js';
+import { initSales, resetSales } from './apps/salesdesk.js';
 import { initStore, isInstalled, develop as developApp } from './apps/appstore.js';
 
 export const arActive = isWearing;
@@ -51,6 +51,7 @@ export async function init() {
   injectCss();
   initWaypoint(); initCracker(); initMessages(); initHelper(); initScaffold(); initGossip(); initSendro();   initAR(); initBroker(); initAdverse();
   initStore();
+  initSales();
   bus.on('store:remove', id => { if (id === 'ar') removeHeadset(); else if (id === 'cracker') setOn(false); });
 
   registerApp({ id: 'cars', name: 'Car Rental', icon: '🚗', color: '#4b2188', render: renderCars });

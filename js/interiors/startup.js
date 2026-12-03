@@ -7,7 +7,7 @@ import { say, toast } from '../ui.js';
 import { ai } from '../ai.js';
 import { scaffold, person, patrons, hotspot, box, sphere, cyl, glowBox, glowSphere } from './kit.js';
 import { converse } from './people.js';
-import { openSalesDesk, dealStats } from '../apps/salesdesk.js';
+import { openSalesDesk, dealStats, activateSalary } from '../apps/salesdesk.js';
 import { openLenny } from '../apps/lenny.js';
 import { connectPhone } from '../apps/developer.js';
 
@@ -427,7 +427,7 @@ export function buildStartup(b, api) {
     const text = (rec, t) => () => converse(rec, t);
     person(S, {
       name: ceo.name, title: ceo.title, x: 0.9, z: -5.0, rot: 0.1, look: ceo.look, portrait: ceo.portrait, persona: ceo.persona, lines: ceo.lines, topics: ceo.topics,
-      greet: () => { const f = fl(); if (!f.startup_met) { f.startup_met = true; G.log?.({ icon: '🚀', cat: 'people', text: `Met ${ceo.name}, CEO of Bloopy Labs` }); return ceo.greetFirst; } return pick(ceo.greet); },
+      greet: () => { const f = fl(); if (!f.startup_met) { f.startup_met = true; activateSalary(); G.log?.({ icon: '🚀', cat: 'people', text: `Met ${ceo.name}, CEO of Bloopy Labs` }); return ceo.greetFirst; } return pick(ceo.greet); },
       menu: rec => [
         { label: '💼 What do I do here?', fn: text(rec, ceo.work) },
         { label: '📈 How are we doing?', fn: () => {

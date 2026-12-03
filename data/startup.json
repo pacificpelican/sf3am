@@ -1,13 +1,13 @@
 {
   "company": { "name": "Bloopy Labs", "product": "Bloopy", "codename": "LENNY", "rival": "Glimmr", "rivalProduct": "Glimmr Assist" },
-  "pay": { "min": 18, "max": 45, "perDay": 3, "bonusAfter": 3, "bonus": 100, "maxMessages": 3 },
+  "pay": { "min": 18, "max": 45, "perDay": 3, "bonusAfter": 3, "bonus": 100, "maxMessages": 3, "perAttempt": 50, "weeklySalary": 500, "salaryEveryDays": 7 },
 
   "people": {
     "ceo": {
       "name": "Daphne Rourke", "title": "CEO & Founder", "portrait": "🧑‍💼",
       "look": { "female": true, "outfit": "casual", "top": 3099018, "bottom": 2368558, "hairStyle": "ponytail", "hair": 5911336, "accessories": ["glasses"], "seed": 313 },
       "persona": "Daphne Rourke, the founder and CEO of Bloopy Labs, a small San Francisco startup that makes Bloopy, an adorable AI phone assistant. Relentlessly upbeat, speaks in startup buzzwords, a little sleep-deprived, genuinely kind, and terrified of the rival company Glimmr.",
-      "greetFirst": "You made it! Daphne, CEO. Welcome to Bloopy Labs. We're pre-revenue, post-snack, and fully committed to the vision. Do you consult? Please say you consult.",
+      "greetFirst": "You made it! Daphne, CEO. Welcome to Bloopy Labs. We're pre-revenue, post-snack, and fully committed to the vision. You're on the team now: fifty dollars per sales text, plus five hundred a week. Your first check lands in seven days.",
       "greet": ["Hey, boss! Wait, you're my boss? I'm not sure who works for who here. Great energy though.", "Good to see you. We're moving fast and breaking only a few things. The robots are in the corner. On purpose.", "Welcome back. We just had an all-hands. It was just me and a robot. Quorum achieved."],
       "lines": [
         "Our runway is eleven months, or four hundred snacks. Whichever comes first.",
