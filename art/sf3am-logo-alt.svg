@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img" aria-labelledby="t d">
+  <title id="t">SF3AM</title>
+  <desc id="d">A terminal window framing a moonlit San Francisco scene: the Golden Gate Park windmill, a horse, the Golden Gate Bridge and rolling fog, with the word SF3AM.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12204a"/><stop offset=".6" stop-color="#2d5f8a"/><stop offset="1" stop-color="#f6a96b"/></linearGradient>
+    <clipPath id="c"><rect x="14" y="14" width="232" height="232" rx="44"/></clipPath>
+    <g id="sail"><rect x="53" y="104" width="8" height="38" fill="#fbf3e6" stroke="#1b1033" stroke-width="1.5"/><path d="M53 114 H61 M53 124 H61 M53 134 H61 M57 104 V142" stroke="#1b1033" stroke-width="1"/></g>
+  </defs>
+  <rect width="640" height="260" rx="30" fill="#f6f1e8"/>
+  <g clip-path="url(#c)">
+    <rect x="14" y="14" width="232" height="232" fill="url(#sky)"/>
+    <g fill="#ffe9b8"><circle cx="150" cy="70" r="1.4"/><circle cx="118" cy="92" r="1"/><circle cx="226" cy="104" r="1.2"/><circle cx="96" cy="74" r="1"/><circle cx="168" cy="102" r="1"/></g>
+    <circle cx="200" cy="72" r="17" fill="#ffe9b8"/>
+    <circle cx="207" cy="67" r="15" fill="#1a2d5a"/>
+    <g stroke="#d9482b" stroke-width="3" fill="none">
+      <path d="M196 190 V112 M210 190 V112 M196 120 H210 M196 138 H210 M196 156 H210"/>
+      <path d="M203 114 Q160 166 112 176 M203 114 Q232 150 260 158" stroke-width="1.6"/>
+    </g>
+    <path d="M104 177 H246" stroke="#d9482b" stroke-width="4"/>
+    <path d="M14 196 C54 170 86 176 118 190 C150 184 200 190 246 196 V246 H14Z" fill="#24345e"/>
+    <path d="M14 188 C50 178 70 196 104 186 C140 176 170 196 206 186 C226 181 238 184 246 186 V202 C210 196 180 204 140 198 C100 192 60 206 14 200Z" fill="#fbf3e6" opacity=".55"/>
+    <path d="M14 214 C70 196 120 210 160 202 C200 194 230 204 246 208 V246 H14Z" fill="#5cbf7a"/>
+    <path d="M42 214 L49 152 H65 L72 214Z" fill="#6b4a3a"/>
+    <path d="M46 154 Q57 136 68 154Z" fill="#1b1033"/>
+    <rect x="53" y="196" width="8" height="18" rx="4" fill="#1b1033"/>
+    <g transform="rotate(22 57 146)"><use href="#sail"/><use href="#sail" transform="rotate(90 57 146)"/><use href="#sail" transform="rotate(180 57 146)"/><use href="#sail" transform="rotate(270 57 146)"/></g>
+    <circle cx="57" cy="146" r="4" fill="#ff8a2b"/>
+    <g fill="#1b1033">
+      <ellipse cx="146" cy="192" rx="23" ry="10"/>
+      <path d="M160 190 L167 166 L178 162 L177 190Z"/>
+      <path d="M167 167 L184 160 L196 170 L193 175 L180 172 L172 174Z"/>
+      <path d="M170 164 L172 154 L176 162Z"/>
+      <path d="M128 195 L125 216 H130 L134 197Z M137 198 L138 216 H143 L142 198Z M156 198 L159 216 H164 L160 198Z M164 196 L170 215 H175 L168 194Z"/>
+      <path d="M124 187 C114 190 112 202 116 210 C119 202 121 196 128 192Z"/>
+    </g>
+    <path d="M168 166 C164 172 163 180 162 188" stroke="#ff8a2b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <rect x="14" y="14" width="232" height="30" fill="#0b1328"/>
+    <circle cx="44" cy="29" r="5" fill="#ff5f57"/><circle cx="60" cy="29" r="5" fill="#febc2e"/><circle cx="76" cy="29" r="5" fill="#28c840"/>
+    <text x="28" y="66" font-family="Consolas,'Courier New',monospace" font-size="14" font-weight="700" fill="#7dffa1">$ ./sf3am<tspan fill="#7dffa1">▍</tspan></text>
+  </g>
+  <g font-family="'Trebuchet MS','Segoe UI',system-ui,sans-serif" font-weight="800">
+    <text x="272" y="140" font-size="96" fill="#12204a" letter-spacing="2">SF<tspan fill="#d9482b">3</tspan>AM</text>
+    <text x="276" y="186" font-size="22" fill="#2d5f8a" letter-spacing="6" font-weight="600">AN OPEN-WORLD GAME</text>
+    <text x="276" y="214" font-size="15" fill="#6a5a86" letter-spacing="2" font-weight="500">by Daniel McKeown</text>
+  </g>
+</svg>
