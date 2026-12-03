@@ -4,7 +4,7 @@
 // State: G.state.flags.store = { own: {id: bool}, ai: [concept], lastGen: day, data: {id: appData} }. Catalog: data/appstore.json.
 import { G, bus, el } from '../core.js';
 import { ai } from '../ai.js';
-import { registerApp, getApp, openApp, setInstalledGate } from '../phoneshell.js';
+import { registerApp, unregisterApp, getApp, openApp, setInstalledGate } from '../phoneshell.js';
 import { toast } from '../ui.js';
 import { renderGenApp } from './genapps.js';
 
@@ -12,7 +12,7 @@ const CATS = ['game', 'chat', 'oracle'];
 const CAT_LABEL = { game: 'Games', chat: 'Chat', oracle: 'Lifestyle' };
 const CAT_ICON = { game: '🎮', chat: '💬', oracle: '✨' };
 const COLORS = ['#4a6a8a', '#a33a2f', '#2f8f5a', '#6a3f8f', '#c98a2a', '#1f6fb5', '#b5367a', '#14503a'];
-const MAX_AI = 9, GAP_DAYS = 3;
+export const MAX_AI = 9, GAP_DAYS = 3, ROTATE_DAYS = 7;
 
 const st = () => { const s = (G.state.flags.store ||= {}); s.own ||= {}; s.ai ||= []; return s; };
 const catalog = () => G.data.appstore?.catalog || [];
@@ -56,7 +56,7 @@ function entries() {
     if (!app || (d.found && !G.state.flags[d.found])) continue;
     out.push({ id: d.id, app, desc: d.desc, category: d.category, core: !!d.core, tags: d.found ? ['SIDELOADED'] : [] });
   }
-  for (const c of st().ai) out.push({ id: c.id, app: getApp(c.id), desc: c.tagline, category: CAT_LABEL[c.category], core: false, tags: ['AI-BUILT'] });
+  for (const c of st().ai) out.push({ id: c.id, app: getApp(c.id), desc: c.tagline, category: CAT_LABEL[c.category], core: false, tags: ['SUBSCRIPTION'] });
   return out;
 }
 
@@ -76,7 +76,7 @@ export function renderStore(root, api) {
   };
   const card = e => {
     const on = isInstalled(e.id), a = e.app;
-    const tags = [...e.tags, e.core ? 'BUILT-IN' : null, !on && e.tags.includes('AI-BUILT') ? 'NEW' : null].filter(Boolean);
+    const tags = [...e.tags, e.core ? 'BUILT-IN' : null, !on && e.tags.includes('SUBSCRIPTION') ? 'NEW' : null].filter(Boolean);
     const act = el('div', { class: 'row', style: 'gap:4px;margin-top:6px' });
     if (on) {
       act.append(el('button', { class: 'btn small', onclick: () => openApp(e.id) }, 'Open'));
@@ -147,22 +147,32 @@ function fromSeed(category) {
 }
 
 let developing = false;
-/** Publishes one new generated app: the AI invents it when available, otherwise a scripted seed is used. */
+/** Publishes one new generated app: every 3 days up to MAX_AI, then weekly rotating out the oldest generated app. */
 export async function develop(force = false) {
   const s = st();
-  if (developing || s.ai.length >= MAX_AI || (!force && G.clock.day - (s.lastGen || 0) < GAP_DAYS)) return null;
+  const full = s.ai.length >= MAX_AI;
+  const gap = full ? ROTATE_DAYS : GAP_DAYS;
+  if (developing || (!force && G.clock.day - (s.lastGen || 0) < gap)) return null;
   developing = true;
   try {
-    const count = c => st().ai.filter(a => a.category === c).length;
+    const pool = full ? s.ai.slice(1) : s.ai;
+    const count = c => pool.filter(a => a.category === c).length;
     const category = CATS.slice().sort((a, b) => count(a) - count(b))[0];
     const concept = (await fromAI(category)) || fromSeed(category);
     if (!concept) return null;
     const cur = st();
+    let retired = null;
+    if (cur.ai.length >= MAX_AI) {
+      retired = cur.ai.shift();
+      delete cur.own[retired.id];
+      if (cur.data) delete cur.data[retired.id];
+      unregisterApp(retired.id);
+    }
     cur.ai.push(concept); cur.lastGen = G.clock.day;
     ensureRegistered(concept);
     toast(`🛍 New in the SF3AM Store: ${concept.name}`);
-    bus.emit('news', { title: `New app: ${concept.name}`, body: `${concept.tagline}. Built by an AI developer, now in the SF3AM Store.`, silent: true });
-    G.log?.({ icon: '🛍', cat: 'tech', text: `${concept.name} appeared in the SF3AM Store` });
+    bus.emit('news', { title: `New app: ${concept.name}`, body: `${concept.tagline}. Now in the SF3AM Store subscription rotation.`, silent: true });
+    G.log?.({ icon: '🛍', cat: 'tech', text: retired ? `${concept.name} rotated in (${retired.name} left the SF3AM Store)` : `${concept.name} joined the SF3AM Store subscription rotation` });
     return concept;
   } finally { developing = false; }
 }

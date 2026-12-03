@@ -7,6 +7,10 @@ let current = null, backFn = null;
 /** registerApp({id,name,icon:'emoji',color:'#hex',badge:()=>number,hidden:()=>bool,overlay:bool,render(container, api),onClose})
  *  `overlay` apps dock the phone to a corner (translucent on mobile) and leave the game playable underneath. */
 export function registerApp(app) { apps.set(app.id, app); return app; }
+export function unregisterApp(id) {
+  if (current === id && phoneOpen()) home();
+  apps.delete(id);
+}
 /** Installed-check (the SF3AM Store): apps it rejects are left off the home screen and cannot be opened. */
 let installedGate = null;
 export function setInstalledGate(fn) { installedGate = fn; }
