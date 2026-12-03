@@ -8,7 +8,7 @@ export async function serveGameAssets(page) {
     const url = new URL(route.request().url());
     if (url.origin !== gameOrigin) return route.abort();
     const path = url.pathname === '/' ? '/index.html' : url.pathname;
-    if (!/^\/(?:index\.html|(?:art|css|data|js|lib)\/(?:[\w.-]+\/)*[\w.-]+\.(?:css|js|json|png|svg|jpe?g|webp))$/.test(path)) {
+    if (!/^\/(?:index\.html|(?:art|css|data|js|lib)\/(?:[\w.-]+\/)*[\w.-]+\.(?:css|js|json|png|svg|jpe?g|webp|avif))$/.test(path)) {
       return route.fulfill({ status: 404, body: 'Not found' });
     }
     return route.fulfill({ path: fileURLToPath(new URL(`../..${path}`, import.meta.url)) });

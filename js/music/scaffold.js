@@ -7,10 +7,33 @@ import { DJEngine } from '../club/engine.js';
 import { JazzEngine, FORMS } from './jazz.js';
 import { PortlandJazzEngine, GROOVES, LEADS, PROGRESSIONS, parseProgression } from './portland.js';
 import { NewarkEngine, NEWARK_BARS, BEAT_CHOICES, makeBeat } from './newark.js';
+import { DetroitEngine, DETROIT_STYLES, DETROIT_CHOICES, makeTrackSpec } from './detroit.js';
 
 export const DEFAULT_CHANNEL = 'sfo';
 export const CHANNELS = [
   { id: 'sfo', name: 'Music for SFO', genre: 'Ambient', icon: '🌉', color: '#2f6d8f', blurb: 'The default sound of the city: fog, wind and a low drone.' },
+  {
+    id: 'portland', name: 'Portland Vintage', genre: 'Modern jazz', icon: '🎹', color: '#2a7f6b', blurb: 'Rainy-night Rhodes, fretless bass, breathy horns and 80s-tinged modern grooves.',
+    engine: 'portland', bpm: [80, 122], keys: [2, 5, 10, 0, 7, 3, 9], len: 32,
+    place: ['Hawthorne', 'Burnside', 'Willamette', 'Division', 'Alberta', 'St. Johns', 'Laurelhurst', 'Pearl District'],
+    words: ['Rainlight', 'Overcast', 'Velvet', 'Drift', 'Skyline', 'Cedar', 'Nocturne', 'Afterglow', 'Bridge', 'Glass'],
+    artists: ['Milo Vance Trio', 'Soraia & the Keys', 'The Burnside Collective', 'Nolan Reyes Quartet', 'Cascadia Electric', 'Tessa Park Ensemble'],
+  },
+  {
+    id: 'newark', name: 'Newark Path', genre: 'Old-school hip hop', icon: '📻', color: '#a34c29',
+    blurb: 'Swinging boom-bap, dusty soul chops and crossfader cuts from a homemade sampler.',
+    engine: 'newark', bpm: [84, 99], keys: [0, 1, 3, 5, 7, 8], len: NEWARK_BARS,
+    place: ['Brick City', 'Broad Street', 'Ironbound', 'Market Street', 'Branch Brook', 'South Ward'],
+    words: ['Side B', 'Dub Plate', 'Pocket', 'Last Transfer', 'Crate', 'Basement', 'Block Tape', 'Night Shift'],
+    artists: ['The Switchyard Crew', 'DJ Meter Dial', 'Crate Union', 'Marlo Static', 'Copper Fader', 'Platform Figures'],
+  },
+  {
+    id: 'rocksalt', name: 'Rock Salt', genre: 'Rock', icon: '🤘', color: '#b33d2e', blurb: 'Gritty guitars, steady backbeats and riffs with a little San Francisco edge.',
+    engine: 'rock', bpm: [102, 138], keys: [4, 9, 7, 2, 0, 11, 5], len: 48, drops: [16, 36],
+    place: ['Mission', 'Ocean Beach', 'The Embarcadero', 'Potrero Hill', 'Bay Bridge', 'Twin Peaks', 'The Castro'],
+    words: ['Voltage', 'Aftershock', 'Static', 'Redline', 'Feedback', 'Midnight', 'Open Road', 'Riptide', 'Last Exit', 'Salt Stain'],
+    artists: ['The Fault Lines', 'Mercury Static', 'June & the Breakers', 'Redwood Riot', 'Signal Fires', 'Motel Comet'],
+  },
   {
     id: 'lapride', name: 'LA Pride', genre: 'House', icon: '🏳️‍🌈', color: '#c1389a', blurb: 'Sunny four-on-the-floor house with big stabs and bigger hearts.',
     engine: 'house', bpm: [120, 126], keys: [9, 2, 7, 4, 0, 11, 5], len: 48, drops: [20],
@@ -33,26 +56,12 @@ export const CHANNELS = [
     artists: ['The Rampart Five', 'Delphine Marchand Trio', 'Big Eddie Thibodeaux', 'Cora Lee Dupree Quartet', 'Louis Fontenot Sextet', 'Sweets Beaumont'],
   },
   {
-    id: 'portland', name: 'Portland Jazz', genre: 'Modern jazz', icon: '🎹', color: '#2a7f6b', blurb: 'Rainy-night Rhodes, fretless bass, breathy horns and 80s-tinged modern grooves.',
-    engine: 'portland', bpm: [80, 122], keys: [2, 5, 10, 0, 7, 3, 9], len: 32,
-    place: ['Hawthorne', 'Burnside', 'Willamette', 'Division', 'Alberta', 'St. Johns', 'Laurelhurst', 'Pearl District'],
-    words: ['Rainlight', 'Overcast', 'Velvet', 'Drift', 'Skyline', 'Cedar', 'Nocturne', 'Afterglow', 'Bridge', 'Glass'],
-    artists: ['Milo Vance Trio', 'Soraia & the Keys', 'The Burnside Collective', 'Nolan Reyes Quartet', 'Cascadia Electric', 'Tessa Park Ensemble'],
-  },
-  {
-    id: 'newark', name: 'Newark Station', genre: 'Old-school hip hop', icon: '📻', color: '#a34c29',
-    blurb: 'Swinging boom-bap, dusty soul chops and crossfader cuts from a homemade sampler.',
-    engine: 'newark', bpm: [84, 99], keys: [0, 1, 3, 5, 7, 8], len: NEWARK_BARS,
-    place: ['Brick City', 'Broad Street', 'Ironbound', 'Market Street', 'Branch Brook', 'South Ward'],
-    words: ['Side B', 'Dub Plate', 'Pocket', 'Last Transfer', 'Crate', 'Basement', 'Block Tape', 'Night Shift'],
-    artists: ['The Switchyard Crew', 'DJ Meter Dial', 'Crate Union', 'Marlo Static', 'Copper Fader', 'Platform Figures'],
-  },
-  {
-    id: 'rocksalt', name: 'Rock Salt', genre: 'Rock', icon: '🤘', color: '#b33d2e', blurb: 'Gritty guitars, steady backbeats and riffs with a little San Francisco edge.',
-    engine: 'rock', bpm: [102, 138], keys: [4, 9, 7, 2, 0, 11, 5], len: 48, drops: [16, 36],
-    place: ['Mission', 'Ocean Beach', 'The Embarcadero', 'Potrero Hill', 'Bay Bridge', 'Twin Peaks', 'The Castro'],
-    words: ['Voltage', 'Aftershock', 'Static', 'Redline', 'Feedback', 'Midnight', 'Open Road', 'Riptide', 'Last Exit', 'Salt Stain'],
-    artists: ['The Fault Lines', 'Mercury Static', 'June & the Breakers', 'Redwood Riot', 'Signal Fires', 'Motel Comet'],
+    id: 'detroit', name: 'Detroit Fire', genre: 'Tech house & electronic', icon: '🔥', color: '#d9481f',
+    blurb: 'Long-form warehouse tech house, electro, deep house, trance and occasional hardstyle.',
+    engine: 'detroit', bpm: [120, 152], keys: [9, 2, 4, 7, 0, 5, 10], len: 96,
+    place: ['Woodward', 'Belle Isle', 'Corktown', 'Eastern Market', 'Greektown', 'Midtown', 'Eight Mile', 'Riverfront'],
+    words: ['Furnace', 'Afterburner', 'Assembly', 'Circuit', 'Overdrive', 'Foundry', 'Heatwave', 'Pulse', 'Turbine', 'Ignition'],
+    artists: ['Kendra Cole', 'Motor City Unit', 'Devon Hayes', '313 Telemetry', 'Tasha Bell', 'Foundry Works', 'Lamar & Vex'],
   },
 ];
 export const byId = id => CHANNELS.find(c => c.id === id) || CHANNELS[0];
@@ -66,6 +75,7 @@ const ADJ = {
   portland: ['Misty', 'Amber', 'Electric', 'Velvet', 'Midnight', 'Rainy'],
   newark: ['Dusty', 'Spliced', 'Corner', 'Bootleg', 'Nightline', 'Copper'],
   rock: ['Burning', 'Broken', 'Chrome', 'Heavy', 'Live Wire', 'Wild'],
+  detroit: ['Warehouse', 'Molten', 'Analog', 'Steel', 'Subterranean', 'High-Voltage'],
 };
 const PORTLAND_MOTIFS = [
   [0, 2, 4, 3, 1], [0, 3, 2, 4, 5], [2, 1, 0, 3, 2],
@@ -105,6 +115,11 @@ function finishTrack(ch, t) {
   } else if (ch.engine === 'newark') {
     t.beat = makeBeat(t.id, t.beat);
     t.len = ch.len;
+  } else if (ch.engine === 'detroit') {
+    t.spec = makeTrackSpec(t.id, t.spec);
+    const [lo, hi] = DETROIT_STYLES[t.spec.style].bpm;
+    t.bpm = t.ai ? Math.max(lo, Math.min(hi, t.bpm)) : rng.int(lo, hi);
+    t.len = t.spec.bars;
   } else { t.len = ch.len; t.drops = ch.drops; }
   return t;
 }
@@ -115,16 +130,20 @@ async function fetchAITracks(ch) {
   try {
     const isPortland = ch.engine === 'portland';
     const isNewark = ch.engine === 'newark';
+    const isDetroit = ch.engine === 'detroit';
     const beatFields = isNewark ? JSON.stringify(BEAT_CHOICES) : '';
     const beatExample = isNewark ? `,"beat":${JSON.stringify(Object.fromEntries(Object.entries(BEAT_CHOICES).map(([field, options]) => [field, options[0]])))}` : '';
+    const detroitFields = isDetroit ? JSON.stringify(DETROIT_CHOICES) : '';
+    const detroitExample = isDetroit ? `,"spec":${JSON.stringify(Object.fromEntries(Object.entries(DETROIT_CHOICES).map(([field, options]) => [field, options[0]])))}` : '';
     const prompt = isPortland
       ? `Compose 3 original modern jazz tracks for "${ch.name}" as {"tracks":[{"title":"2-4 words","artist":"made-up modern jazz artist or trio, not a real musician","key":"e.g. D or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy","groove":"nu-jazz|fusion80s|modal|waltz","lead":"flugel|vibes|flute|rhodes","chords":["4 to 8 modern jazz chord symbols like Dm11, G13, Cmaj9, A7alt"],"motif":[4 to 6 integer scale-degree steps between -3 and 5]}]}. Flavor: ${ch.blurb}`
-      : `Invent 3 new tracks for this channel as {"tracks":[{"title":"2-4 words","artist":"made-up artist, not a real musician","key":"e.g. A or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy"${beatExample}}]}. Flavor: ${ch.blurb}`
-        + (isNewark ? ` For each beat object, choose one value per field from ${beatFields}. breakAt is the bar where the drums take over for four bars. Give all three tracks different pockets and different combinations of chop rhythm, sample source, and bass phrasing.` : '');
+      : `Invent 3 new tracks for this channel as {"tracks":[{"title":"2-4 words","artist":"made-up artist, not a real musician","key":"e.g. A or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy"${beatExample}${detroitExample}}]}. Flavor: ${ch.blurb}`
+        + (isNewark ? ` For each beat object, choose one value per field from ${beatFields}. breakAt is the bar where the drums take over for four bars. Give all three tracks different pockets and different combinations of chop rhythm, sample source, and bass phrasing.` : '')
+        + (isDetroit ? ` For each spec object, choose one value per field from ${detroitFields}. Vary the styles across the 3 tracks (mostly techhouse/deephouse/electro, with occasional trance or hardstyle) and match BPM to the style.` : '');
     const res = await ai.chat({
       system: `You are the programmer of "${ch.name}", a fictional ${ch.genre} radio channel inside a San Francisco video game. Reply with JSON only.`,
       messages: [{ role: 'user', content: prompt }],
-      json: true, max_tokens: isPortland || isNewark ? 460 : 260, timeout: isPortland || isNewark ? 11000 : 9000,
+      json: true, max_tokens: isPortland || isNewark || isDetroit ? 460 : 260, timeout: isPortland || isNewark || isDetroit ? 11000 : 9000,
     });
     if (S.channel !== ch.id) return;
     const j = res && ai.parseJSON(res.text);
@@ -145,6 +164,7 @@ async function fetchAITracks(ch) {
         }
       }
       if (isNewark) base.beat = x.beat;
+      if (isDetroit) base.spec = x.spec;
       S.queue.push(finishTrack(ch, base));
     }
   } catch { /* the local generator keeps the music going */ }
@@ -163,7 +183,7 @@ function applyTrack(e, ch, t, initial) {
     else e.setTrack({ key: t.key, bpm: t.bpm, timbre: t.timbre, form: t.form });
   } else if (ch.engine === 'portland') {
     e.setTrack({ key: t.key, bpm: t.bpm, timbre: t.timbre, groove: t.groove, lead: t.lead, progression: t.progression, motif: t.motif, swing: t.swing }, initial);
-  } else if (ch.engine === 'newark') {
+  } else if (ch.engine === 'newark' || ch.engine === 'detroit') {
     e.setTrack(t, initial);
   } else {
     e.setKey(t.key, initial); e.setBpm(t.bpm); e.setTimbre(t.timbre);
@@ -179,6 +199,7 @@ function startEngine(ch) {
   if (ch.engine === 'jazz') e = new JazzEngine(a);
   else if (ch.engine === 'portland') e = new PortlandJazzEngine(a);
   else if (ch.engine === 'newark') e = new NewarkEngine(a);
+  else if (ch.engine === 'detroit') e = new DetroitEngine(a);
   else { e = new DJEngine(a); e.setStyle(ch.engine, true); }
   e.setOutsideMix(22000, Math.max(0, S.level));
   S.engine = e; S.engineChannel = ch.id; S.queue = S.queue.filter(t => t.id.startsWith(ch.id + ':'));
@@ -233,6 +254,6 @@ export function update() {
   const rb = e.bar - S.startBar, t = S.track;
   if (!t) return;
   if (t.drops) for (const d of t.drops) if (!S.dropped.has(d) && rb >= d && e.phase === 'groove') { e.triggerDrop(); S.dropped.add(d); }
-  // Newark queues the next crate during its outro so it lands on the next downbeat.
-  if (rb >= t.len - (ch.engine === 'newark' ? 1 : 0)) applyTrack(e, ch, nextTrackFor(ch), false);
+  // Newark and Detroit queue the next track during their final bar so it lands on the next downbeat.
+  if (rb >= t.len - (ch.engine === 'newark' || ch.engine === 'detroit' ? 1 : 0)) applyTrack(e, ch, nextTrackFor(ch), false);
 }

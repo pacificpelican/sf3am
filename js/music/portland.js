@@ -1,4 +1,4 @@
-// Portland Jazz: modern acoustic-electric & 80s keyboard jazz engine for Scaffold.
+// Portland Vintage: modern acoustic-electric & 80s keyboard jazz engine for Scaffold.
 // Pure Web Audio with stereo room convolution, tape warmth, custom additive PeriodicWaves,
 // FM Rhodes & vibraphone, fretless bass slides, expressive breathy leads, modal metallic cymbals,
 // voice-led extended harmony, motivic composition, and AI-driven track blueprints.

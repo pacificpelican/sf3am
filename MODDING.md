@@ -284,9 +284,9 @@ Add an object to `CHANNELS` in `js/music/scaffold.js`. The app lists that array 
 |---|---|
 | `id` | Stable saved identifier and the prefix for queued track ids. |
 | `name`, `genre`, `icon`, `color`, `blurb` | All station card and now-playing presentation. |
-| `engine` | `house`, `trance` and `rock` use `DJEngine`. `jazz` uses `JazzEngine`, `portland` uses `PortlandJazzEngine`, and `newark` uses `NewarkEngine` ([`js/music/newark.js`](js/music/newark.js)). |
+| `engine` | `house`, `trance` and `rock` use `DJEngine`. `jazz` uses `JazzEngine`, `portland` uses `PortlandJazzEngine`, `newark` uses `NewarkEngine` ([`js/music/newark.js`](js/music/newark.js)), and `detroit` uses `DetroitEngine` ([`js/music/detroit.js`](js/music/detroit.js)). |
 | `bpm`, `keys` | Random ranges/pitches for generated tracks. Keys are pitch-class numbers (`C=0` through `B=11`). |
-| `len`, `drops` | Track length in bars (`jazz` calculates it from its form instead); `drops` is for `DJEngine` build/drop triggers. |
+| `len`, `drops` | Track length in bars (`jazz` and `detroit` calculate it from their song forms instead); `drops` is for `DJEngine` build/drop triggers. |
 | `place`, `words`, `artists` | Pools for the offline track-title and artist generator. Add a matching adjective list in `ADJ` when introducing a new `engine` value. |
 
 `DEFAULT_CHANNEL` should normally remain `sfo`. `byId` falls back to the first array entry, which prevents an old or invalid saved id from breaking the app.
@@ -295,7 +295,9 @@ When the AI client is available, `fetchAITracks` asks for three fictional tracks
 
 The controller in `js/music/scaffold.js` keeps at most an ahead-of-time queue, applies track key/tempo/timbre/form at bar boundaries where the engine supports it, advances automatically at `len`, and exposes `nowPlaying()` to the UI. Channel volume, station choice and skip are handled in the controller; `js/apps/scaffold.js` should not synthesize audio itself.
 
-Newark Station is a sampler-style, old-school hip-hop station. Its 32-bar tracks move from a chopped intro through a drum break and back to the full beat. When AI is available, each track blueprint can choose the drum pocket, chop rhythm, bass phrasing, keys or brass for the sample source, and the drum break's position. Invalid or absent choices fall back to track-ID-seeded values. All sound is synthesized and chopped locally; the AI never supplies audio.
+Newark Path is a sampler-style, old-school hip-hop station. Its 32-bar tracks move from a chopped intro through a drum break and back to the full beat. When AI is available, each track blueprint can choose the drum pocket, chop rhythm, bass phrasing, keys or brass for the sample source, and the drum break's position. Invalid or absent choices fall back to track-ID-seeded values. All sound is synthesized and chopped locally; the AI never supplies audio.
+
+Detroit Fire is a long-form electronic station backed by `DetroitEngine` ([`js/music/detroit.js`](js/music/detroit.js)). Tracks run 80, 96, or 112 bars across multi-section arrangements (intro, grooves, breakdowns/builds, drops, optional bridge, and outro) and range across tech house, electro, deep house, trance, and occasional hardstyle with selectable bass and lead synths, stereo reverb, and ping-pong delay. When AI is available, each track blueprint can choose `style`, `bass`, `lead`, and `bars`; invalid or absent choices fall back to track-ID-seeded values.
 
 #### Add a synthesis style
 

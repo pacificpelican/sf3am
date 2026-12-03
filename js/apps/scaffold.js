@@ -12,6 +12,7 @@ function trackMeta(ch, t) {
   if (ch.engine === 'jazz') return `${keyName(t.key, true)} ${t.form === 'blues' ? 'blues' : t.form === 'minor' ? 'minor' : 'major'} · ${t.bpm} BPM`;
   if (ch.engine === 'portland') return `${keyName(t.key, true)} ${GROOVE_LABELS[t.groove] || 'modern'} · ${LEAD_LABELS[t.lead] || 'keys'} · ${t.bpm} BPM`;
   if (ch.engine === 'newark') return `${keyName(t.key, true)} minor · ${t.beat.label} · ${t.beat.source} · ${t.bpm} BPM`;
+  if (ch.engine === 'detroit') return `${keyName(t.key)} minor · ${t.spec.label} · ${t.spec.bass} bass · ${t.bpm} BPM`;
   return `${keyName(t.key)} ${ch.engine === 'rock' ? 'major' : 'minor'} · ${t.bpm} BPM`;
 }
 

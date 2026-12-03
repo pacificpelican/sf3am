@@ -1,4 +1,4 @@
-// Newark Station: a pocket sampler with homemade one-shots, not a live band or a DJEngine preset.
+// Newark Path: a pocket sampler with homemade one-shots, not a live band or a DJEngine preset.
 import { G, RNG, TAU, hashStr } from '../core.js';
 
 const BREAKS = {
