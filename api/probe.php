@@ -11,10 +11,13 @@ try {
 }
 
 $ai = 'fallback';
+$aiModel = null;
 if (ollama_reachable()) {
     $ai = 'ollama';
+    $aiModel = (string)ollama_cfg()['model'];
 } elseif (cloud_usable()) {
     $ai = 'cloud';
+    $aiModel = (string)cloud_cfg()['model'];
 }
 
 json_out([
@@ -24,4 +27,5 @@ json_out([
     'driver'  => $driver,
     'session' => 'php',
     'ai'      => $ai,
+    'aiModel' => $aiModel !== '' ? $aiModel : null,
 ]);

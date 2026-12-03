@@ -65,7 +65,8 @@ if (!empty($o['enabled']) && $o['url'] !== '') {
         $d = json_decode($r[1], true);
         $text = is_array($d) ? trim((string)($d['message']['content'] ?? '')) : '';
         if ($text !== '') {
-            json_out(['ok' => true, 'text' => $text, 'tier' => 'ollama']);
+            $model = is_array($d) && !empty($d['model']) ? (string)$d['model'] : (string)$o['model'];
+            json_out(['ok' => true, 'text' => $text, 'tier' => 'ollama', 'model' => $model]);
         }
     }
 }
@@ -88,7 +89,8 @@ if (cloud_usable()) {
         $d = json_decode($r[1], true);
         $text = is_array($d) ? trim((string)($d['choices'][0]['message']['content'] ?? '')) : '';
         if ($text !== '') {
-            json_out(['ok' => true, 'text' => $text, 'tier' => 'cloud']);
+            $model = is_array($d) && !empty($d['model']) ? (string)$d['model'] : (string)$c['model'];
+            json_out(['ok' => true, 'text' => $text, 'tier' => 'cloud', 'model' => $model]);
         }
     }
 }

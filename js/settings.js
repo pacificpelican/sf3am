@@ -155,6 +155,7 @@ const TAB_RENDER = {
     const info = G.debugInfo ? G.debugInfo() : {};
     const rows = [['PHP Status', storage.php ? 'PHP Available' : 'PHP Unavailable (static host)'], ['Active Storage Driver', storage.driver],
       ['Session Storage', storage.php ? 'PHP Session' : 'Browser'], ['AI API Connection', storage.aiTier],
+      ['AI Model', storage.aiTier === 'Fallback Mode' ? 'none' : (storage.aiModel || 'unknown')],
       ['FPS', info.fps ?? '-'], ['Draw calls', info.calls ?? '-'], ['Triangles', info.tris ?? '-'], ['Crowd (npc/veh/animal)', info.ents || '-']];
     b.append(el('table', { class: 'kv' }, rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, String(v))))));
   },

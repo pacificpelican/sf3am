@@ -6,7 +6,7 @@ const LS = 'sf3am:';
 const API = 'api/';
 
 export const storage = {
-  php: false, phpVersion: '', driver: 'Browser (localStorage/IndexedDB)', session: 'Browser', aiTier: 'Fallback Mode',
+  php: false, phpVersion: '', driver: 'Browser (localStorage/IndexedDB)', session: 'Browser', aiTier: 'Fallback Mode', aiModel: null,
   user: null,           // logged-in username or null (guest = "Player 1")
   lastSaved: 0,
 };
@@ -73,15 +73,20 @@ export async function probe() {
     storage.driver = r.driver === 'mysql' ? 'SQL (MySQL)' : r.driver === 'file' ? 'Local (SQLite/JSON)' : 'Local (SQLite/JSON)';
     storage.session = 'PHP Session';
     storage.aiTier = r.ai === 'ollama' ? 'Ollama (Local)' : r.ai === 'cloud' ? 'Cloud Provider' : 'Fallback Mode';
+    storage.aiModel = storage.aiTier === 'Fallback Mode' ? null : (typeof r.aiModel === 'string' && r.aiModel.trim() ? r.aiModel.trim() : null);
+    storage.directOllama = false;
+    storage.ollamaModel = null;
     const me = await post('auth.php', { action: 'me' });
     if (me && me.ok && me.username) storage.user = me.username;
   } else {
     storage.php = false; storage.driver = 'Browser (localStorage/IndexedDB)'; storage.session = 'Browser';
     // optional direct local Ollama (works only if the user enabled CORS for it)
     const o = await jfetch('http://localhost:11434/api/tags', {}, 900).catch(() => null);
-    storage.aiTier = o && o.models ? 'Ollama (Local)' : 'Fallback Mode';
-    storage.directOllama = !!(o && o.models);
+    const hasModels = !!(o && Array.isArray(o.models) && o.models.length);
+    storage.aiTier = hasModels ? 'Ollama (Local)' : 'Fallback Mode';
+    storage.directOllama = hasModels;
     storage.ollamaModel = o && o.models && o.models[0] ? o.models[0].name : null;
+    storage.aiModel = storage.ollamaModel;
     try { const s = localStorage.getItem(LS + 'session'); if (s && getUsers()[s]) storage.user = s; } catch { /* ignore */ }
   }
   bus.emit('storage:probe', storage);

@@ -32,13 +32,13 @@ export const ai = {
       if (storage.php) {
         const r = await fetch('api/ai.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ system, messages, json, max_tokens }) });
         const j = await r.json();
-        if (j && j.ok && j.text) res = { text: String(j.text).trim(), tier: j.tier };
+        if (j && j.ok && j.text) res = { text: String(j.text).trim(), tier: j.tier, model: typeof j.model === 'string' ? j.model : null };
       } else if (storage.directOllama && storage.ollamaModel) {
         const r = await fetch('http://localhost:11434/api/chat', { method: 'POST', signal: ctl.signal, body: JSON.stringify({ model: storage.ollamaModel, stream: false, format: json ? 'json' : undefined, options: { num_predict: max_tokens }, messages: [{ role: 'system', content: system }, ...messages] }) });
         const j = await r.json();
-        if (j && j.message && j.message.content) res = { text: j.message.content.trim(), tier: 'ollama' };
+        if (j && j.message && j.message.content) res = { text: j.message.content.trim(), tier: 'ollama', model: typeof j.model === 'string' ? j.model : storage.ollamaModel };
       }
-      if (res) { fails = 0; if (cacheKey) cache.set(cacheKey, res); return res; }
+      if (res) { fails = 0; storage.aiModel = res.model || storage.aiModel; if (cacheKey) cache.set(cacheKey, res); return res; }
       throw new Error('empty');
     } catch {
       if (++fails >= 3) { coolUntil = performance.now() + 60000; fails = 0; }
