@@ -3,6 +3,7 @@ data_store/
 tmp_sessions/
 .sessions/
 node_modules/
+test-results/
 .vite/
 .parcel-cache/
 dist/

@@ -5,6 +5,10 @@
   "scripts": {
     "test": "npm run test:frontend && npm run test:php",
     "test:frontend": "node --test tests/js",
-    "test:php": "php tests/php/run.php"
+    "test:php": "php tests/php/run.php",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
   }
 }

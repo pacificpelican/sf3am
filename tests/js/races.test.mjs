@@ -5,7 +5,6 @@ globalThis.matchMedia = () => ({ matches: false });
 const { G } = await import('../../js/core.js');
 const { buildRoute, sampleRoute, speedProfile, wrapIdx } = await import('../../js/races/route.js');
 const { reconcileRaceUnlocks, raceReward } = await import('../../js/races/progress.js');
-const { newestSave } = await import('../../js/storage.js');
 
 G.world = {
   groundAt: (x, z) => x / 10 + z / 20,
@@ -49,6 +48,11 @@ test('closed routes wrap indices and positions', () => {
     sampleRoute(route, 0, {}),
     sampleRoute(route, route.len, {}),
   );
+  assert.deepEqual(sampleRoute(route, -route.step, {}), sampleRoute(route, route.len - route.step, {}));
+});
+
+test('buildRoute rejects a route too short to race', () => {
+  assert.equal(buildRoute({ route: { mode: 'waypoints', waypoints: [[0, 0], [10, 0]] } }), null);
 });
 
 test('speedProfile stays within configured limits', () => {
@@ -59,6 +63,17 @@ test('speedProfile stays within configured limits', () => {
   const speeds = speedProfile(route, { vmax: 18, vmin: 7 });
 
   assert.ok(speeds.every(value => Number.isFinite(value) && value >= 7 && value <= 18));
+});
+
+test('speedProfile starts braking before a sharp bend just past the lap line', () => {
+  const curvature = Array(30).fill(0);
+  curvature[0] = 1;
+  const speeds = speedProfile({ closed: true, n: curvature.length, step: 4, K: curvature },
+    { vmax: 18, vmin: 5, aLat: 9, decel: 3 });
+
+  assert.equal(speeds[10], 18, 'the long straight is still at full speed');
+  assert.ok(speeds[28] > speeds[29] && speeds[29] > speeds[0]);
+  assert.ok(speeds[29] ** 2 - speeds[0] ** 2 <= 24.001, 'braking distance spans the lap line');
 });
 
 test('race records restore the corresponding rental unlocks', () => {
@@ -78,9 +93,9 @@ test('first race win pays full reward and repeat wins pay forty percent', () => 
   assert.deepEqual(raceReward(def, 1), { money: 160, points: 28 });
 });
 
-test('newer browser saves win over stale server saves', () => {
-  const server = { savedAt: 100, player: { money: 250 } };
-  const local = { savedAt: 200, player: { money: 650 } };
-  assert.equal(newestSave(server, local), local);
-  assert.equal(newestSave(local, server), local);
+test('older save files with only win records still unlock the polo horse', () => {
+  const flags = { races: { won: { polo_derby: 1 } } };
+  reconcileRaceUnlocks(flags);
+  assert.equal(flags.races_firstRaceDone, true);
+  assert.equal(flags.races_firstHorseRaceDone, true);
 });

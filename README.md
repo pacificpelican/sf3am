@@ -68,11 +68,21 @@ The test suite uses Node's built-in test runner and a small dependency-free PHP 
 
 ```
 npm test                 # front-end unit/smoke checks plus PHP tests
-npm run test:frontend    # JavaScript helpers, route geometry, module/data smoke checks
+npm run test:frontend    # JavaScript helpers, routes, saves, and smoke checks
 npm run test:php         # credential and storage unit tests
 ```
 
-Node 18+ and PHP 8.1+ are required. The PHP suite uses temporary storage and does not change the configured game database. The front-end smoke tests validate the module graph and JSON data without requiring a browser or WebGL; use a real browser as described under **Run it** for interactive playtesting.
+These fast checks require Node 18+ and PHP 8.1+. The PHP suite uses temporary storage and does not change the configured game database. The front-end smoke tests validate the module graph and JSON data without a browser or WebGL.
+
+Run the browser playthrough separately with Node 20+:
+
+```
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+The Playwright test starts a new game in Chromium, calls a robotaxi from the phone, boards it, and rides to Fisherman's Wharf. It advances the game's normal loop on a virtual clock and verifies the drop-off location and fare. It uses a fresh browser context and only local game assets, so no running server, PHP account, or AI provider is needed. On Linux, use `npx playwright install --with-deps chromium` if browser system dependencies are missing.
 
 ## Playthroughs and Audits
 - [Observed Limitations and Test Gaps](observed_limitations.md) — a dated snapshot of gameplay limitations, untested paths, environment-specific findings, and known intentional tradeoffs.

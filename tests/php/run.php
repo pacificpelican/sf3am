@@ -41,6 +41,9 @@ check(str_contains((string)validate_credentials('ab', 'secret1'), '3-24'), 'shor
 check(str_contains((string)validate_credentials('invalid!', 'secret1'), '3-24'), 'invalid username character is rejected');
 check(str_contains((string)validate_credentials('player', '12345'), '6 characters'), 'short password is rejected');
 check(str_contains((string)validate_credentials('player', str_repeat('x', 73)), '72 bytes'), 'overlong password is rejected');
+same(null, validate_credentials(str_repeat('x', 24), str_repeat('x', 72)), 'maximum username and password lengths are accepted');
+check(str_contains((string)validate_credentials(str_repeat('x', 25), 'secret1'), '3-24'), 'overlong username is rejected');
+check(str_contains((string)validate_credentials('player', str_repeat("\xc3\xa9", 37)), '72 bytes'), 'password limit counts UTF-8 bytes');
 
 $tmp = temporary_dir();
 try {
@@ -60,9 +63,15 @@ try {
 
     $fileStore->putSave($id, '{"level":7}', 123456);
     same(['state_json' => '{"level":7}', 'updated_at' => 123456], $fileStore->getSave($id), 'flat-file save is returned intact');
+    $otherId = $fileStore->createUser('Other Player', 'hash-other');
+    $fileStore->putSave($otherId, '{"level":3}', 123457);
+    $fileStore->putSave($id, '{"level":8}', 123458);
+    $fileStore = new FileStore($tmp . DIRECTORY_SEPARATOR . 'store.json.php');
+    same(['state_json' => '{"level":8}', 'updated_at' => 123458], $fileStore->getSave($id), 'a reopened flat-file store returns the replacement save');
     $fileStore->deleteUser($id);
     same(null, $fileStore->findUserById($id), 'deleting a user removes the user');
     same(null, $fileStore->getSave($id), 'deleting a user removes the save');
+    same(['state_json' => '{"level":3}', 'updated_at' => 123457], $fileStore->getSave($otherId), 'replacing or deleting one save leaves other users intact');
     check(str_starts_with((string)file_get_contents($tmp . DIRECTORY_SEPARATOR . 'store.json.php'), '<?php http_response_code(404);'), 'flat-file store has a PHP serving guard');
 
     if (in_array('sqlite', PDO::getAvailableDrivers(), true)) {
