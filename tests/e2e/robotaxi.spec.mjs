@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
+import { gameOrigin, serveGameAssets } from './game-assets.mjs';
 
-const origin = 'http://sf3am.test';
 const wharf = "Fisherman's Wharf";
 
 async function advanceUntil(page, seconds, description, done) {
@@ -33,23 +32,14 @@ test('a new player can take a robotaxi to Fisherman’s Wharf', async ({ page })
     if (/^\[sf3am\]/.test(message.text())) errors.push(message.text());
   });
 
-  // Serve the checked-in browser assets only: no PHP, cloud services, or existing saves.
-  await page.route('**/*', route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) return route.abort();
-    const path = url.pathname === '/' ? '/index.html' : url.pathname;
-    if (!/^\/(?:index\.html|(?:art|css|data|js|lib)\/(?:[\w.-]+\/)*[\w.-]+\.(?:css|js|json|png|svg|jpe?g|webp))$/.test(path)) {
-      return route.fulfill({ status: 404, body: 'Not found' });
-    }
-    return route.fulfill({ path: fileURLToPath(new URL(`../..${path}`, import.meta.url)) });
-  });
+  await serveGameAssets(page);
   await page.addInitScript(() => {
     let seed = 42;
     Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
     window.taxiNotices = [];
   });
   await page.clock.install();
-  await page.goto(origin);
+  await page.goto(gameOrigin);
   await page.getByRole('button', { name: 'New Game' }).click({ timeout: 30_000 });
   await expect(page.locator('#hud')).toBeVisible();
   const start = await page.evaluate(async () => {

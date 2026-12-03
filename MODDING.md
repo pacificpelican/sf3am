@@ -281,9 +281,9 @@ Add an object to `CHANNELS` in `js/music/scaffold.js`. The app lists that array 
 |---|---|
 | `id` | Stable saved identifier and the prefix for queued track ids. |
 | `name`, `genre`, `icon`, `color`, `blurb` | All station card and now-playing presentation. |
-| `engine` | `house`, `trance`, `rock`, `jazz` or `portland`. The first three use `DJEngine`; `jazz` uses `JazzEngine`; `portland` uses `PortlandJazzEngine` ([`js/music/portland.js`](js/music/portland.js)). |
+| `engine` | `house`, `trance` and `rock` use `DJEngine`. `jazz` uses `JazzEngine`, `portland` uses `PortlandJazzEngine`, and `newark` uses `NewarkEngine` ([`js/music/newark.js`](js/music/newark.js)). |
 | `bpm`, `keys` | Random ranges/pitches for generated tracks. Keys are pitch-class numbers (`C=0` through `B=11`). |
-| `len`, `drops` | Track length and build/drop trigger bars for `DJEngine`; jazz calculates its length from a `FORM` instead. |
+| `len`, `drops` | Track length in bars (`jazz` calculates it from its form instead); `drops` is for `DJEngine` build/drop triggers. |
 | `place`, `words`, `artists` | Pools for the offline track-title and artist generator. Add a matching adjective list in `ADJ` when introducing a new `engine` value. |
 
 `DEFAULT_CHANNEL` should normally remain `sfo`. `byId` falls back to the first array entry, which prevents an old or invalid saved id from breaking the app.
@@ -291,6 +291,8 @@ Add an object to `CHANNELS` in `js/music/scaffold.js`. The app lists that array 
 When the AI client is available, `fetchAITracks` asks for three fictional tracks using the station's genre, blurb and tempo range. The response is JSON-validated: titles/artists must be strings, the key is parsed as a note name, and the tempo is clamped to the station range. If the AI is unavailable, timed out or returns invalid entries, `localTrack` immediately supplies a track from the arrays above. AI content is therefore optional and not part of the save data.
 
 The controller in `js/music/scaffold.js` keeps at most an ahead-of-time queue, applies track key/tempo/timbre/form at bar boundaries where the engine supports it, advances automatically at `len`, and exposes `nowPlaying()` to the UI. Channel volume, station choice and skip are handled in the controller; `js/apps/scaffold.js` should not synthesize audio itself.
+
+Newark Station is a sampler-style, old-school hip-hop station. Its 32-bar tracks move from a chopped intro through a drum break and back to the full beat. When AI is available, each track blueprint can choose the drum pocket, chop rhythm, bass phrasing, keys or brass for the sample source, and the drum break's position. Invalid or absent choices fall back to track-ID-seeded values. All sound is synthesized and chopped locally; the AI never supplies audio.
 
 #### Add a synthesis style
 

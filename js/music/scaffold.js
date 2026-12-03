@@ -6,6 +6,7 @@ import { ai } from '../ai.js';
 import { DJEngine } from '../club/engine.js';
 import { JazzEngine, FORMS } from './jazz.js';
 import { PortlandJazzEngine, GROOVES, LEADS, PROGRESSIONS, parseProgression } from './portland.js';
+import { NewarkEngine, NEWARK_BARS, BEAT_CHOICES, makeBeat } from './newark.js';
 
 export const DEFAULT_CHANNEL = 'sfo';
 export const CHANNELS = [
@@ -39,6 +40,14 @@ export const CHANNELS = [
     artists: ['Milo Vance Trio', 'Soraia & the Keys', 'The Burnside Collective', 'Nolan Reyes Quartet', 'Cascadia Electric', 'Tessa Park Ensemble'],
   },
   {
+    id: 'newark', name: 'Newark Station', genre: 'Old-school hip hop', icon: '📻', color: '#a34c29',
+    blurb: 'Swinging boom-bap, dusty soul chops and crossfader cuts from a homemade sampler.',
+    engine: 'newark', bpm: [84, 99], keys: [0, 1, 3, 5, 7, 8], len: NEWARK_BARS,
+    place: ['Brick City', 'Broad Street', 'Ironbound', 'Market Street', 'Branch Brook', 'South Ward'],
+    words: ['Side B', 'Dub Plate', 'Pocket', 'Last Transfer', 'Crate', 'Basement', 'Block Tape', 'Night Shift'],
+    artists: ['The Switchyard Crew', 'DJ Meter Dial', 'Crate Union', 'Marlo Static', 'Copper Fader', 'Platform Figures'],
+  },
+  {
     id: 'rocksalt', name: 'Rock Salt', genre: 'Rock', icon: '🤘', color: '#b33d2e', blurb: 'Gritty guitars, steady backbeats and riffs with a little San Francisco edge.',
     engine: 'rock', bpm: [102, 138], keys: [4, 9, 7, 2, 0, 11, 5], len: 48, drops: [16, 36],
     place: ['Mission', 'Ocean Beach', 'The Embarcadero', 'Potrero Hill', 'Bay Bridge', 'Twin Peaks', 'The Castro'],
@@ -55,6 +64,7 @@ const ADJ = {
   house: ['Sunny', 'Velvet', 'Midnight', 'Electric', 'Soft', 'Hot'], trance: ['Endless', 'Distant', 'Silver', 'Hollow', 'Rising', 'Last'],
   jazz: ['Blue', 'Lazy', 'Smoky', 'Sweet', 'Back Alley', 'Satin'],
   portland: ['Misty', 'Amber', 'Electric', 'Velvet', 'Midnight', 'Rainy'],
+  newark: ['Dusty', 'Spliced', 'Corner', 'Bootleg', 'Nightline', 'Copper'],
   rock: ['Burning', 'Broken', 'Chrome', 'Heavy', 'Live Wire', 'Wild'],
 };
 const PORTLAND_MOTIFS = [
@@ -92,6 +102,9 @@ function finishTrack(ch, t) {
     if (!Array.isArray(t.motif) || t.motif.length < 3) t.motif = rng.pick(PORTLAND_MOTIFS);
     t.swing = typeof t.swing === 'number' ? t.swing : g.swing;
     t.len = ch.len;
+  } else if (ch.engine === 'newark') {
+    t.beat = makeBeat(t.id, t.beat);
+    t.len = ch.len;
   } else { t.len = ch.len; t.drops = ch.drops; }
   return t;
 }
@@ -101,14 +114,19 @@ async function fetchAITracks(ch) {
   S.fetching = true;
   try {
     const isPortland = ch.engine === 'portland';
+    const isNewark = ch.engine === 'newark';
+    const beatFields = isNewark ? JSON.stringify(BEAT_CHOICES) : '';
+    const beatExample = isNewark ? `,"beat":${JSON.stringify(Object.fromEntries(Object.entries(BEAT_CHOICES).map(([field, options]) => [field, options[0]])))}` : '';
     const prompt = isPortland
       ? `Compose 3 original modern jazz tracks for "${ch.name}" as {"tracks":[{"title":"2-4 words","artist":"made-up modern jazz artist or trio, not a real musician","key":"e.g. D or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy","groove":"nu-jazz|fusion80s|modal|waltz","lead":"flugel|vibes|flute|rhodes","chords":["4 to 8 modern jazz chord symbols like Dm11, G13, Cmaj9, A7alt"],"motif":[4 to 6 integer scale-degree steps between -3 and 5]}]}. Flavor: ${ch.blurb}`
-      : `Invent 3 new tracks for this channel as {"tracks":[{"title":"2-4 words","artist":"made-up artist, not a real musician","key":"e.g. A or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy"}]}. Flavor: ${ch.blurb}`;
+      : `Invent 3 new tracks for this channel as {"tracks":[{"title":"2-4 words","artist":"made-up artist, not a real musician","key":"e.g. A or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy"${beatExample}}]}. Flavor: ${ch.blurb}`
+        + (isNewark ? ` For each beat object, choose one value per field from ${beatFields}. breakAt is the bar where the drums take over for four bars. Give all three tracks different pockets and different combinations of chop rhythm, sample source, and bass phrasing.` : '');
     const res = await ai.chat({
       system: `You are the programmer of "${ch.name}", a fictional ${ch.genre} radio channel inside a San Francisco video game. Reply with JSON only.`,
       messages: [{ role: 'user', content: prompt }],
-      json: true, max_tokens: isPortland ? 460 : 260, timeout: isPortland ? 11000 : 9000,
+      json: true, max_tokens: isPortland || isNewark ? 460 : 260, timeout: isPortland || isNewark ? 11000 : 9000,
     });
+    if (S.channel !== ch.id) return;
     const j = res && ai.parseJSON(res.text);
     for (const x of (j && Array.isArray(j.tracks) ? j.tracks : [])) {
       const key = parseKey(x && x.key), bpm = Math.round(+(x && x.bpm));
@@ -126,10 +144,11 @@ async function fetchAITracks(ch) {
           if (m.length >= 3) base.motif = m;
         }
       }
+      if (isNewark) base.beat = x.beat;
       S.queue.push(finishTrack(ch, base));
     }
   } catch { /* the local generator keeps the music going */ }
-  S.fetching = false; S.coolUntil = performance.now() + 20000;
+  finally { S.fetching = false; S.coolUntil = performance.now() + 20000; }
 }
 
 function nextTrackFor(ch) {
@@ -144,6 +163,8 @@ function applyTrack(e, ch, t, initial) {
     else e.setTrack({ key: t.key, bpm: t.bpm, timbre: t.timbre, form: t.form });
   } else if (ch.engine === 'portland') {
     e.setTrack({ key: t.key, bpm: t.bpm, timbre: t.timbre, groove: t.groove, lead: t.lead, progression: t.progression, motif: t.motif, swing: t.swing }, initial);
+  } else if (ch.engine === 'newark') {
+    e.setTrack(t, initial);
   } else {
     e.setKey(t.key, initial); e.setBpm(t.bpm); e.setTimbre(t.timbre);
     if (initial) e.bpmNow = t.bpm;
@@ -154,8 +175,11 @@ function applyTrack(e, ch, t, initial) {
 function startEngine(ch) {
   const a = G.audio; if (!a || !a.ready) return;
   a.resume();
-  const e = ch.engine === 'jazz' ? new JazzEngine(a) : ch.engine === 'portland' ? new PortlandJazzEngine(a) : new DJEngine(a);
-  if (ch.engine !== 'jazz' && ch.engine !== 'portland') e.setStyle(ch.engine, true);
+  let e;
+  if (ch.engine === 'jazz') e = new JazzEngine(a);
+  else if (ch.engine === 'portland') e = new PortlandJazzEngine(a);
+  else if (ch.engine === 'newark') e = new NewarkEngine(a);
+  else { e = new DJEngine(a); e.setStyle(ch.engine, true); }
   e.setOutsideMix(22000, Math.max(0, S.level));
   S.engine = e; S.engineChannel = ch.id; S.queue = S.queue.filter(t => t.id.startsWith(ch.id + ':'));
   applyTrack(e, ch, nextTrackFor(ch), true);
@@ -209,5 +233,6 @@ export function update() {
   const rb = e.bar - S.startBar, t = S.track;
   if (!t) return;
   if (t.drops) for (const d of t.drops) if (!S.dropped.has(d) && rb >= d && e.phase === 'groove') { e.triggerDrop(); S.dropped.add(d); }
-  if (rb >= t.len) applyTrack(e, ch, nextTrackFor(ch), false);
+  // Newark queues the next crate during its outro so it lands on the next downbeat.
+  if (rb >= t.len - (ch.engine === 'newark' ? 1 : 0)) applyTrack(e, ch, nextTrackFor(ch), false);
 }

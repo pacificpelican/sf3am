@@ -82,7 +82,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The Playwright test starts a new game in Chromium, calls a robotaxi from the phone, boards it, and rides to Fisherman's Wharf. It advances the game's normal loop on a virtual clock and verifies the drop-off location and fare. It uses a fresh browser context and only local game assets, so no running server, PHP account, or AI provider is needed. On Linux, use `npx playwright install --with-deps chromium` if browser system dependencies are missing.
+The Playwright tests cover a robotaxi ride to Fisherman's Wharf (including the drop-off and fare) and Newark Station playback in Scaffold (including a mocked AI arrangement). They use fresh browser contexts and only local game assets, so no running server, PHP account, or AI provider is needed. On Linux, use `npx playwright install --with-deps chromium` if browser system dependencies are missing.
 
 ## Playthroughs and Audits
 - [Observed Limitations and Test Gaps](observed_limitations.md) — a dated snapshot of gameplay limitations, untested paths, environment-specific findings, and known intentional tradeoffs.
