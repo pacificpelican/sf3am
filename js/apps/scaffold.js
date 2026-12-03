@@ -18,7 +18,7 @@ function trackMeta(ch, t) {
 
 export function renderScaffold(root, api) {
   injectCss(); closeScaffold();
-  const now = nowPlaying(), ch = now.channel, isDefault = ch.id === DEFAULT_CHANNEL;
+  const now = nowPlaying(), ch = now.channel, isDefault = ch.id === DEFAULT_CHANNEL, isTalk = ch.id === 'pipeline';
 
   const art = el('div', { class: 'sc-art' }, ch.icon);
   const title = el('div', { class: 'sc-title' }), artist = el('div', { class: 'sc-artist' }), meta = el('div', { class: 'sc-meta' });
@@ -32,6 +32,8 @@ export function renderScaffold(root, api) {
   root.append(
     el('div', { class: 'row sp' }, el('h3', { style: 'margin:4px 0;color:#c9b3ff' }, '🎧 Scaffold'), el('span', { class: 'tag', style: 'background:#2b1a63' }, 'from Foundation')),
     card);
+  const transcript = el('div', { class: 'card', role: 'status', style: 'font-size:13px;line-height:1.5' });
+  if (isTalk) root.append(transcript, el('p', { class: 'fine' }, 'Device speech voices, not AI-generated audio. Distinct voices depend on your device; otherwise pitch and pace distinguish the hosts. Next retries speech if blocked.'));
 
   const controls = el('div', { class: 'row', style: 'gap:10px;margin:8px 0 4px' });
   const vol = el('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(now.volume * 100), 'aria-label': 'Channel volume', style: 'flex:1' });
@@ -50,18 +52,26 @@ export function renderScaffold(root, api) {
       on ? el('span', { class: 'tag' }, '▶ On') : null));
   }
   root.append(el('p', { class: 'fine' }, ai.available
-    ? '✨ AI is writing new tracks for the generative channels.'
-    : 'Offline mode: the channels still generate music live, with tracks named locally.'));
+    ? '✨ AI writes music arrangements and The Pipeline\'s commentary.'
+    : 'Offline mode: music generates locally; The Pipeline reads feed updates without AI commentary.'));
 
   let n = 0;
   function tick() {
     const s = nowPlaying(), t = s.track;
     n++;
     if (isDefault) { title.textContent = ch.name; artist.textContent = ch.genre; meta.textContent = 'The city\u2019s own bed. Nothing else is playing.'; }
-    else if (t) { title.textContent = t.title; artist.textContent = t.artist; meta.textContent = `${trackMeta(ch, t)} · ${t.ai ? '✨ AI-written' : 'generated live'}`; prog.style.width = `${Math.round(s.progress * 100)}%`; }
+    else if (t) { title.textContent = t.title; artist.textContent = t.artist; meta.textContent = isTalk ? `${t.ai ? 'AI commentary' : 'Factual bulletin'} · Device voices` : `${trackMeta(ch, t)} · ${t.ai ? '✨ AI-written' : 'generated live'}`; prog.style.width = `${Math.round(s.progress * 100)}%`; }
     else { title.textContent = 'Tuning in…'; artist.textContent = ch.name; meta.textContent = ''; }
     const a = G.audio;
     status.textContent = s.clubActive && !isDefault ? '🎶 Foundation is live nearby, so Scaffold is paused.' : a && a.muted ? '🔇 Game sound is muted.' : a && !a.ready ? 'Tap anywhere to enable sound.' : '';
+    if (isTalk) {
+      transcript.textContent = s.line ? `${s.host} - ${s.line.source}: ${s.line.text}` : 'Preparing the next local bulletin…';
+      if (s.error) status.textContent = s.error;
+      else if (!status.textContent && G.paused) status.textContent = 'Broadcast paused with the game.';
+      else if (!status.textContent && s.volume === 0) status.textContent = 'Channel volume is zero.';
+      else if (!status.textContent && s.preparing) status.textContent = 'Checking the local feeds…';
+      bars.forEach((e, i) => { e.style.height = `${s.speaking ? 25 + 65 * Math.abs(Math.sin(n * 0.5 + i)) : 14}%`; });
+    }
     if (!isDefault && s.level) {
       const l = Math.min(1, s.level.all * 2.4), b = Math.min(1, s.level.bass * 1.6);
       bars.forEach((e, i) => { e.style.height = `${14 + 86 * Math.min(1, (i % 2 ? l : b) * (0.55 + 0.45 * Math.abs(Math.sin(n * 0.5 + i * 1.3))))}%`; });

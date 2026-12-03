@@ -42,7 +42,7 @@ test('Scaffold plays Newark Path locally and can switch to an AI-arranged track'
   });
   await expect.poll(audible, { timeout: 8000 }).toBeGreaterThan(0.06);
 
-  await page.getByRole('button', { name: /Next/ }).click();
+  await page.getByRole('button', { name: '⏭ Next', exact: true }).click();
   await expect(page.locator('.sc-title')).toHaveText('Broad Street Transfer');
   await expect(page.locator('.sc-meta')).toContainText('G minor · Platform break · brass · 93 BPM');
   await expect.poll(() => page.evaluate(async () => {
@@ -78,6 +78,7 @@ test('Scaffold lists channels in order and plays Detroit Fire', async ({ page })
     'Bruxelles Central',
     'New Orleans Depot',
     'Detroit Fire',
+    'The Pipeline',
   ]);
 
   await page.evaluate(async () => {
@@ -103,8 +104,90 @@ test('Scaffold lists channels in order and plays Detroit Fire', async ({ page })
   });
   await expect.poll(audible, { timeout: 8000 }).toBeGreaterThan(0.05);
 
-  await page.getByRole('button', { name: /Next/ }).click();
+  await page.getByRole('button', { name: '⏭ Next', exact: true }).click();
   await expect(page.locator('.sc-title')).toHaveText('Woodward Ignition');
   await expect(page.locator('.sc-meta')).toContainText('A minor · Tech house · acid bass · 128 BPM');
+  expect(errors).toEqual([]);
+});
+
+test('The Pipeline reads local feeds, plays AI commentary, and stops when switching stations', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await serveGameAssets(page);
+  await page.addInitScript(() => {
+    window.pipelineSpeech = { spoken: [], cancels: 0 };
+    Object.defineProperty(window, 'speechSynthesis', { value: {
+      getVoices: () => [
+        { name: 'Local Maya', lang: 'en-US', localService: true },
+        { name: 'Local Jules', lang: 'en-US', localService: true },
+      ],
+      speak(u) { window.pipelineSpeech.spoken.push({ text: u.text, voice: u.voice?.name, volume: u.volume }); window.pipelineSpeech.current = u; },
+      cancel() { window.pipelineSpeech.cancels++; window.pipelineSpeech.current = null; },
+    } });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(text) { this.text = text; } } });
+  });
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 30_000 });
+  await page.evaluate(async () => {
+    const G = window.SF3AM;
+    G.renderer.render = () => {};
+    const { storage } = await import('/js/storage.js');
+    storage.aiTier = 'Fallback Mode';
+    G.state.flags.news = {
+      daily: { day: G.clock.day, items: [{ cat: 'transit', title: 'Streetcar service resumes at the waterfront' }] },
+      log: [{ day: G.clock.day, title: 'Race results', body: 'A local record was set.', read: false }],
+    };
+    G.state.flags.gossip = { seq: 1, posts: [{
+      id: 1, day: G.clock.day, kind: 'rumor', a: { name: 'A neighbor' },
+      text: 'The pelicans are holding a meeting.', read: false,
+    }] };
+  });
+  await page.getByRole('button', { name: 'Phone', exact: true }).click();
+  await page.getByRole('button', { name: /Scaffold/ }).click();
+  await page.getByRole('button', { name: /The Pipeline/ }).click();
+  await expect(page.locator('.sc-meta')).toContainText('Factual bulletin');
+  await expect.poll(() => page.evaluate(() => window.pipelineSpeech.spoken.length)).toBe(1);
+  const finishLine = () => page.evaluate(() => window.pipelineSpeech.current.onend());
+  await finishLine();
+  await expect(page.getByRole('status')).toContainText('Streetcar service resumes');
+  await finishLine();
+  await expect(page.getByRole('status')).toContainText('A local record was set');
+  await finishLine();
+  await expect(page.getByRole('status')).toContainText('unverified rumor, not a fact');
+  await finishLine();
+  await expect(page.getByRole('status')).toContainText('Fictional sponsor break');
+  const voices = await page.evaluate(() => [...new Set(window.pipelineSpeech.spoken.map(s => s.voice))]);
+  expect(voices).toEqual(['Local Maya', 'Local Jules']);
+  expect(await page.evaluate(() => window.SF3AM.state.flags.gossip.posts[0].read)).toBe(false);
+
+  await page.evaluate(async () => {
+    const { ai } = await import('/js/ai.js');
+    const { storage } = await import('/js/storage.js');
+    storage.aiTier = 'Test AI';
+    ai.chat = async () => ({ text: JSON.stringify({ replies: Array.from({ length: 3 }, () => ['The city desk never sleeps.', 'Neither does the neighborhood group chat.']) }) });
+  });
+  await page.getByRole('button', { name: '⏭ Next', exact: true }).click();
+  await expect(page.locator('.sc-meta')).toContainText('AI commentary');
+  await finishLine();
+  await expect(page.getByRole('status')).toContainText('Streetcar service resumes');
+  await finishLine();
+  await expect(page.getByRole('status')).toContainText('The city desk never sleeps');
+  await page.evaluate(() => window.SF3AM.audio.setMuted(true));
+  await expect.poll(() => page.evaluate(() => window.pipelineSpeech.current)).toBeNull();
+  await page.evaluate(() => window.SF3AM.audio.setMuted(false));
+  await expect.poll(() => page.evaluate(() => !!window.pipelineSpeech.current)).toBe(true);
+  expect(await page.evaluate(() => window.SF3AM.state.flags.scaffold.channel)).toBe('pipeline');
+  await page.evaluate(async () => { const { closePhone } = await import('/js/phoneshell.js'); closePhone(); });
+  const before = await page.evaluate(() => window.pipelineSpeech.spoken.length);
+  await finishLine();
+  await expect.poll(() => page.evaluate(() => window.pipelineSpeech.spoken.length)).toBeGreaterThan(before);
+  await page.getByRole('button', { name: 'Phone', exact: true }).click();
+  await page.getByRole('button', { name: /Scaffold/ }).click();
+
+  await page.getByRole('button', { name: /Music for SFO/ }).click();
+  const count = await page.evaluate(() => window.pipelineSpeech.spoken.length);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.pipelineSpeech.spoken.length)).toBe(count);
+  expect(await page.evaluate(() => window.pipelineSpeech.current)).toBeNull();
   expect(errors).toEqual([]);
 });

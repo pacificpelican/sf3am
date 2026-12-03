@@ -299,6 +299,14 @@ Newark Path is a sampler-style, old-school hip-hop station. Its 32-bar tracks mo
 
 Detroit Fire is a long-form electronic station backed by `DetroitEngine` ([`js/music/detroit.js`](js/music/detroit.js)). Tracks run 80, 96, or 112 bars across multi-section arrangements (intro, grooves, breakdowns/builds, drops, optional bridge, and outro) and range across tech house, electro, deep house, trance, and occasional hardstyle with selectable bass and lead synths, stereo reverb, and ping-pong delay. When AI is available, each track blueprint can choose `style`, `bass`, `lead`, and `bars`; invalid or absent choices fall back to track-ID-seeded values.
 
+#### The Pipeline talk station
+
+The `pipeline` channel is a speech station, not a synthesis `engine`. [`js/music/pipeline.js`](js/music/pipeline.js) takes fresh snapshots of today's News headlines/alerts and NextGossip posts for each bulletin without marking them read. It rotates through headlines, the six latest alerts and the eight latest posts. Keep the explicit eyewitness/reaction/opinion/unverified-rumor labels when adding sources. The AI supplies only validated pairs of short reactions; source reads and fictional sponsor breaks remain scripted. Missing, timed-out or malformed AI replies produce a source-only bulletin.
+
+Sponsor names come from enterable `cafe`, `bakery` or `restaurant` buildings in the generated world. Ads are fictional and do not claim prices, opening hours or promotions. Change `HOSTS`, the host prompt, and the delivery pitch/rate in this module together when changing presenters.
+
+Playback uses the Web Speech API (`speechSynthesis`), preferring local English device voices. This is separate from WebAudio, so the speech controller explicitly cancels/restarts the current line on game mute, zero volume, pause, hidden tabs, suspended audio contexts or Foundation taking over. Station switches and save/new-game loads cancel speech and discard stale AI responses. Closing Scaffold alone does not stop the station. With only one voice, pitch and rate distinguish the hosts; without speech support, Scaffold reports unavailability. Voice errors are shown in Scaffold; **Next** retries with a fresh bulletin. Test with actual installed voices as well as the mocked speech lifecycle tests, since browser voice availability and autoplay policies vary.
+
 #### Add a synthesis style
 
 Before assigning an `engine` name that is not already supported, update the engine:
