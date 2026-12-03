@@ -1,7 +1,9 @@
 // Player headlights: while you drive a car, SUV, rental or other powered vehicle (a fainter lamp on the bike and scooter) a real spotlight and a soft
 // beam cone shine ahead of it in the dark or the rain, so you can see where you're going. Other vehicles keep just their glowing lamps.
+// Lights are automatic (dark or rain) by default; the top button flips them while driving, and the override resets every time you get in.
 import * as THREE from 'three';
 import { G } from './core.js';
+import { toast } from './ui.js';
 
 const REACH = 18;                                   // length of the visible beam cone (m)
 const FADE = 4;                                     // how fast the beam eases on/off (1/s)
@@ -9,6 +11,7 @@ const LIGHT_Y = 0.75, DOWN = 2.2;                   // lamp height and how far t
 const SMALL = { bike: 0.35, scooter: 0.5 };         // fainter lamps on the two-wheelers
 
 let spot = null, rig = null, beamMat = null, glow = 0;
+let override = null, lastVehicle = null, btnIcon = null, btnDriving = false;
 const fwd = new THREE.Vector3(), aim = new THREE.Vector3();
 
 function buildBeam() {
@@ -28,19 +31,46 @@ export function init() {
   G.worldGroup.add(spot, spot.target, rig);
 }
 
-function lampsOn() { return G.clock.daylight() < 0.5 || !!(G.weather && G.weather.rain > 0.5); }
+function autoOn() { return G.clock.daylight() < 0.5 || !!(G.weather && G.weather.rain > 0.5); }
+function lampsOn() { return override != null ? override : autoOn(); }
+
+function playerLit() {
+  const P = G.player, v = P.vehicle, u = v && v.obj && v.obj.userData;
+  return !!(v && u && u.headlights && u.headlights.length && P.state === 'drive' && G.mode !== 'inside');
+}
+
+// True while the top button belongs to the headlights (you're driving a vehicle that has lamps).
+export function available() { return !!spot && playerLit(); }
+
+// Flip the lamps of the vehicle you're driving; returns false when there's nothing to switch (so the caller can honk instead).
+export function toggle() {
+  if (!available()) return false;
+  override = !lampsOn();
+  if (override === autoOn()) override = null;
+  toast(lampsOn() ? '💡 Headlights on' : '🌑 Headlights off' + (autoOn() ? ' (auto again next time you get in)' : ''));
+  return true;
+}
+
+function syncButton(driving) {
+  if (driving === btnDriving) return;
+  btnDriving = driving;
+  if (!btnIcon) { const b = document.querySelector('.act.a-top'); btnIcon = b && b.querySelector('i'); if (!btnIcon) return; }
+  btnIcon.textContent = driving ? '💡' : '💬';
+  btnIcon.parentElement.setAttribute('aria-label', driving ? 'Headlights' : 'Talk');
+}
 
 export function update(dt) {
   if (!spot) return;
   const P = G.player, v = P.vehicle, u = v && v.obj && v.obj.userData;
-  const driving = !!(v && u && u.headlights && u.headlights.length && P.state === 'drive' && G.mode !== 'inside');
+  if (v !== lastVehicle) { lastVehicle = v; override = null; }
+  const driving = playerLit();
+  syncButton(driving);
   const on = driving && lampsOn();
   glow += ((on ? 1 : 0) - glow) * Math.min(1, dt * FADE);
+  // keep the lamp meshes and the beam in step (vehicles boarded outside traffic.js, e.g. rentals, may not have switched their lamps on)
+  if (driving && v.lightsOn !== on) { v.lightsOn = on; if (u.setLights) u.setLights(on); }
   if (glow < 0.01 && !on) { spot.intensity = 0; rig.visible = false; return; }
   if (!driving) { glow = 0; spot.intensity = 0; rig.visible = false; return; }
-
-  // keep the lamp meshes and the beam in step (vehicles boarded outside traffic.js, e.g. rentals, may not have switched their lamps on)
-  if (v.lightsOn !== on) { v.lightsOn = on; if (u.setLights) u.setLights(on); }
 
   const o = v.obj, k = SMALL[v.kind] || 1, h = v.heading != null ? v.heading : o.rotation.y, pitch = o.rotation.x;
   const half = (v.def && v.def.len || 4) * 0.5, cp = Math.cos(pitch);

@@ -95,6 +95,8 @@ function onBtn(name) {
   if (name === 'bag') { return m.items && m.items.openBag ? m.items.openBag() : toast('Your bag is empty.'); }
   const driving = player.state === 'drive' || player.state === 'ride';
   if (name === 'talk') {
+    // while driving a lit vehicle the top button is always the headlight switch; talk-only targets fall through to the right button
+    if (driving && m.headlights && m.headlights.toggle && m.headlights.toggle()) return;
     if (cand && cand.talk) return void cand.talk();
     if (driving) bus.emit('player:honk'); else bus.emit('player:hello');
     return;
@@ -127,9 +129,10 @@ function scan() {
 
 function promptHtml() {
   if (!cand || player.locked || G.uiBusy()) return '';
-  const parts = [];
-  if (cand.talk) parts.push(`<kbd>/</kbd> ${cand.talkLabel || 'Talk'}`);
+  const parts = [], hl = G.mods.headlights, lamps = !!(hl && hl.available && hl.available());
+  if (cand.talk && !lamps) parts.push(`<kbd>/</kbd> ${cand.talkLabel || 'Talk'}`);
   if (cand.act) parts.push(`<kbd>.</kbd> ${cand.actLabel || 'Use'}`);
+  else if (cand.talk && lamps) parts.push(`<kbd>.</kbd> ${cand.talkLabel || 'Talk'}`);
   const head = cand.label ? `<div><b>${cand.label}</b></div>` : '';
   return head + parts.join(' &nbsp; ');
 }

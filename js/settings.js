@@ -146,7 +146,7 @@ const TAB_RENDER = {
       el('p', { class: 'fine' }, 'The game also autosaves every minute and when you sleep.'));
   },
   Controls(b) {
-    const rows = [['W A S D / Arrows / D-pad', 'Move (camera-relative), drive, ride'], ['Shift / RUN', 'Run'], ['/  (top button)', '💬 Talk · start dialogue'], ['.  (right button)', '👍 Interact · enter · pick up · use held item'],
+    const rows = [['W A S D / Arrows / D-pad', 'Move (camera-relative), drive, ride'], ['Shift / RUN', 'Run'], ['/  (top button)', '💬 Talk · start dialogue · 💡 headlights while driving'], ['.  (right button)', '👍 Interact · enter · pick up · use held item · talk or honk while driving'],
       [',  or Space (bottom)', '⛔ Stop · brake · say no · exit vehicle'], ["'  (left button)", '🎒 Open bag / select item'], ['Drag · Q · Shift+E', 'Orbit camera'], ['Wheel · pinch · + / −', 'Zoom camera (UI never resizes)'],
       ['P / Tab', 'Phone'], ['M', 'Mute'], ['Esc', 'Pause menu'], ['C', 'Reset camera']];
     b.append(el('table', { class: 'kv' }, rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', { style: 'text-align:right;color:#fbf3e6' }, v)))));
