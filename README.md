@@ -52,7 +52,7 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 
 ## Project layout
 - `index.html`, `css/` — shell, HUD, controller, phone UI
-- `js/` — `main.js` (loop/state), `world.js` + `world/` (map), `models.js` + `models/` (characters, animals, vehicles), feature modules (`npcs`, `traffic`, `animals`, `items`, `interiors`, `apps`, `races`, `club`, `dogs`, `story`, `herb`, `meadow`, `comedy`), `agent/` (the Helper and Bloopy apps' AI agent), `settings.js` (phone settings, screenshots, PDF export), `storage.js`, `ai.js`, `audio.js`
+- `js/` — `main.js` (loop/state), `world.js` + `world/` (map), `models.js` + `models/` (characters, animals, vehicles), feature modules (`npcs`, `traffic`, `animals`, `items`, `interiors`, `apps`, `races`, `club`, `dogs`, `story`, `herb`, `meadow`, `comedy`, `headlights`), `agent/` (the Helper and Bloopy apps' AI agent), `settings.js` (phone settings, screenshots, PDF export), `storage.js`, `ai.js`, `audio.js`
 - `api/` — optional PHP backend (auth, save/load, AI proxy)
 - `lib/` — vendored three.js (MIT license)
 - `art/`, `spec/`, `prompt.md` — art direction, design standards and the original brief
