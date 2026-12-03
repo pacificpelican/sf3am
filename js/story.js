@@ -4,7 +4,7 @@ import { G, bus, RNG, hashStr, rng } from './core.js';
 import { setObjective } from './ui.js';
 import { fillText, ensureDaily } from './apps/news.js';
 
-const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9 });
+const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 2 });
 let checkT = 0, objT = 0, lastText = '', mural = null;
 
 const dist = (x, z) => Math.hypot(x - G.player.pos.x, z - G.player.pos.z);
@@ -30,6 +30,11 @@ const STEPS = [
     done() { const d = door('electronics_wa'); return !!G.state.flags.crackerOwned || !!SS().enteredCircuits || (d && dist(d.x, d.z) < 10); },
   },
   {
+    id: 'bloopy', text: 'Visit Bloopy Labs and talk to CEO Daphne Rourke.',
+    target: () => { const d = door('bloopy_labs'); return d && { x: d.x, z: d.z, name: 'Bloopy Labs' }; },
+    done: () => !!G.state.flags.startup_met,
+  },
+  {
     id: 'race', text: 'Find Dex Okafor at the Marina and accept his race challenge.',
     target: () => raceTarget('marina_sprint'),
     done: () => !!SS().raced,
@@ -47,7 +52,7 @@ const STEPS = [
 ];
 
 export function init() {
-  const s = SS();
+  const s = migrateGoals(SS());
   if (!s.startDay) s.startDay = G.clock.day;
   buildMural();
   bus.on('phone:open', () => { SS().phoneOpened = true; });
@@ -61,13 +66,23 @@ export function init() {
   bus.on('race:start', () => { SS().raced = true; });
   bus.on('race:end', () => { SS().raceDone = true; });
   bus.on('dj:start', () => { SS().explored = true; });
-  bus.on('state:loaded', () => { lastText = ''; const st = SS(); if (!st.startDay) st.startDay = G.clock.day; st.next = 0; });
+  bus.on('state:loaded', () => { lastText = ''; const st = migrateGoals(SS()); if (!st.startDay) st.startDay = G.clock.day; st.next = 0; });
   bus.on('game:start', () => { lastText = ''; });
   bus.on('newday', day => {
     const d = ensureDaily();
     bus.emit('news', { title: `Day ${day} in San Francisco`, body: d.items[0]?.title || 'A new day begins.', silent: true });
     SS().next = 0;
   });
+}
+
+function migrateGoals(s) {
+  if ((s.goalsVersion || 1) >= 2) return s;
+  const bloopyIndex = 4;
+  if (s.step > bloopyIndex) {
+    s.step = G.state.flags.startup_met ? s.step + 1 : bloopyIndex;
+  }
+  s.goalsVersion = 2;
+  return s;
 }
 
 const gameTime = () => G.clock.day + G.clock.hour / 24;
@@ -106,7 +121,7 @@ function objectives() {
 
 /** For the Life Coach app: every objective with its state ('done' | 'now' | 'todo'). */
 export function tips() {
-  const s = SS();
+  const s = migrateGoals(SS());
   return STEPS.map((st, i) => ({ id: st.id, text: st.text, state: i < s.step ? 'done' : i === s.step ? 'now' : 'todo', hidden: s.hidden === st.id, target: st.target ? st.target() : null }));
 }
 /** Bring a dismissed tip back onto the screen. */
