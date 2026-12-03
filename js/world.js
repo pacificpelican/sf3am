@@ -89,6 +89,34 @@ export async function buildWorld(G) {
   }
   await tick();
 
+  const murals = L.buildings.filter(b => b.mural);
+  if (murals.length) {
+    const loader = new THREE.TextureLoader();
+    const group = new THREE.Group(); group.name = 'murals';
+    for (const b of murals) {
+      const texture = await loader.loadAsync(b.mural.image);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 8;
+      const maxHeight = Math.max(2, b.floors * b.floorH - 0.45);
+      const height = Math.min(6, maxHeight), width = Math.min(b.mural.maxWidth || 12, b.w - 1.6, height * 2);
+      const material = new THREE.MeshStandardMaterial({
+        map: texture, roughness: 0.92, metalness: 0,
+        polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+      });
+      const mural = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+      mural.position.set(
+        b.x + b.f[0] * (b.d / 2 + 0.09),
+        b.y + Math.min(0.25, maxHeight - height) + height / 2,
+        b.z + b.f[1] * (b.d / 2 + 0.09),
+      );
+      mural.rotation.y = b.rot;
+      mural.receiveShadow = true;
+      mural.name = b.key;
+      group.add(mural);
+    }
+    root.add(group);
+  }
+
   lap('cells');
   // water
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), M.water); sea.rotation.x = -Math.PI / 2; sea.position.y = 0; sea.frustumCulled = false; sea.receiveShadow = false; sea.name = 'sea'; root.add(sea);

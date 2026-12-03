@@ -253,10 +253,12 @@ function addBuilding(mb, sb, b, atlas) {
       break;
     }
     case 'industrial': case 'warehouse': {
-      tiled(TILE.garage); mb.c = shadeHex(body, 0.9);
-      faceAt(hw * 0.35, hd, 0, 1, Math.min(8, b.w * 0.4), y0, y0 + 4.2, 1, 1, 0.06);
-      if (ent) { door(1.8, 2.5, 0x3a1f5a, 0.6); solid(0xffd23c, 1); box(doorLat, hd + 0.1, y0 + 2.75, 2.6, 0.12, 0.12); signBoard(Math.min(b.w - 2, 11), 1.7, y0 + 5.2, 0.2); }
-      else door(1.4, 2.2, 0x35505a, 0.2);
+      if (!b.mural) {
+        tiled(TILE.garage); mb.c = shadeHex(body, 0.9);
+        faceAt(hw * 0.35, hd, 0, 1, Math.min(8, b.w * 0.4), y0, y0 + 4.2, 1, 1, 0.06);
+        if (ent) { door(1.8, 2.5, 0x3a1f5a, 0.6); solid(0xffd23c, 1); box(doorLat, hd + 0.1, y0 + 2.75, 2.6, 0.12, 0.12); signBoard(Math.min(b.w - 2, 11), 1.7, y0 + 5.2, 0.2); }
+        else door(1.4, 2.2, 0x35505a, 0.2);
+      }
       solid(mixHex(roofC, 0x2f2f35, 0.4)); flatRoof();
       parapet(0.5, shadeHex(body, 0.8));
       rooftopBox(-hw * 0.4, 0, 2.2, 3.2, 1.8); rooftopBox(hw * 0.2, hd * 0.2, 1.2, 1.2, 3.2);

@@ -90,6 +90,8 @@ Named, enterable buildings are entries in `data/world.json` → `specials`. At l
 | `key` | Unique id. Used to find the building from code and from NPC posts (`post.key`). |
 | `near` | `[x, z]`. The closest unclaimed building that fits is used. Pick a point in the district you want. |
 | `style` | Look of the facade: `victorian`, `shop`, `apartment`, `industrial`, `hotel`, `club`, `library`, `garage`, … (see `styleSpecs` in `world.json` and `applySpecial` in [`js/world/layout.js`](js/world/layout.js)). Some styles require a minimum building width. |
+| `row` | Optional generated-block frontage to require (`N`, `S`, `E`, or `W`) so a special faces the intended street. |
+| `mural` | Optional `{ "image": "art/...", "maxWidth": 12 }` artwork mounted on the special building's front wall. Industrial mural façades omit the roll-up door and entrance so the wall reads as painted over. Prefer AVIF assets under 200 KiB to keep the city lightweight. |
 | `interior` | Which room builder runs when you enter (see below). Omit or `null` for a building with no interior (e.g. `garage_rental`). |
 | `type` | Category used for the map icon and some logic. Usually the same as `interior`. |
 | `shopKind` | For `interior: "shop"` (and cafe/bakery/bookstore): picks the stock. Valid kinds are the `shops` values used in `items.json` (`toy`, `curio`, `electronics`, `hardware`, `camping`, `grocery`, `bakery`, `cafe`, `boutique`, `bookstore`, `record`). |
