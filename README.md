@@ -50,6 +50,48 @@ WASD/arrows or the on-screen D-pad move; **/** talk · **.** interact/use · **,
 
 **Helper app (AI agent):** a green-on-black command console. Type a request ("take a robotaxi to Golden Gate Park", "walk to the Bluebird Cafe", "go home") and **Karl** plays for you: he plans with the AI engine, then drives the game the way you would — walking (A* over the city), entering and leaving buildings, calling and riding the robotaxi, talking to people and picking dialogue options. Requests outside the game ("drive me to Italy") are politely refused. On desktop the phone docks top-right; on mobile it turns translucent so you can watch the world while you type. Take over at any time by moving yourself, or hit ■ / type `stop`. With no AI engine configured the app shows an "unavailable" screen with a cat that pulled the cord. The agent needs a model that can follow a JSON schema: `llama3.1:8b` or better works well, the default `llama3.2` (3B) is hit-and-miss — set `ai.ollama.model` (or a cloud key) in `config.local.php`. Code: [`js/apps/helper.js`](js/apps/helper.js) (UI), [`js/agent/`](js/agent/) (`brain.js` prompt/loop, `tools.js` actions, `places.js` place lookup, `walker.js` pathfinding).
 
+## Goals, milestones and races
+A plain-language guide to what the **Life Coach** app tracks and what each thing gives you. Numbers come from the data files, so a modded game may differ (the goal list is `STEPS` in [`js/story.js`](js/story.js); races are in [`data/races.json`](data/races.json); Bloopy Labs pay is in [`data/startup.json`](data/startup.json)).
+
+### Story goals
+These nine goals appear one at a time at the top of the screen and in the Life Coach *Goals* list. Each completes automatically (checked twice a second) when you do the thing described, and they go in order. The Life Coach can set a waypoint for the current one.
+
+| # | Goal | What completes it | What happens / what you get |
+|---|---|---|---|
+| 1 | Open your phone | Press **P** (or tap 📱). | Reads the welcome message and shows the apps. |
+| 2 | Find a café | Walk to within ~14 m of any café or enter one (Map app → search "Eats" to set a waypoint). | Teaches the Map app and waypoints. |
+| 3 | Say hello | Stand next to a person outside and press **/**. | Counts toward *People met*; people may later offer to swap numbers (Messages). |
+| 4 | Visit Fillmore Circuits | Walk up to the shop door (~10 m) or go in. Buying anything is *not* required. | Meet **Vic Tran** at the counter (or his brother **Vinh Tran** on the sidewalk outside); either sells the **Cracker** app for $120 cash: floating hex codes over people's heads, profiles and their text threads. Cracker then shows under *Cracker installed*, and in the SF3AM Store as SIDELOADED. |
+| 5 | Meet the CEO of Bloopy Labs | Go into Bloopy Labs (South of Market, open 8 AM–11 PM) and talk to **Daphne Rourke**. | You're hired. Your first conversation starts the pay clock: **$500 a week**, first check **seven game days later** (it arrives on the new day, plus a toast and a log entry; if you were away for more than a week, you get every missed check). You also earn **$50 per sales text** and a **$18–45 commission per closed deal** at the sales desk (up to three deals a day), plus a one-time **$100 bonus** from Daphne after your third deal. Plug your phone into the LENNY computer to install **Bloopy**. |
+| 6 | Accept a race challenge | Talk to **Dex Okafor** in the Marina and choose "Race challenge". | Starts the Marina Sprint (see below). |
+| 7 | Finish your race | Follow the light-blue flares to the finish. Any finishing place counts. | Unlocks **Hot Rod rental** in the Car Rental app, and earns the prize if you won. |
+| 8 | Ride the Polo Derby | Talk to **Marguerite Delacroix** at the Polo Field in Golden Gate Park and finish the Derby. | Unlocks **Horse rental** and the **Park Steeplechase**. |
+| 9 | Explore | Start a DJ set at Foundation Nightclub (open 8 PM–4 AM), or simply play three game days. | Last goal: the city is yours. Try the dog shelter in Hayes Green and the library too. |
+
+### Milestones and unlocks
+The *Completed events*, *Apps and unlocks* and *Friendships* sections of Life Coach light up for:
+- **First race / Polo Derby:** finish any race (win or lose); the Polo Derby unlocks horses.
+- **Cracker installed / Bloopy installed:** see goals 4 and 5.
+- **Closed a Bloopy Labs deal:** win over a business at the sales desk.
+- **Foundation friend:** play a DJ set with a crowd peak of 60% or more. DJ Halogen and DJ Marigold put you on the guest list, so no more $15 cover. During a set the crowd tips you at 60% / 80% / 95% energy ($10 / $20 / $35 and 5 / 10 / 20 points), and a set of a minute or more pays a bonus of 30% of your peak in dollars. A peak of 85%+ makes the news.
+- **Read White Fang:** the lectern at the Golden Sun Public Library (+5 points, once).
+- **Dog walks:** take a shelter dog out from Hayes Green with Priya and bring it back: about $20–38 and 10 points per walk.
+- **Personal bests:** each race's best time, wins and finished runs, plus your best Foundation crowd and distance travelled.
+
+### Races
+Each race has a host you talk to (the 🏁 option in their menu; they also show on the Map app). You borrow the vehicle for the race, race one rival plus one extra racer along light-blue flares and checkpoints, and can hold the **Stop** key for about two seconds to abandon (which doesn't count). There is no entry fee. Finishing first pays **cash and points**; finishing at all counts as a completed run and unlocks things. **Replaying a race you already won pays 40%** of the prize, and the host offers a rematch after every run.
+
+| Race | Host (where) | Vehicle · course | Win prize | Notes |
+|---|---|---|---|---|
+| **Marina Sprint** | Dex Okafor (Marina) | Race car · one lap, Marina Blvd to Steiner and back along Chestnut | $300 · 50 pts | Goal 6. Dex is skill 0.82. |
+| **Presidio Hill Climb** | Rae Castellanos (The Presidio) | Race car · point to point, the gate at Presidio Blvd up the hairpins to the ridge | $350 · 60 pts | Brake before the bends. Rae is 0.86. |
+| **Japantown Drift** | Tomo Hayashi (Japantown) | Hot rod · two laps of the pagoda block, tight corners | $400 · 70 pts | Closed loop. Tomo is 0.84. |
+| **Twin Peaks Dash** | Juno Park (Twin Peaks) | Race car · Market Street up to the tower road, steep and twisty | $450 · 80 pts | The toughest road race: Juno is 0.88. |
+| **Polo Derby** | Marguerite Delacroix (Golden Gate Park Polo Field) | Horse (lent to you) · two laps of the polo field | $400 · 70 pts | Goal 8. **Finishing unlocks Horse rental and the Steeplechase.** |
+| **Park Steeplechase** | Sal Brunetti (Golden Gate Park) | Horse · eight hurdles from the windmills round the buffalo paddock and back | $550 · 90 pts | **Locked until you finish the Polo Derby.** The best prize. Sal is 0.87. |
+
+Besides the prize, every finished race adds a News headline (a different one for a win or a loss), a log entry and your best time to Life Coach. Finishing *any* race unlocks the **Hot Rod** rental (the race car and horses use their own handling, set under `vehicles` in `races.json`). Race rewards stack with the weekly Bloopy paycheck, DJ tips and dog walks as the way to earn money.
+
 ## Project layout
 - `index.html`, `css/` — shell, HUD, controller, phone UI
 - `js/` — `main.js` (loop/state), `world.js` + `world/` (map), `models.js` + `models/` (characters, animals, vehicles), feature modules (`npcs`, `traffic`, `animals`, `items`, `interiors`, `apps`, `races`, `club`, `dogs`, `story`, `herb`, `meadow`, `comedy`, `headlights`), `agent/` (the Helper and Bloopy apps' AI agent), `settings.js` (phone settings, screenshots, PDF export), `storage.js`, `ai.js`, `audio.js`

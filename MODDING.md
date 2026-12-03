@@ -59,6 +59,7 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | Character looks (outfits, hair, hats) | [`js/models/people.js`](js/models/people.js) | `OUT` outfit presets, `SKINS`, `HAIRS`. |
 | Furniture and props used in rooms | [`js/models/props.js`](js/models/props.js) | `makeFurniture(kind)`. |
 | Game start (money, time, spawn), module list | [`js/main.js`](js/main.js) | `defaultState()`, `MODULES`, `DATA`. |
+| Your vehicle's headlight beam (brightness, reach, bike/scooter dimming) | [`js/headlights.js`](js/headlights.js) | See [Settings and constants](#settings-and-constants). |
 | Backend, AI engine, database | [`config.php`](config.php) + `config.local.php` | See [Settings and constants](#settings-and-constants). |
 | Colours, HUD, phone styling | [`css/style.css`](css/style.css) | |
 | Original brief and design standards | [`prompt.md`](prompt.md), [`spec/`](spec/) | |
@@ -172,7 +173,7 @@ Named people are entries in `data/npcs.json` → `named`. They have a fixed plac
 | `role` | `cop` (patrols, uses cop dialogue) or `karen` (complains about tents). |
 | `pet` | `{ "kind": "dog", "breed": "golden|poodle|dalmatian|pitbull", "name": "…" }`: a dog-walker. |
 | `jogger` | `true` for a jogger. |
-| `special` | `"cracker"` (the Cracker app seller), `"herb"` (dealer menu; with `sells: "joint"\|"edible"` and a `herb: { pitch, sold, more, no, broke, out }` block). |
+| `special` | `"cracker"` (the Cracker app seller; Vinh Tran on the sidewalk outside Fillmore Circuits uses it, while his brother Vic at the counter inside is built in [`js/interiors/shops.js`](js/interiors/shops.js)), `"herb"` (dealer menu; with `sells: "joint"\|"edible"` and a `herb: { pitch, sold, more, no, broke, out }` block). |
 | `pawn` | `true` adds a "Pawn / sell" choice. |
 | `hold` | A pose for the NPC to hold (`drum` sits and drums). |
 | `lift` | Raise them off the ground (metres), e.g. for a seat. |
@@ -405,10 +406,13 @@ Where the "knobs" are:
 | Traffic density, signals, streetcar route | `world.json` → `traffic`, `signals` |
 | Random world | `world.json` → `seed` (changes the generated city) |
 | Modules loaded at boot | `MODULES` in `js/main.js` |
+| Headlight beam on the vehicle you drive | `js/headlights.js`: `spot.intensity = 420 * k * glow * dusk` (brightness), `beamMat.opacity = 0.16 * …` (how visible the cone is), `REACH` (cone length, m), `spot.angle`, `SMALL` (`bike: 0.35`, `scooter: 0.5`: the multiplier that makes two-wheelers fainter), `LIGHT_Y`/`DOWN` (lamp height and downward aim) |
 | Game name/credit/watermark text | `js/core.js` (`GAME_NAME`, `CREDIT_NAME`, `WATERMARK`) |
 | Phone tabs (Settings app) | `TABS` in `js/settings.js` |
 | Server database (`sqlite`/`mysql`/`file`) | `config.php` → `db` (override in `config.local.php`) |
 | AI engine | `config.php` → `ai.ollama` (local, `model`, `url`, `timeout`) and `ai.cloud` (OpenAI-compatible `url`, `key`, `model`); put secrets in the git-ignored `config.local.php` (example: `config.local.example.php`) |
+
+Headlights: only the vehicle **you are driving** gets a real spotlight plus a soft additive beam cone ([`js/headlights.js`](js/headlights.js), a feature module). It fades in when the lamps should be on (daylight below 0.5, or rain above 0.5) and out in daylight, when you get out or go indoors. Traffic and parked vehicles keep only their glowing lamp meshes (set in `js/models/vehicles.js` and `js/traffic.js`), so they look as before. The two-wheelers use the `SMALL` multiplier and a narrower cone. The module keeps one permanent light at intensity 0 when unused so the scene's light count never changes. Vehicles opt in by exposing `userData.headlights` (every model in `models/vehicles.js` does).
 
 The AI client ([`js/ai.js`](js/ai.js)) tries the PHP proxy, then a local Ollama directly, then returns `null`, and callers use their written fallback. A new feature that uses AI should follow that pattern: `const r = await ai.chat({ system, messages, json, max_tokens })`, and when `r` is `null`, fall back to data you ship in `data/`. Every call site words its own tone rules; see [AI_CONTENT.md](AI_CONTENT.md) for the call-site inventory and how to loosen or tighten them.
 

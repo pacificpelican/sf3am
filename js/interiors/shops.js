@@ -279,7 +279,7 @@ export function buildElectronics(b, api) {
     greet: () => f().crackerOwned ? 'Everything working okay with the Cracker app? Keep the hex codes to yourself.' : 'Fillmore Circuits. Phone cases, chargers, and... other items. Ask me about the software shelf.',
     persona: 'A laid-back, slightly conspiratorial electronics clerk who sells a phone app called Cracker that shows hex codes above people.',
     lines: ['Everyone leaks data. I just sell the funnel.', 'The Cracker app is legal in all the neighborhoods I checked.', 'Never plug in a USB stick you found on a sea lion.'],
-    topics: { 'cracker|hex|app': 'Cracker™ — floating hex codes, profiles, even their text threads. One time fee. No refunds on regret.' },
+    topics: { 'cracker|hex|app': 'Cracker™ — floating hex codes, profiles, even their text threads. One time fee. No refunds on regret.', 'brother|vinh': 'My brother Vinh works the sidewalk out front. I wrote Cracker, he sells it. Either of us can sell it to you.' },
     menu: vicMenu, act: browse, actLabel: 'Browse gadgets',
   });
   hotspot(S, 'circuits_counter', -1.0, -hd + 2.3, 2.6, b.name || 'Fillmore Circuits', 'Browse gadgets', browse);
