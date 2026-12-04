@@ -57,13 +57,13 @@ function injectCss() {
   if (document.getElementById('races-css')) return;
   const s = document.createElement('style'); s.id = 'races-css';
   s.textContent = `
-#race-hud{min-width:250px;max-width:94vw;line-height:1.25;border:1px solid rgba(127,220,255,.5);box-shadow:0 6px 24px rgba(0,0,0,.35),0 0 18px rgba(127,220,255,.25)}
+#race-hud{min-width:250px;max-width:94vw;line-height:1.25;border:1px solid rgba(255,255,255,.18)}
 #race-hud .rh-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;letter-spacing:.5px}
 #race-hud .rh-main{font-size:22px;margin:2px 0}#race-hud .rh-main small{font-size:13px;opacity:.9;margin-left:6px;font-weight:700}
 #race-hud .rh-sub{font-size:12px;opacity:.95;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
-#race-hud .rh-quit{pointer-events:auto;background:rgba(10,4,20,.55);border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:2px 10px;font-size:11px;font-weight:700}
+#race-hud .rh-quit{pointer-events:auto;background:rgba(10,4,20,.3);border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:2px 10px;font-size:11px;font-weight:700}
 #race-hud .rh-arrow{display:inline-block;color:#bff0ff;font-size:16px;transition:transform .08s;text-shadow:0 0 8px #4fc3ff}
-#race-hud .rh-bar{display:inline-block;width:46px;height:6px;border-radius:9px;background:rgba(0,0,0,.4);overflow:hidden;vertical-align:middle}
+#race-hud .rh-bar{display:inline-block;width:46px;height:6px;border-radius:9px;background:rgba(0,0,0,.3);overflow:hidden;vertical-align:middle}
 #race-hud .rh-bar i{display:block;height:100%;background:linear-gradient(90deg,#7fdcff,#ffe27a)}
 #race-count{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);font-size:min(30vw,120px);font-weight:900;color:#fff;text-shadow:0 0 24px #4fc3ff,0 4px 0 rgba(75,33,136,.9);pointer-events:none;letter-spacing:2px;text-align:center;line-height:1}
 #race-count small{display:block;font-size:min(7vw,26px);letter-spacing:1px;margin-top:6px;color:#ffe27a}
