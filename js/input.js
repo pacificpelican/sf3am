@@ -1,6 +1,7 @@
 // Unified input: keyboard, on-screen D-pad / action pad, camera orbit + zoom (mouse, touch, wheel, pinch).
 // The on-screen controller lives in fixed CSS pixels, so camera zoom never changes its size.
 import { G, $, $$, clamp, bus } from './core.js';
+import { pointAndShootOpen } from './apps/camera.js';
 
 export const input = {
   axis: { x: 0, y: 0 },      // x: right+, y: forward+ (camera-relative intent)
@@ -113,7 +114,7 @@ export function initInput() {
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     const c = input.cam;
     if (ptrs.size === 1) {
-      c.yaw += dx * 0.0055; c.pitch = clamp(c.pitch + dy * 0.004, 0.06, 1.38); c.lastDrag = G.time;
+      c.yaw += dx * 0.0055; c.pitch = clamp(c.pitch + dy * 0.004, pointAndShootOpen() ? -1.38 : 0.06, 1.38); c.lastDrag = G.time;
     } else if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinch0 > 0) c.dist = clamp(dist0 * pinch0 / d, c.min, c.max);

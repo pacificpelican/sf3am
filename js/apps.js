@@ -27,6 +27,7 @@ import { renderBloopy, closeBloopy } from './apps/bloopy.js';
 import { renderDeveloper, closeDeveloper, updateDeveloper, isConnected as developerConnected } from './apps/developer.js';
 import { initSales, resetSales } from './apps/salesdesk.js';
 import { initStore, isInstalled, develop as developApp } from './apps/appstore.js';
+import { openPointAndShoot } from './apps/camera.js';
 
 export const arActive = isWearing;
 export { removeHeadset, developApp };
@@ -88,6 +89,7 @@ function renderCamera(root) {
   root.append(el('h3', { style: 'margin:4px 0;color:var(--amber)' }, '📷 Camera'), el('p', { class: 'fine' }, 'Snap the city. Photos carry the SF3AM watermark. Tip: hold the ● home button on any phone screen to screenshot it.'));
   const shot = f => { closePhone(); setTimeout(() => (G.screenshot ? G.screenshot(f ? { filter: f } : {}) : toast('Camera unavailable.')), 120); };
   root.append(el('button', { class: 'btn primary', onclick: () => shot(null) }, '📸 Take photo'), el('button', { class: 'btn', onclick: () => shot('bw') }, '🎞 Black & white'));
+  root.append(el('button', { class: 'btn', onclick: openPointAndShoot }, 'Point and shoot'));
 }
 
 export function update(dt) {

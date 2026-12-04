@@ -9,6 +9,7 @@ import { toast, modalOpen, closeModal, dialogueOpen, closeDialogue, updateHud, s
 import { storage, probe, saveGame, loadGame, hasSave } from './storage.js';
 import { audio } from './audio.js';
 import { initPlayer, updatePlayer, updateCamera, titleCamera, player } from './player.js';
+import { pointAndShootOpen, closePointAndShoot } from './apps/camera.js';
 
 G.models = models;
 G.mods = {};
@@ -35,7 +36,7 @@ G.advanceTime = (hours) => {
   const c = G.clock; c.hour += hours;
   while (c.hour >= 24) { c.hour -= 24; c.day++; bus.emit('newday', c.day); }
 };
-G.uiBusy = () => !G.started || G.paused || modalOpen() || phoneBlocksGame() || dialogueOpen();
+G.uiBusy = () => !G.started || G.paused || modalOpen() || phoneBlocksGame() || dialogueOpen() || pointAndShootOpen();
 
 G.actions = {
   async save(silent) {
@@ -156,7 +157,7 @@ $('#title-settings').addEventListener('click', () => { audio.init(); openSetting
 function setPaused(p) {
   if (!G.started) return; G.paused = p;
   $('#pause').classList.toggle('hidden', !p);
-  if (p) closePhone();
+  if (p) { closePhone(); closePointAndShoot(); }
 }
 $('#btn-pause').addEventListener('click', () => setPaused(true));
 $('#pause-resume').addEventListener('click', () => setPaused(false));
@@ -174,6 +175,7 @@ bus.on('key:mute', () => $('#btn-mute').click());
 bus.on('key:phone', () => { if (!G.started || G.paused) return; if (phoneOpen()) closePhone(); else openPhone(); });
 bus.on('key:escape', () => {
   if (modalOpen()) return closeModal();
+  if (pointAndShootOpen()) return closePointAndShoot();
   if (phoneOpen()) return closePhone();
   if (dialogueOpen()) return closeDialogue();
   if (G.started) setPaused(!G.paused);

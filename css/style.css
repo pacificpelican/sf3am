@@ -11,6 +11,16 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:
 #flash{position:fixed;inset:0;background:#0b0614;opacity:0;pointer-events:none;transition:opacity .45s ease;z-index:70}
 #flash.on{opacity:1}
 .hidden{display:none!important}
+.point-and-shoot #hud,.point-and-shoot .hexcode{visibility:hidden}
+#camera-view{position:fixed;inset:0;z-index:30;pointer-events:none;color:#fff;text-shadow:0 1px 4px #000}
+.camera-frame{position:absolute;inset:calc(18px + var(--safe-t)) calc(18px + var(--safe-r)) calc(18px + var(--safe-b)) calc(18px + var(--safe-l));border:2px solid rgba(255,255,255,.8);border-radius:8px}
+.camera-bullseye{position:absolute;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000}
+.camera-bullseye:before,.camera-bullseye:after{content:'';position:absolute;background:#fff;left:50%;top:50%;transform:translate(-50%,-50%)}
+.camera-bullseye:before{width:44px;height:2px}.camera-bullseye:after{height:44px;width:2px}
+.camera-hint{position:absolute;top:calc(24px + var(--safe-t));left:32px;right:32px;text-align:center;font-size:12px}
+.camera-controls{position:absolute;bottom:calc(32px + var(--safe-b));left:calc(28px + var(--safe-l));right:calc(28px + var(--safe-r));display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.camera-controls button{pointer-events:auto;min-height:44px;margin:0;background:var(--glass2)}.camera-controls .primary{background:var(--purple2)}
+.camera-controls output{min-width:40px;text-align:center}.camera-controls button:disabled{opacity:.45}
 a{color:var(--amber)}
 button{font:inherit;color:inherit;cursor:pointer}
 

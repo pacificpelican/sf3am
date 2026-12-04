@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { G, clamp, damp, angDiff, TAU, bus, dist2 } from './core.js';
 import { input } from './input.js';
 import { setPrompt, closeDialogue, dialogueOpen, toast } from './ui.js';
+import { updatePointAndShoot } from './apps/camera.js';
 
 const WALK = 3.4, RUN = 7.2;
 const _col = { x: 0, z: 0 };
@@ -218,6 +219,7 @@ function driveVehicle(v, dt, steer, throttle) {
 
 // ---- camera ---------------------------------------------------------------------
 export function updateCamera(dt) {
+  if (updatePointAndShoot()) return;
   const cam = G.camera, c = input.cam, P = player;
   const mounted = !!P.vehicle;
   if (mounted && P.vehicle.heading != null && G.time - c.lastDrag > 2.2 && !G.uiBusy()) {
