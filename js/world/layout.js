@@ -424,6 +424,20 @@ export function buildLayout(cfg, terrain) {
 
   const southEdge = buildSouthEdge(cfg, terrain, { colliders, raster, plazas, placeFree, eastEdge, buildings });
 
+  // standalone murals: attach to whichever building footprint is closest to `near` (the building itself is unchanged)
+  for (const m of cfg.murals || []) {
+    const [px, pz] = m.near;
+    const gap = b => {
+      const dx = px - b.x, dz = pz - b.z, u = Math.abs(dx * b.l[0] + dz * b.l[1]) - b.w / 2, v = Math.abs(dx * b.f[0] + dz * b.f[1]) - b.d / 2;
+      return Math.hypot(Math.max(u, 0), Math.max(v, 0));
+    };
+    let best = null, bestGap = 25;
+    for (const b of buildings) { const g = gap(b); if (g < bestGap) { best = b; bestGap = g; } }
+    if (!best) { console.warn('[world] no building for mural', m.name || m.image); continue; }
+    const { near, ...spec } = m;
+    (best.murals ||= []).push(spec);
+  }
+
   // -------- trees
   const addTree = (x, z, k, s = 1, v = 0.5) => {
     const id = trees.length; trees.push({ x, z, k, s, v });

@@ -250,6 +250,10 @@
     ]
   },
 
+  "murals": [
+    { "near": [-652, 951], "wall": "left", "fit": "base", "image": "art/Australia_galah_cockatoos_2026_mural.avif", "fitImage": true, "name": "australia_galahs" }
+  ],
+
   "eastEdge": {
     "_notes": "East map border beyond the last avenue (Polk). limitX = movement clamp (bounds.maxX is left alone so the road grid/map keep their layout). walk = sidewalk + setback in front of the wall. walls: z ranges filled with west-facing towers; a 'covered' street gets one tower spanning it (the street ends at Polk), a 'stubs' street continues stubLen m east and ends at a barricade (kinds cycle through barricades) with a cap building capGap m further on. freeway: elevated deck from foot (ground-level ramp start, south) through deck [south, north] to end (north ramp landing); aprons are paved pads at both ends; open = metres of unrailed ramp side at each foot; backdrop = filler towers behind the freeway.",
     "limitX": 1660,

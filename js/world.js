@@ -104,7 +104,25 @@ export async function buildWorld(G) {
       const nx = Math.sin(angle), nz = Math.cos(angle), depth = (side ? b.w : b.d) / 2 + 0.09;
       let height = Math.min(spec.maxHeight || 6, maxHeight);
       let width = Math.min(spec.maxWidth || 12, (side ? b.d : b.w) - 1.6, height * 2);
-      if (spec.fitImage) {
+      let bottom = b.y + Math.min(0.25, maxHeight - height), along = 0;
+      if (spec.fit === 'base') {
+        // fit inside the windowless foundation that a slope exposes below the ground floor, from the downhill corner
+        const aspect = texture.image.width / texture.image.height, len = side ? b.d : b.w;
+        const tx = Math.cos(angle), tz = -Math.sin(angle), cx = b.x + nx * depth, cz = b.z + nz * depth;
+        const g = s => terrain.heightAt(cx + tx * s, cz + tz * s) + 0.25;
+        const dir = g(-len / 2) < g(len / 2) ? 1 : -1, start = -dir * (len / 2 - 0.4), top = b.y - 0.12;
+        let best = null;
+        for (let w = 0.5; w <= Math.min(spec.maxWidth || 12, len - 0.8); w += 0.1) {
+          let low = -Infinity;
+          for (let k = 0; k <= 10; k++) low = Math.max(low, g(start + dir * w * k / 10));
+          const h = Math.min(w / aspect, spec.maxHeight || 6);
+          if (top - low >= h) best = { w: h * aspect, h, low };
+        }
+        if (!best) { console.warn('[world] no exposed base for mural', spec.image); continue; }
+        width = best.w; height = best.h;
+        bottom = best.low + (top - best.low - height) / 2;
+        along = start + dir * width / 2;
+      } else if (spec.fitImage) {
         const aspect = texture.image.width / texture.image.height;
         width = Math.min(width, height * aspect);
         height = width / aspect;
@@ -115,13 +133,13 @@ export async function buildWorld(G) {
       });
       const mural = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
       mural.position.set(
-        b.x + nx * depth,
-        b.y + Math.min(0.25, maxHeight - height) + height / 2,
-        b.z + nz * depth,
+        b.x + nx * depth + Math.cos(angle) * along,
+        bottom + height / 2,
+        b.z + nz * depth - Math.sin(angle) * along,
       );
       mural.rotation.y = angle;
       mural.receiveShadow = true;
-      mural.name = b.key + (spec.wall ? '_' + wall : '');
+      mural.name = spec.name || b.key + (spec.wall ? '_' + wall : '');
       group.add(mural);
     }
     root.add(group);
