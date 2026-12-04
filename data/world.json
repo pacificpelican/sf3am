@@ -220,7 +220,11 @@
     { "key": "circe_mural", "near": [680, 1160], "row": "S", "style": "industrial", "interior": null, "type": "mural", "name": "Circe Mural", "sign": "", "enterable": false, "floors": 1, "colors": { "body": 11310794, "trim": 14211272, "roof": 4869990 }, "mural": { "image": "art/Circe_Quaker_parrot_2026_mural.avif", "maxWidth": 12 } },
     { "key": "mango_mural", "near": [790, 1160], "row": "S", "style": "industrial", "interior": null, "type": "mural", "name": "Mango Mural", "sign": "", "enterable": false, "floors": 1, "colors": { "body": 15255968, "trim": 16116700, "roof": 4869990 }, "mural": { "image": "art/Mango_Quaker_parrot_2026_mural.avif", "maxWidth": 12 } },
     { "key": "museum_gg", "free": true, "at": [-742, 600], "w": 30, "d": 20, "rot": 1.5708, "style": "library", "interior": "museum", "type": "museum", "name": "Garden Museum", "sign": "GARDEN MUSEUM", "enterable": true, "floors": 2 },
-    { "key": "bloopy_labs", "near": [1480, 1255], "style": "industrial", "interior": "startup", "type": "startup", "name": "Bloopy Labs", "sign": "BLOOPY LABS", "colors": { "body": 3107327, "trim": 16119280, "roof": 4802898 }, "enterable": true }
+    { "key": "bloopy_labs", "near": [1480, 1255], "style": "industrial", "interior": "startup", "type": "startup", "name": "Bloopy Labs", "sign": "BLOOPY LABS", "colors": { "body": 3107327, "trim": 16119280, "roof": 4802898 }, "enterable": true },
+    { "key": "seattle_gallery", "free": true, "at": [-655, 746], "w": 9, "d": 16, "rot": 0, "style": "gallery", "interior": "gallery", "type": "gallery", "name": "Seattle Gallery", "sign": "SEATTLE GALLERY", "floors": 3, "enterable": true, "colors": { "body": 1184535, "trim": 2961203, "roof": 1645087 }, "murals": [
+      { "image": "art/IMG_4652--compressed.jpg", "wall": "left", "maxWidth": 13, "maxHeight": 8.6, "fitImage": true },
+      { "image": "art/SeattleSasquatch.jpg", "wall": "right", "maxWidth": 13, "maxHeight": 8.6, "fitImage": true }
+    ] }
   ],
 
   "landmarks": {

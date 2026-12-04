@@ -126,6 +126,7 @@ export function buildLayout(cfg, terrain) {
     b.key = s.key; b.name = s.name; b.signText = s.sign; b.interior = s.interior; b.type = s.type; b.enterable = !!s.enterable;
     if (s.shopKind) b.shopKind = s.shopKind;
     if (s.mural) b.mural = { ...s.mural };
+    if (s.murals) b.murals = s.murals.map(m => ({ ...m }));
     const wasStyle = b.style;
     if (s.style === 'victorian') {
       b.style = 'victorian'; b.upper = 'victorian'; b.floors = s.floors || 3;
@@ -228,8 +229,13 @@ export function buildLayout(cfg, terrain) {
     if (!s.free) continue;
     for (let k = 0; k < 40; k++) {
       const jx = (hash2(k, 1, 5) - 0.5) * 2 * k * 3, jz = (hash2(k, 2, 5) - 0.5) * 2 * k * 3;
-      const b = placeFree(s.style, s.at[0] + jx, s.at[1] + jz, s.w || 30, s.d || 20, s.rot || 0, { floors: s.floors || 2, key: s.key, name: s.name, sign: s.sign, interior: s.interior, type: s.type });
-      if (b) { b.enterable = !!s.enterable; break; }
+      const b = placeFree(s.style, s.at[0] + jx, s.at[1] + jz, s.w || 30, s.d || 20, s.rot || 0, { floors: s.floors || 2, key: s.key, name: s.name, sign: s.sign, interior: s.interior, type: s.type, colors: s.colors });
+      if (b) {
+        b.enterable = !!s.enterable;
+        if (s.mural) b.mural = { ...s.mural };
+        if (s.murals) b.murals = s.murals.map(m => ({ ...m }));
+        break;
+      }
     }
   }
   // dog shelter lodge inside Hayes Green

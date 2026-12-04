@@ -132,6 +132,10 @@ export function useHeld() {
     case 'umbrella': { const raining = G.weather && G.weather.rain > 0.15; umbrellaOpen = !umbrellaOpen; if (umbrellaOpen && !raining) toast('You open the umbrella. Optimistic.'); else if (umbrellaOpen) toast('☂ Dry as a bone.'); heldKey = ''; refreshHeld(); sfx('ui'); return true; }
     case 'eat': { toast(`😋 You enjoy the ${it.name.toLowerCase()}. Tastes like the city.`); remove(it.uid); sfx('pop'); return true; }
     case 'drink': { toast(`☕ You sip the ${it.name.toLowerCase()}. Warm hands, warm heart.`); remove(it.uid); return true; }
+    case 'gallery_print': {
+      if (!G.mods.gallery?.openPrint) { toast('The print viewer is unavailable. Please try again later.'); return false; }
+      G.mods.gallery.openPrint(it); return true;
+    }
     case 'fortune': { const f = cfg.fortunes.length ? cfg.fortunes[(rng.next() * cfg.fortunes.length) | 0] : 'You will find a bubble.'; remove(it.uid); say('Fortune cookie', `"${f}"`, { portrait: '🥠', tag: 'Fortune' }); return true; }
     case 'chime': { sfx('bell'); toast(`🔔 ${it.name} rings.`); return true; }
     case 'bark': { tone(196, 0.16, 'sawtooth', 0.1); setTimeout(() => tone(165, 0.2, 'sawtooth', 0.1), 170); toast('Arf! Arf! (it is a very grumpy plush)'); G.mods.animals?.reactTo?.(P.pos.x, P.pos.z, 12, 'bark'); return true; }

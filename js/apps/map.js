@@ -5,11 +5,11 @@ import { setWaypoint, clearWaypoint } from './waypoint.js';
 let off = null, offScale = 0.64, labels = null;
 const ICON = {
   landmark: '⭐', park: '🌳', cafe: '☕', bakery: '🥐', bar: '🍸', shop: '🛍', bookstore: '📚', pawn: '💎', electronics: '🔌', hotel: '🛏',
-  library: '📖', club: '🎧', startup: '🚀', comedy: '🎤', cardroom: '🃏', gym: '🏋', museum: '🏛', police: '🚓', apartment: '🏢', home: '🏠', shelter: '🐕', race: '🏁', garage: '🚗',
+  library: '📖', club: '🎧', startup: '🚀', comedy: '🎤', cardroom: '🃏', gym: '🏋', museum: '🏛', gallery: '🖼', police: '🚓', apartment: '🏢', home: '🏠', shelter: '🐕', race: '🏁', garage: '🚗',
 };
 const CATS = [
   ['all', 'All', null], ['landmark', '⭐ Sights', ['landmark']], ['race', '🏁 Races', ['race']], ['park', '🌳 Parks', ['park']],
-  ['eat', '☕ Eats', ['cafe', 'bakery']], ['shop', '🛍 Shops', ['shop', 'bookstore', 'pawn', 'electronics', 'museum', 'startup']],
+  ['eat', '☕ Eats', ['cafe', 'bakery', 'gallery']], ['shop', '🛍 Shops', ['shop', 'bookstore', 'pawn', 'electronics', 'museum', 'gallery', 'startup']],
   ['fun', '🍸 Nightlife', ['bar', 'club', 'comedy', 'cardroom']], ['stay', '🛏 Stay', ['hotel', 'apartment', 'home', 'police', 'gym', 'library', 'shelter']],
 ];
 export const poiIcon = k => ICON[k] || '📍';

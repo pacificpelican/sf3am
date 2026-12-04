@@ -9,6 +9,7 @@ import { buildShop, buildPawn, buildElectronics } from './shops.js';
 import { buildBar, buildCardroom, buildLibrary } from './bars.js';
 import { buildComedy } from './comedy.js';
 import { buildStartup } from './startup.js';
+import { buildGallery } from './gallery.js';
 
 const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 const P2 = Math.PI / 2;
@@ -237,6 +238,7 @@ export function registerBuiltins(reg) {
   R('home', buildApartment); R('apartment', (b, api) => (b.key === 'player_apartment' ? buildApartment(b, api) : buildLobby(b, api)));
   R('hotel', buildHotel); R('generic', buildGeneric);
   R('police', buildPolice); R('museum', buildMuseum); R('gym', buildGym);
+  R('gallery', buildGallery);
   for (const k of ['shop', 'cafe', 'bakery', 'bookstore']) R(k, buildShop);
   R('pawn', buildPawn); R('electronics', buildElectronics);
   R('bar', buildBar); R('cardroom', buildCardroom); R('library', buildLibrary); R('comedy', buildComedy); R('startup', buildStartup);

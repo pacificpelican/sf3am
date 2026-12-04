@@ -89,29 +89,39 @@ export async function buildWorld(G) {
   }
   await tick();
 
-  const murals = L.buildings.filter(b => b.mural);
+  const murals = L.buildings.filter(b => b.mural || b.murals?.length);
   if (murals.length) {
     const loader = new THREE.TextureLoader();
     const group = new THREE.Group(); group.name = 'murals';
-    for (const b of murals) {
-      const texture = await loader.loadAsync(b.mural.image);
+    for (const b of murals) for (const spec of [...(b.mural ? [b.mural] : []), ...(b.murals || [])]) {
+      const texture = await loader.loadAsync(spec.image);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = 8;
       const maxHeight = Math.max(2, b.floors * b.floorH - 0.45);
-      const height = Math.min(6, maxHeight), width = Math.min(b.mural.maxWidth || 12, b.w - 1.6, height * 2);
+      const wall = spec.wall || 'front';
+      const side = wall === 'left' || wall === 'right';
+      const angle = b.rot + (wall === 'left' ? -Math.PI / 2 : wall === 'right' ? Math.PI / 2 : wall === 'back' ? Math.PI : 0);
+      const nx = Math.sin(angle), nz = Math.cos(angle), depth = (side ? b.w : b.d) / 2 + 0.09;
+      let height = Math.min(spec.maxHeight || 6, maxHeight);
+      let width = Math.min(spec.maxWidth || 12, (side ? b.d : b.w) - 1.6, height * 2);
+      if (spec.fitImage) {
+        const aspect = texture.image.width / texture.image.height;
+        width = Math.min(width, height * aspect);
+        height = width / aspect;
+      }
       const material = new THREE.MeshStandardMaterial({
         map: texture, roughness: 0.92, metalness: 0,
         polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
       });
       const mural = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
       mural.position.set(
-        b.x + b.f[0] * (b.d / 2 + 0.09),
+        b.x + nx * depth,
         b.y + Math.min(0.25, maxHeight - height) + height / 2,
-        b.z + b.f[1] * (b.d / 2 + 0.09),
+        b.z + nz * depth,
       );
-      mural.rotation.y = b.rot;
+      mural.rotation.y = angle;
       mural.receiveShadow = true;
-      mural.name = b.key;
+      mural.name = b.key + (spec.wall ? '_' + wall : '');
       group.add(mural);
     }
     root.add(group);
@@ -292,7 +302,7 @@ export async function buildWorld(G) {
   // ------------------------------------------------------------------ buildings, keys, POIs
   const buildings = L.buildings, byKey = {}, byId = {};
   for (const b of buildings) { byId[b.id] = b; if (b.key) byKey[b.key] = b; }
-  const KIND = { shop: 'shop', cafe: 'cafe', bar: 'bar', club: 'club', hotel: 'hotel', library: 'library', shelter: 'shelter', pawn: 'pawn', cardroom: 'cardroom', electronics: 'electronics', bakery: 'bakery', bookstore: 'bookstore', museum: 'museum', gym: 'gym', police: 'police', apartment: 'apartment', home: 'home', comedy: 'comedy', startup: 'startup' };
+  const KIND = { shop: 'shop', cafe: 'cafe', bar: 'bar', club: 'club', hotel: 'hotel', library: 'library', shelter: 'shelter', pawn: 'pawn', cardroom: 'cardroom', electronics: 'electronics', bakery: 'bakery', bookstore: 'bookstore', museum: 'museum', gallery: 'gallery', gym: 'gym', police: 'police', apartment: 'apartment', home: 'home', comedy: 'comedy', startup: 'startup' };
   const pois = [];
   const lmP = LM.landmarks;
   const addPoi = (name, x, z, kind, extra) => pois.push({ name, x, z, kind, ...extra });

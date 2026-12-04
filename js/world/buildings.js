@@ -75,7 +75,14 @@ function addBuilding(mb, sb, b, atlas) {
   };
   let upTile = sp.u, upMw = sp.um;
   if (isShopLike) { const u = UP[b.upper] || UP.apartment; upTile = u[0]; upMw = u[1]; }
-  if (isShopLike || style === 'hotel' || style === 'club' || style === 'garage') {
+  if (style === 'gallery') {
+    solid(body);
+    faceAt(0, hd, 0, 1, b.w, y0, top, 1, 1);
+    faceAt(hw, 0, 1, 0, b.d, y0, top, 1, 1);
+    faceAt(-hw, 0, -1, 0, b.d, y0, top, 1, 1);
+    tiled(TILE.apt);
+    faceAt(0, -hd, 0, -1, b.w, y0, top, Math.max(1, Math.round(b.w / 3.5)), nF);
+  } else if (isShopLike || style === 'hotel' || style === 'club' || style === 'garage') {
     const lit0 = mb.lit;
     mb.lit = style === 'club' ? 0.1 : 1; walls(y0, y0 + fh, sp.g, sp.gm, 1);
     mb.lit = lit0;
@@ -200,6 +207,14 @@ function addBuilding(mb, sb, b, atlas) {
   // ================================================================ per style
   const hv = hash2(b.x | 0, b.z | 0, 17);
   switch (style) {
+    case 'gallery': {
+      door(1.7, 2.5, 0x293d39, 0.35);
+      signBoard(Math.min(7.5, b.w - 0.8), 0.9, y0 + 2.9, 0.12, 'museum');
+      cornice(0.25, 0.2, trim);
+      parapet(0.35, trim);
+      stoop();
+      break;
+    }
     case 'victorian': case 'painted_lady': {
       const lady = style === 'painted_lady';
       const bayL = (b.bayLat ?? (doorLat > 0 ? -1 : 1)) * (hw - (lady ? 2.6 : 2.3));
