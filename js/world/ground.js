@@ -239,7 +239,7 @@ export function buildGround(cfg, terrain, L) {
   // park paths: crossing gravel paths + central circle
   const pathC = hexc(0xe6d3a4);
   for (const blk of L.blocks) {
-    if (!blk.park || blk.virtual || blk.plaza) continue;
+    if (!blk.park || blk.virtual || blk.plaza || blk.park.campus) continue;
     const cx = blk.cx, cz = blk.cz;
     if (blk.x1 - blk.x0 > 30) walkStrip(blk.x0 + 2, cz - 1.3, blk.x1 - 2, cz + 1.3, null, pathC, 0.05);
     if (blk.z1 - blk.z0 > 30) walkStrip(cx - 1.3, blk.z0 + 2, cx + 1.3, blk.z1 - 2, null, pathC, 0.05);

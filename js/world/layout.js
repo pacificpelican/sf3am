@@ -394,6 +394,32 @@ export function buildLayout(cfg, terrain) {
     eastEdge = { curb, front, xs, limitX: EE.limitX, stubs, walks, pads, fwy };
   }
 
+  // -------- University of the City (world.json "university"): campus built around a small park's fountain.
+  // Placed after every other building so existing building ids stay stable; trees later avoid its pavers + colliders.
+  let campus = null;
+  const UC = cfg.university, ucPark = UC && parks.find(p => p.name === UC.park && p.blk);
+  if (ucPark) {
+    const blk = ucPark.blk, col = UC.paveColor ?? 0xc9c4ba, tag = { landmark: true, campus: true };
+    blk.park.campus = true; ucPark.campus = true;
+    const paved = (UC.paved || []).map(p => ({ x0: p[0], z0: p[1], x1: p[2], z1: p[3], col, campus: true, closed: true }));
+    for (const p of paved) { plazas.push(p); R.fillRect(p.x0, p.z0, p.x1, p.z1, SURF.plaza); }
+    const cb = [];
+    for (const s of UC.buildings || []) {
+      const b = placeFree(s.style, s.at[0], s.at[1], s.w, s.d, s.rot ?? 0, { force: true, floors: s.floors || 2, name: s.name, sign: s.sign, interior: s.interior, type: s.type, shopKind: s.shopKind, colors: s.colors, key: s.key });
+      if (!b) continue;
+      b.enterable = !!s.interior; b.campus = true; cb.push(b);
+    }
+    const fx = blk.cx, fz = blk.cz, fr = (UC.fountain && UC.fountain.r) || 4.2, P = UC.props || {};
+    colliders.addCircle(fx, fz, fr + 0.3, tag);
+    for (const [x, z, r] of P.benches || []) colliders.addOBB(x, z, 0.9, 0.3, r, tag);
+    for (const a of P.art || []) { if (a.kind === 'arcs') colliders.addOBB(a.at[0], a.at[1], 3.2, 0.6, a.rot || 0, tag); else colliders.addCircle(a.at[0], a.at[1], 1.6, tag); }
+    for (const [x0, z0, x1, z1, n] of P.bollards || []) for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0.5; colliders.addCircle(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 0.22, tag); }
+    for (const [x, z, w, d, r] of P.planters || []) colliders.addOBB(x, z, w / 2, d / 2, r || 0, tag);
+    for (const [x0, z0, x1, z1] of P.rails || []) colliders.addOBB((x0 + x1) / 2, (z0 + z1) / 2, 0.08, Math.hypot(x1 - x0, z1 - z0) / 2, Math.atan2(x1 - x0, z1 - z0), tag);
+    if (P.sign) colliders.addOBB(P.sign.at[0], P.sign.at[1], 2.6, 0.4, P.sign.rot || 0, tag);
+    campus = { name: UC.name || 'University of the City', x: fx, z: fz, blk, park: ucPark, buildings: cb, paved, fountain: { x: fx, z: fz, r: fr }, props: P, spacing: UC.spacing || 7, bounds: { x0: blk.x0, z0: blk.z0, x1: blk.x1, z1: blk.z1 } };
+  }
+
   // -------- trees
   const addTree = (x, z, k, s = 1, v = 0.5) => {
     const id = trees.length; trees.push({ x, z, k, s, v });
@@ -528,6 +554,10 @@ export function buildLayout(cfg, terrain) {
   }
   for (const p of parks) if (p.kind === 'big') { const n = Math.floor(p.w * p.d / 14000); for (let k = 0; k < n; k++) { const x = p.x + (trng.next() - 0.5) * p.w, z = p.z + (trng.next() - 0.5) * p.d; if (R.get(x, z) === SURF.park && !colliders.overlaps(x, z, 0.5, 0.5, 0, 0.5) && terrain.heightAt(x, z) > 1.5 && !terrain.lakeAt(x, z)) spt(x, z, 'park'); } }
   for (const p of plazas) if (!p.closed) for (let x = p.x0 + 5; x < p.x1 - 3; x += 13) for (let z = p.z0 + 4; z < p.z1 - 3; z += 11) spt(x, z, 'plaza');
+  if (campus) { // denser campus walk points so students can mill about the quad
+    const sp = campus.spacing;
+    for (const p of campus.paved) for (let x = p.x0 + 2.5; x < p.x1 - 2; x += sp) for (let z = p.z0 + 2.5; z < p.z1 - 2; z += sp) sidewalkPoints.push({ x, z, kind: 'plaza', campus: true });
+  }
   const pts = sidewalkPoints.filter(p => { const s = R.get(p.x, p.z); return s !== SURF.road && terrain.heightAt(p.x, p.z) > 1.2 && !colliders.overlaps(p.x, p.z, 0.3, 0.3, 0, 0.3); });
 
   // -------- cell lists
@@ -541,5 +571,5 @@ export function buildLayout(cfg, terrain) {
   for (const c of crosswalks) put(null, c.x, c.z, 'crosswalks', c);
   for (const n of signalNodes) put(null, n.x, n.z, 'signals', n);
 
-  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge };
+  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge, campus };
 }

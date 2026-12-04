@@ -40,8 +40,8 @@ export function shopName(rng, kind, japan) {
 
 export const SHOP_KIND_OF = { grocery: 'shop', bookstore: 'bookstore', toy: 'shop', camping: 'shop', curio: 'shop', cafe: 'cafe', boutique: 'shop', record: 'shop', hardware: 'shop', bakery: 'bakery' };
 
-const FLOOR_H = { victorian: 3.3, painted_lady: 3.4, house: 2.9, plain: 2.9, apartment: 3.2, industrial: 4.6, japanese: 3.1, tower: 3.6, shop: 3.4, brick_admin: 3.8, officer_house: 3.2, library: 4.2, hotel: 3.4, bar: 3.4, cafe: 3.4, club: 4.6, pawn: 3.4, electronics: 3.4, market: 3.6, shelter: 3.0, garage: 4.0, warehouse: 4.6 };
-const RAISE = { victorian: 1.25, painted_lady: 1.4, house: 0.6, plain: 0.5, apartment: 0.3, industrial: 0.2, japanese: 0.5, tower: 0.3, shop: 0.2, brick_admin: 0.9, officer_house: 1.0, library: 1.2, hotel: 0.3, bar: 0.2, cafe: 0.2, club: 0.2, pawn: 0.2, electronics: 0.2, market: 0.2, shelter: 0.4, garage: 0.1, warehouse: 0.2 };
+const FLOOR_H = { victorian: 3.3, painted_lady: 3.4, house: 2.9, plain: 2.9, apartment: 3.2, industrial: 4.6, japanese: 3.1, tower: 3.6, shop: 3.4, brick_admin: 3.8, officer_house: 3.2, library: 4.2, hotel: 3.4, bar: 3.4, cafe: 3.4, club: 4.6, pawn: 3.4, electronics: 3.4, market: 3.6, shelter: 3.0, garage: 4.0, warehouse: 4.6, campus_library: 4.2, glass: 3.8, campus_hall: 3.6 };
+const RAISE = { victorian: 1.25, painted_lady: 1.4, house: 0.6, plain: 0.5, apartment: 0.3, industrial: 0.2, japanese: 0.5, tower: 0.3, shop: 0.2, brick_admin: 0.9, officer_house: 1.0, library: 1.2, hotel: 0.3, bar: 0.2, cafe: 0.2, club: 0.2, pawn: 0.2, electronics: 0.2, market: 0.2, shelter: 0.4, garage: 0.1, warehouse: 0.2, campus_library: 1.2, glass: 0.3, campus_hall: 0.9 };
 export { FLOOR_H, RAISE };
 
 // finish a building record (derived fields). cfg-free; terrain passed for ground height.
@@ -61,7 +61,7 @@ export function finishBuilding(b, terrain) {
   b.groundY = gFront; b.minY = minH; b.maxY = maxH;
   b.y = gFront + b.raise;
   b.h = b.raise + b.floors * fh + (b.style === 'tower' ? 3 : 0);
-  const stoop = b.style === 'victorian' || b.style === 'painted_lady' ? 1.6 : (b.style === 'officer_house' || b.style === 'brick_admin' || b.style === 'library' ? 2.2 : 0.6);
+  const stoop = b.style === 'victorian' || b.style === 'painted_lady' ? 1.6 : (b.style === 'officer_house' || b.style === 'brick_admin' || b.style === 'library' || b.style === 'campus_library' || b.style === 'campus_hall' ? 2.2 : 0.6);
   b.stoopDepth = stoop;
   const lat = b.doorLat || 0, off = b.d / 2 + stoop + 0.9;
   const dx = b.x + l[0] * lat + f[0] * off, dz = b.z + l[1] * lat + f[1] * off;

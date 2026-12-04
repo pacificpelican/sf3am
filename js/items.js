@@ -130,8 +130,8 @@ export function useHeld() {
     case 'drone': return flyDrone();
     case 'tent': return pitchTent();
     case 'umbrella': { const raining = G.weather && G.weather.rain > 0.15; umbrellaOpen = !umbrellaOpen; if (umbrellaOpen && !raining) toast('You open the umbrella. Optimistic.'); else if (umbrellaOpen) toast('☂ Dry as a bone.'); heldKey = ''; refreshHeld(); sfx('ui'); return true; }
-    case 'eat': { toast(`😋 You enjoy the ${it.name.toLowerCase()}. Tastes like the city.`); remove(it.uid); sfx('pop'); return true; }
-    case 'drink': { toast(`☕ You sip the ${it.name.toLowerCase()}. Warm hands, warm heart.`); remove(it.uid); return true; }
+    case 'eat': { toast(it.useMsg || `😋 You enjoy the ${it.name.toLowerCase()}. Tastes like the city.`); remove(it.uid); sfx('pop'); return true; }
+    case 'drink': { toast(it.useMsg || `☕ You sip the ${it.name.toLowerCase()}. Warm hands, warm heart.`); remove(it.uid); return true; }
     case 'gallery_print': {
       if (!G.mods.gallery?.openPrint) { toast('The print viewer is unavailable. Please try again later.'); return false; }
       G.mods.gallery.openPrint(it); return true;

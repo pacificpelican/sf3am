@@ -10,6 +10,7 @@ import { buildBar, buildCardroom, buildLibrary } from './bars.js';
 import { buildComedy } from './comedy.js';
 import { buildStartup } from './startup.js';
 import { buildGallery } from './gallery.js';
+import { buildUniLibrary, buildMusicSchool, buildUniHall, buildSmoothie } from './campus.js';
 
 const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 const P2 = Math.PI / 2;
@@ -242,4 +243,5 @@ export function registerBuiltins(reg) {
   for (const k of ['shop', 'cafe', 'bakery', 'bookstore']) R(k, buildShop);
   R('pawn', buildPawn); R('electronics', buildElectronics);
   R('bar', buildBar); R('cardroom', buildCardroom); R('library', buildLibrary); R('comedy', buildComedy); R('startup', buildStartup);
+  R('uni_library', buildUniLibrary); R('music_school', buildMusicSchool); R('uni_hall', buildUniHall); R('smoothie', buildSmoothie);
 }

@@ -102,7 +102,7 @@ Named, enterable buildings are entries in `data/world.json` → `specials`. At l
 | `enterable` | `true` makes a door you can use. |
 | `free`, `at`, `w`, `d`, `rot` | For a building placed at exact coordinates instead of converting a generated one (see `museum_gg`). |
 
-Built-in `interior` types ([`js/interiors/types.js`](js/interiors/types.js)): `home`, `apartment`, `hotel`, `generic`, `police`, `museum`, `gallery`, `gym`, `shop`, `cafe`, `bakery`, `bookstore`, `pawn`, `electronics`, `bar`, `cardroom`, `library`, `comedy`, `startup`. A building registers its own behaviour with `registerType` (see [Add an interior type](#add-an-interior-type)). The club and dog shelter are registered by [`js/club.js`](js/club.js) and [`js/dogs.js`](js/dogs.js).
+Built-in `interior` types ([`js/interiors/types.js`](js/interiors/types.js)): `home`, `apartment`, `hotel`, `generic`, `police`, `museum`, `gallery`, `gym`, `shop`, `cafe`, `bakery`, `bookstore`, `pawn`, `electronics`, `bar`, `cardroom`, `library`, `comedy`, `startup`, `uni_library`, `music_school`, `uni_hall`, `smoothie`. A building registers its own behaviour with `registerType` (see [Add an interior type](#add-an-interior-type)). The club and dog shelter are registered by [`js/club.js`](js/club.js) and [`js/dogs.js`](js/dogs.js).
 
 **Seattle Gallery** uses a purpose-built `gallery` facade: black front/side walls, windows only at the back, and a front door. Its free-standing plot is at `[-655, 746]` beside Arguello and Fell, on Golden Gate Park's eastern edge; it does not replace an existing building. The two side murals are configured on `seattle_gallery` in `world.json`. The Sasquatch image is original AI-created artwork; the Space Needle drawing is the supplied artwork.
 
@@ -151,7 +151,7 @@ Named people are entries in `data/npcs.json` → `named`. They have a fixed plac
 | `outfit` | `casual`, `hoodie`, `coat`, `dress`, `suit`, `uniform`, `tourist`, `hipster`, `punk`, `chef`, `cop`, `dj` (the `OUT` table in `people.js`). |
 | `top`, `bottom` | Optional integer colours that override the outfit's. |
 | `hat` | `cap`, `beanie`, `fedora`, `hardhat`, `copcap`, or `null` for none. |
-| `accessories` | Any of `glasses`, `headphones`, `scarf`, `bag`. |
+| `accessories` | Any of `glasses`, `headphones`, `scarf`, `bag`, `backpack`. |
 
 **Placement (`post`)**: use exactly one style.
 
@@ -198,6 +198,8 @@ Everyone not in `named` is generated from pools at the top level of `data/npcs.j
 
 How many people spawn is code: the `DENSITY` table (per district multiplier), `SPAWN_R`/`DESPAWN_R` and `G.npcScale` in [`js/npcs.js`](js/npcs.js). Crowd size also adapts to frame rate automatically.
 
+**Campus students** are a separate crowd, spawned by `spawnStudents()` in [`js/npcs.js`](js/npcs.js). While the player is within 240 m of `W.campus`, about 14 students are kept around by day (6 in heavy rain, 3 at night). Students have ids that start with `s`, `n.student = true`, a backpack, a major from `STUDENT_TITLES` and the employer "University of the City". They only walk between the campus walk points (`campus: true` sidewalk points) in short hops, and they never take crosswalks. A student who would spawn in plain view walks out of a campus building door instead.
+
 ### Add or change dialogue
 [`data/dialogue.json`](data/dialogue.json):
 - `dayGreet` (by time of day), `greetByTrait`, `greetDefault`, `returning`, `farewell`, `unknown`: the building blocks of a greeting.
@@ -234,6 +236,7 @@ Items are in `data/items.json` → `items`:
 | `fn` | What "use" does when held. Existing: `bubble`, `camera`, `drone`, `tent`, `eat`, `drink`, `umbrella`, `chime`, `bark`, `squeak`, `sparkle`, `play`, `flashlight`, `fortune`, `joint`, `edible`. A **new `fn` needs a `case` in the `use` switch in [`js/items.js`](js/items.js)**; items without `fn` are collectibles. |
 | `shops` | Shop kinds that stock it. Each shop shows a daily rotating selection. |
 | `noSell` | `true` stops the pawn shop and data broker buying it. |
+| `useMsg` | Optional toast shown instead of the default message when the item is used (the Jungle Juice smoothies use it with `fn: "drink"`). |
 
 Other keys in the file: `bagCapacity` (bag slots), `markup` per shop kind, `drinks` (bar menu: `id`, `name`, `price`, `desc`, `strength`), `fortunes` (fortune cookie lines) and `gen` (adjectives, nouns and `kindShapes` for the daily **generated** curios, toys and camping items, which the AI can also name).
 
@@ -326,6 +329,8 @@ Before assigning an `engine` name that is not already supported, update the engi
 
 Only one of their generated engines should be audible. While Foundation's module reports `G.mods.club.api.engine`, Scaffold reduces its engine level to zero but retains its selected station and playback state. Near Foundation while it is open, the club creates its engine for the exterior low-pass bass leak; inside, the full-range mix is restored. Leaving the club allows Scaffold's stored volume level to fade back in.
 
+Any other feature that plays its own music can set `G.musicHold = true` to pause Scaffold the same way, including The Pipeline, which reports `blocked()`. The Scaffold app then shows that a studio session is in progress. Clear the flag when finished. The **Music Lab** in the School of Music ([`js/interiors/campus.js`](js/interiors/campus.js), `openMusicLab`) uses this flag. It runs its own Newark Path or Portland Jazz engine from the house defaults and exposes their knobs: key, tempo, timbre and swing apply live, while the other selects rebuild the track. It stops when the player leaves the building.
+
 Foundation has its own progression and interaction rules:
 
 - Two DJs supply the alternating initial/automatic house or trance styles.
@@ -391,6 +396,18 @@ With the AI engine the business owners (and Bloopy) answer live; the JSON is the
     - Its sides are colliders, so nothing passes east of it.
   
   New towers are appended after all generated buildings, so existing building ids don't change.
+- **University of the City**: `world.json` → `university` builds the campus around the fountain in the `park` (Lone Mountain Green). Its `_notes` describe the fields:
+  - `paved`: grey paver plaza rects. Campus walk points for students are added every `spacing` m inside them.
+  - `buildings`: placed exactly like `free` specials (`at`, `w`, `d`, `rot`, `floors`, `colors`, `interior`), and appended after all other buildings so existing building ids stay stable. Campus styles are `campus_library` (domed), `campus_hall` (arched windows and a campanile) and `glass`, all drawn in [`js/world/buildings.js`](js/world/buildings.js).
+  - `props`: `benches`, `art` (`armillary` or `arcs`), `bollards`, `planters`, grind-height `rails` and the entrance `sign`. They are drawn in [`js/world/landmarks.js`](js/world/landmarks.js) and get colliders in [`js/world/layout.js`](js/world/layout.js).
+
+  Its interiors are in [`js/interiors/campus.js`](js/interiors/campus.js):
+  - `uni_library`: the Cervantes Library, with the Don Quixote lectern and librarians.
+  - `music_school`: the School of Music, with the Music Lab.
+  - `uni_hall`: Mission Hall, with a classroom and Padre Whidbey's office.
+  - `smoothie`: Jungle Juice, where Jill works.
+
+  Their hours are in `HOURS`. `W.campus` (name, centre, bounds) is exposed for other systems.
 - **Streets**: `avenues` (north–south, `x`) and `streets` (east–west, `z`), each with a `type` that maps to `roadWidth`. `specialRoads` are hand-drawn curves (`pts`), e.g. Lincoln Blvd.
 - **Districts**: `districts` are `rect: [x0, z0, x1, z1]`. Later entries win where they overlap; they drive building style mix, shop mix, NPC names and the HUD label.
 

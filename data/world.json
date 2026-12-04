@@ -264,6 +264,31 @@
     "freeway": { "name": "CENTRAL FWY", "width": 26, "foot": 200, "deck": [60, -560], "end": -672, "apron": 30, "clear": 7.5, "open": 0, "backdrop": { "floors": [12, 34], "depth": [40, 60] } }
   },
 
+  "university": {
+    "_notes": "The University of the City, built around the fountain in the small park named by 'park'. Buildings are force-placed with placeFree (rot: 0 faces +z/south, PI north, PI/2 east, -PI/2 west). paved = grey paver plaza rects; studentPoints = extra campus walk points per paved rect (every 'spacing' m). props are drawn by js/world/landmarks.js and get colliders in layout.js: benches [x,z,rot], art {kind armillary|arcs, at, rot}, bollards [x0,z0,x1,z1,count], planters [x,z,w,d,rot], rails [x0,z0,x1,z1] (grind-height handrails), sign {at, rot, text}.",
+    "park": "Lone Mountain Green",
+    "name": "University of the City",
+    "paveColor": 13223098,
+    "paved": [[-497, -121.6, -401.4, -111.6], [-477, -131, -449, -102], [-468, -138.5, -458, -94.5], [-497, -127, -477, -106], [-425, -142, -401.4, -130], [-425, -103, -401.4, -91]],
+    "spacing": 7,
+    "fountain": { "r": 4.2 },
+    "buildings": [
+      { "key": "uni_library", "name": "Cervantes Library", "sign": "CERVANTES LIBRARY", "style": "campus_library", "at": [-505, -116.6], "w": 26, "d": 16, "rot": 1.5707963, "floors": 2, "interior": "uni_library", "type": "library", "colors": { "body": 15129800, "trim": 16052196, "roof": 3817288, "accent": 8366234, "awning": 3037770 } },
+      { "key": "uni_music", "name": "School of Music", "sign": "SCHOOL OF MUSIC", "style": "glass", "at": [-463.2, -145], "w": 32, "d": 13, "rot": 0, "floors": 3, "interior": "music_school", "type": "museum", "colors": { "body": 4876920, "trim": 14212578, "roof": 3817288, "accent": 8366234, "awning": 3037770 } },
+      { "key": "uni_hall", "name": "Mission Hall", "sign": "MISSION HALL", "style": "campus_hall", "at": [-463.2, -88], "w": 32, "d": 13, "rot": 3.1415927, "floors": 3, "interior": "uni_hall", "type": "museum", "colors": { "body": 14273973, "trim": 15920352, "roof": 10506810, "accent": 3037770, "awning": 3037770 } },
+      { "key": "jungle_juice", "name": "Jungle Juice Smoothies", "sign": "JUNGLE JUICE", "style": "cafe", "at": [-414, -136], "w": 10, "d": 8, "rot": -1.5707963, "floors": 1, "interior": "smoothie", "type": "cafe", "colors": { "body": 10211402, "trim": 16774102, "roof": 3968862, "accent": 15909424, "awning": 15764012 } },
+      { "key": "campanile_cafe", "name": "Campanile Cafe", "sign": "CAMPANILE CAFE", "style": "cafe", "at": [-414, -97], "w": 12, "d": 9, "rot": -1.5707963, "floors": 1, "interior": "cafe", "type": "cafe", "shopKind": "cafe", "colors": { "body": 11883066, "trim": 15920352, "roof": 3817288, "accent": 15909424, "awning": 3037770 } }
+    ],
+    "props": {
+      "benches": [[-471, -124.5, 0], [-455.4, -108.7, 3.1415927], [-455.4, -124.5, 0], [-471, -108.7, 3.1415927], [-474.5, -116.6, 1.5707963], [-451.9, -116.6, -1.5707963], [-438, -110.4, 3.1415927], [-426, -110.4, 3.1415927], [-438, -122.8, 0], [-426, -122.8, 0], [-492, -105.2, 3.1415927], [-492, -128, 0]],
+      "art": [{ "kind": "armillary", "at": [-486, -116.6] }, { "kind": "arcs", "at": [-432, -116.6], "rot": 0.5 }],
+      "bollards": [[-403.4, -121, -403.4, -112.2, 6]],
+      "planters": [[-444, -124.6, 9, 1.6, 0], [-444, -108.6, 9, 1.6, 0], [-416, -124.6, 9, 1.6, 0], [-416, -108.6, 9, 1.6, 0], [-471.5, -100, 4, 1.4, 0], [-454.9, -100, 4, 1.4, 0], [-473, -134.5, 4, 1.4, 0], [-453.4, -134.5, 4, 1.4, 0]],
+      "rails": [[-449, -121.2, -425, -121.2], [-449, -112, -425, -112], [-467.4, -137, -467.4, -131.5], [-458.6, -137, -458.6, -131.5]],
+      "sign": { "at": [-406.5, -127.4], "rot": 1.5707963, "text": "UNIVERSITY OF THE CITY" }
+    }
+  },
+
   "landmarks": {
     "twin_peaks_tower": { "x": -250, "z": 1000 },
     "golden_gate_bridge": { "x": -1500, "z": -1280 },

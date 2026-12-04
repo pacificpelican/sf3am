@@ -99,7 +99,7 @@ export function buildProps(L, terrain, cfg) {
 
   // park benches + lamps in small parks
   for (const p of L.parks) {
-    if (p.kind !== 'small' || !p.blk || p.plaza) continue;
+    if (p.kind !== 'small' || !p.blk || p.plaza || p.blk.park.campus) continue; // the campus draws its own (landmarks.js)
     const blk = p.blk, ci = cellOf(blk.cx, blk.cz); if (ci < 0) continue;
     const o = get(ci), mb = o.mb;
     const bench = (x, z, rot) => {

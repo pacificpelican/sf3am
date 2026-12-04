@@ -63,7 +63,7 @@ export function renderScaffold(root, api) {
     else if (t) { title.textContent = t.title; artist.textContent = t.artist; meta.textContent = isTalk ? `${t.ai ? 'AI commentary' : 'Factual bulletin'} · Device voices` : `${trackMeta(ch, t)} · ${t.ai ? '✨ AI-written' : 'generated live'}`; prog.style.width = `${Math.round(s.progress * 100)}%`; }
     else { title.textContent = 'Tuning in…'; artist.textContent = ch.name; meta.textContent = ''; }
     const a = G.audio;
-    status.textContent = s.clubActive && !isDefault ? '🎶 Foundation is live nearby, so Scaffold is paused.' : a && a.muted ? '🔇 Game sound is muted.' : a && !a.ready ? 'Tap anywhere to enable sound.' : '';
+    status.textContent = s.clubActive && !isDefault ? '🎶 Foundation is live nearby, so Scaffold is paused.' : s.held && !isDefault ? '🎹 Studio session in progress, so Scaffold is paused.' : a && a.muted ? '🔇 Game sound is muted.' : a && !a.ready ? 'Tap anywhere to enable sound.' : '';
     if (isTalk) {
       transcript.textContent = s.line ? `${s.host} - ${s.line.source}: ${s.line.text}` : 'Preparing the next local bulletin…';
       if (s.error) status.textContent = s.error;

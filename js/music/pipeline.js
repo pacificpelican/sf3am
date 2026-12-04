@@ -159,7 +159,7 @@ export class Pipeline {
   blocked() {
     return !G.started || G.paused || !G.state || !!G.audio?.muted || !G.audio?.ready
       || G.audio.ctx?.state !== 'running' || this.volume === 0 || !!globalThis.document?.hidden
-      || !!G.mods?.club?.api?.engine;
+      || !!G.mods?.club?.api?.engine || !!G.musicHold;
   }
 
   update(volume = this.volume) {

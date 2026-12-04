@@ -506,6 +506,87 @@ export function buildLandmarks(ctx) {
     lm.painted_ladies = pls.length ? { x: pls.reduce((s, b) => s + b.x, 0) / pls.length, z: pls.reduce((s, b) => s + b.z, 0) / pls.length } : { x: cfg.landmarks.painted_ladies.at[0], z: cfg.landmarks.painted_ladies.at[1] };
   }
 
+  // ================================================================ University of the City: fountain, benches, corporate art, skate-able ledges + rails
+  if (L.campus) {
+    const C = L.campus, PR = C.props || {}, P = (x, z) => H(x, z) + S_LIFT;
+    const GRANITE = 0xb7b1a8, BRONZE = 0x8a6a3a, STEEL = 0x9aa0a6;
+    lm.university = { x: C.x, z: C.z };
+    { // two-tier fountain on a granite basin (collider added in layout)
+      const { x, z, r } = C.fountain, g = P(x, z);
+      sm.c = GRANITE; sm.cyl(x, g, z, r, r, 0.62, 20, 0, true);
+      sm.c = 0x5fa8c8; sm.cyl(x, g + 0.5, z, r - 0.35, r - 0.35, 0.08, 20, 0, true);
+      sm.c = GRANITE; sm.cyl(x, g + 0.55, z, 0.55, 0.4, 1.4, 10, 0, true); sm.cyl(x, g + 1.9, z, 1.7, 0.6, 0.35, 14, 0, true);
+      sm.c = 0x7cc0dc; sm.cyl(x, g + 2.2, z, 1.5, 1.5, 0.05, 14, 0, true);
+      sm.c = GRANITE; sm.cyl(x, g + 2.2, z, 0.22, 0.14, 1.0, 8, 0, true);
+      sm.c = 0xbfe4f2; sm.cyl(x, g + 3.2, z, 0.12, 0.3, 0.5, 8, 0, true);
+      for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; sm.beam(x + Math.cos(a) * 0.3, g + 3.5, z + Math.sin(a) * 0.3, x + Math.cos(a) * 1.35, g + 2.25, z + Math.sin(a) * 1.35, 0.05); }
+    }
+    for (const [x, z, r] of PR.benches || []) {
+      const g = P(x, z), s = Math.sin(r), c = Math.cos(r);
+      sm.c = 0x6a4a2e; sm.box(x, g + 0.42, z, 1.8, 0.1, 0.55, r, true, false); sm.box(x - s * 0.25, g + 0.5, z - c * 0.25, 1.8, 0.45, 0.08, r, true, false);
+      sm.c = 0x2a2833; for (const o of [-0.75, 0.75]) sm.box(x + c * o, g, z - s * o, 0.1, 0.42, 0.45, r, true, false);
+    }
+    const ring = (x, y, z, R0, ax, ay, az, bx, by, bz, rad, n = 20, span = TAU) => { // arc spanned by unit vectors a,b
+      for (let k = 0; k < n; k++) {
+        const a0 = k / n * span, a1 = (k + 1) / n * span, c0 = Math.cos(a0) * R0, s0 = Math.sin(a0) * R0, c1 = Math.cos(a1) * R0, s1 = Math.sin(a1) * R0;
+        sm.beam(x + ax * c0 + bx * s0, y + ay * c0 + by * s0, z + az * c0 + bz * s0, x + ax * c1 + bx * s1, y + ay * c1 + by * s1, z + az * c1 + bz * s1, rad);
+      }
+    };
+    for (const a of PR.art || []) {
+      const [x, z] = a.at, g = P(x, z), rot = a.rot || 0;
+      if (a.kind === 'armillary') { // bronze armillary sphere on a granite plinth (the photo's centrepiece)
+        sm.c = GRANITE; sm.box(x, g, z, 2.4, 0.35, 2.4, 0, true, true); sm.box(x, g + 0.35, z, 1.6, 1.5, 1.6, 0, true, true); sm.box(x, g + 1.85, z, 1.9, 0.18, 1.9, 0, true, true);
+        const cy = g + 3.6, R0 = 1.5, t = 0.41;
+        sm.c = BRONZE; sm.cyl(x, g + 2.03, z, 0.3, 0.12, 0.3, 8, 0, true); sm.beam(x, g + 2.2, z, x, cy - R0, z, 0.07);
+        ring(x, cy, z, R0, 1, 0, 0, 0, 0, 1, 0.07, 24);
+        ring(x, cy, z, R0, 0, 1, 0, 0, 0, 1, 0.07, 24);
+        ring(x, cy, z, R0 * 0.97, 1, 0, 0, 0, 1, 0, 0.06, 24);
+        ring(x, cy, z, R0 * 0.94, Math.cos(t), Math.sin(t), 0, 0, 0, 1, 0.1, 24);
+        sm.c = 0x5f7f6a; sm.beam(x - Math.sin(t) * 1.9, cy + Math.cos(t) * 1.9, z, x + Math.sin(t) * 1.9, cy - Math.cos(t) * 1.9, z, 0.05);
+        sm.c = BRONZE; sm.cyl(x, cy - 0.18, z, 0.2, 0.2, 0.36, 10, 0, true);
+        signMesh('ARMILLARY · GIFT OF THE CLASS OF 1998', 1.5, 0.3, x, g + 1.1, z + 0.81, 0, { bg: '#3a3630', fg: '#e8d8b0' });
+      } else if (a.kind === 'arcs') { // red steel corporate sculpture: three nested arcs, sponsor plaque
+        const ux = Math.cos(rot), uz = -Math.sin(rot);
+        sm.c = 0x3a3a40; sm.box(x, g, z, 6.6, 0.25, 1.4, rot, true, false);
+        [[2.9, 0.22, 0xc8322a], [2.2, 0.18, 0xd8452f], [1.5, 0.15, 0xe8602c]].forEach(([R0, rad, c], i) => {
+          sm.c = c; const off = (i - 1) * 0.35, ox = x - Math.sin(rot) * off, oz = z - Math.cos(rot) * off;
+          ring(ox, g + 0.25, oz, R0, ux, 0, uz, 0, 1, 0, rad, 12, Math.PI);
+        });
+        signMesh('"ASCENT" · A GIFT OF PACIFIC MERIDIAN BANK', 2.2, 0.36, x + Math.sin(rot) * 0.72, g + 0.6, z + Math.cos(rot) * 0.72, rot, { bg: '#1d1c22', fg: '#e8d8b0' });
+      }
+    }
+    for (const [x0, z0, x1, z1, n] of PR.bollards || []) for (let i = 0; i < n; i++) {
+      const t = n > 1 ? i / (n - 1) : 0.5, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, g = P(x, z);
+      sm.c = 0x3a3a40; sm.cyl(x, g, z, 0.2, 0.17, 0.95, 8, 0, true); sm.c = STEEL; sm.cyl(x, g + 0.8, z, 0.18, 0.18, 0.06, 8, 0, false);
+    }
+    for (const [x, z, w, d, r] of PR.planters || []) { // waist-high concrete ledges with greenery: skate/bike obstacles
+      const g = P(x, z) - 0.1;
+      sm.c = 0xb9b2a6; sm.box(x, g, z, w, 0.65, d, r || 0, true, true);
+      sm.c = 0x8f897e; sm.box(x, g + 0.65, z, w + 0.1, 0.06, d + 0.1, r || 0, true, false);
+      sm.blob(x, g + 0.85, z, w * 0.44, 0.4, d * 0.4, r || 0, 0x3f7a3a, 0x5fa84a, 0.25, x | 0);
+    }
+    for (const [x0, z0, x1, z1] of PR.rails || []) { // galvanized handrails that follow the slope (grind rails)
+      const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 2.5));
+      sm.c = STEEL;
+      for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; sm.cyl(x, P(x, z), z, 0.045, 0.045, 0.9, 6, 0, true); }
+      for (let i = 0; i < n; i++) {
+        const xa = x0 + (x1 - x0) * i / n, za = z0 + (z1 - z0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n, zb = z0 + (z1 - z0) * (i + 1) / n;
+        sm.beam(xa, P(xa, za) + 0.9, za, xb, P(xb, zb) + 0.9, zb, 0.05);
+      }
+    }
+    if (PR.sign) { // granite monument sign by the east entrance
+      const [x, z] = PR.sign.at, r = PR.sign.rot || 0, g = P(x, z), s = Math.sin(r), c = Math.cos(r);
+      sm.c = GRANITE; sm.box(x, g - 0.2, z, 5.2, 1.7, 0.7, r, true, true); sm.c = 0x8f897e; sm.box(x, g + 1.5, z, 5.4, 0.12, 0.8, r, true, false);
+      for (const k of [1, -1]) signMesh(PR.sign.text || C.name.toUpperCase(), 4.6, 0.75, x + s * 0.36 * k, g + 0.85, z + c * 0.36 * k, k > 0 ? r : r + Math.PI, { bg: '#2e2a26', fg: '#f0e2c0' });
+    }
+    // globe lamps along the promenade
+    for (const p of C.paved.slice(0, 1)) for (let x = p.x0 + 8; x < p.x1 - 4; x += 16) for (const z of [p.z0 + 0.6, p.z1 - 0.6]) {
+      if (Math.abs(x - C.x) < 15) continue;
+      const g = P(x, z); sm.c = 0x23232b; sm.cyl(x, g, z, 0.1, 0.07, 3.8, 6, 0, true); sm.c = 0xf4efe0; sm.cyl(x, g + 3.8, z, 0.28, 0.28, 0.45, 8, 0, true);
+      col.addCircle(x, z, 0.18, { landmark: true });
+    }
+  }
+
   // ================================================================ dog park fence (Hayes Green)
   if (L.hg && L.hg.blk) {
     const blk = L.hg.blk, cx = blk.cx, z1 = blk.z1, x0 = cx - 22, x1 = cx + 22, zA = z1 - 38;

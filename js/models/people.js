@@ -256,6 +256,15 @@ function accessories(b, a, HY, hipY, shY, skin) {
       b.torus([0, shY + 0.065, 0.005], 0.07, 0.03, c, CHEST, { rs: 6, ts: 10, r: [Math.PI / 2, 0, 0], s: [1, 1.05, 1] });
       b.box([0.045, shY - 0.06, 0.1], [0.07, 0.22, 0.025], c, CHEST, { r: [0, 0, 0.08] });
       b.box([0.045, shY - 0.17, 0.103], [0.07, 0.025, 0.026], shade(c, 0.75), CHEST, { r: [0, 0, 0.08] });
+    } else if (ac === 'backpack') {
+      const c = a.accent, dk = shade(c, 0.72);
+      b.box([0, shY - 0.18, -0.17], [0.25, 0.32, 0.12], c, CHEST);
+      b.box([0, shY - 0.03, -0.17], [0.255, 0.05, 0.13], dk, CHEST, { ao: 0 });
+      b.box([0, shY - 0.27, -0.235], [0.17, 0.11, 0.03], dk, CHEST);
+      for (const s of [-1, 1]) {
+        b.box([s * 0.075, shY + 0.02, -0.02], [0.034, 0.02, 0.22], dk, CHEST, { ao: 0 });
+        b.box([s * 0.075, shY - 0.12, 0.108], [0.034, 0.26, 0.014], dk, CHEST, { ao: 0 });
+      }
     } else if (ac === 'bag') {
       const c = a.P.hawaii ? 0x2f7f86 : (a.female ? a.accent : 0x5a4636);
       // strap runs from the shoulder opposite the bag down across the chest to the bag, hugging the torso

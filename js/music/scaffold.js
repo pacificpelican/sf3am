@@ -244,10 +244,10 @@ export function nowPlaying() {
   const ch = byId(S.channel), e = S.engine;
   if (ch.id === 'pipeline') {
     const talk = pipeline.snapshot();
-    return { channel: ch, ...talk, volume: S.volume, clubActive: !!G.mods?.club?.api?.engine, level: null };
+    return { channel: ch, ...talk, volume: S.volume, clubActive: !!G.mods?.club?.api?.engine, held: !!G.musicHold, level: null };
   }
   const rb = e && S.track ? Math.max(0, e.bar - S.startBar) : 0;
-  return { channel: ch, track: e ? S.track : null, progress: S.track && S.track.len ? Math.min(1, rb / S.track.len) : 0, volume: S.volume, clubActive: S.clubActive, level: e ? e.level() : null };
+  return { channel: ch, track: e ? S.track : null, progress: S.track && S.track.len ? Math.min(1, rb / S.track.len) : 0, volume: S.volume, clubActive: S.clubActive, held: !!S.held, level: e ? e.level() : null };
 }
 
 export function update() {
@@ -257,7 +257,8 @@ export function update() {
   if (ch.id === DEFAULT_CHANNEL) { if (S.engine) dropEngine(); return; }
   if (S.engine && (S.engine.ctx !== a.ctx || S.engineChannel !== ch.id)) dropEngine(0.5);
   S.clubActive = !!(G.mods.club && G.mods.club.api && G.mods.club.api.engine);
-  const level = S.clubActive ? 0 : 0.2 + 0.28 * S.volume;
+  S.held = !!G.musicHold; // e.g. the School of Music studio is playing its own engine
+  const level = S.clubActive || S.held ? 0 : 0.2 + 0.28 * S.volume;
   if (!S.engine) { S.level = level; startEngine(ch); }
   const e = S.engine; if (!e) return;
   if (Math.abs(level - S.level) > 0.004) { S.level = level; e.setOutsideMix(22000, level); }

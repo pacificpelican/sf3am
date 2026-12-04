@@ -30,6 +30,8 @@ const grid = new Grid(6);
 const _tmpV = new THREE.Vector3();
 let looks = [];
 let swp = [], swGrid = null;           // sidewalk points + spatial index
+let campusIdx = [], campusDoors = [];  // University of the City walk points + building doors (students)
+const STUDENT_TITLES = ['Econ Student', 'Music Major', 'Business Student', 'Grad Student', 'Comp Lit Major'];
 const neighCache = new Map();
 const cwLinks = new Map();             // point index -> [{to, cw, ax,az,bx,bz}]
 let streetNames = [];
@@ -78,6 +80,8 @@ function buildSidewalkIndex() {
   swp = W.sidewalkPoints || [];
   swGrid = new Grid(24);
   for (let i = 0; i < swp.length; i++) swGrid.add(i, swp[i].x, swp[i].z);
+  campusIdx = []; for (let i = 0; i < swp.length; i++) if (swp[i].campus) campusIdx.push(i);
+  campusDoors = (W.buildings || []).filter(b => b.campus && b.door);
   for (let c = 0; c < (W.crosswalks || []).length; c++) {
     const cw = W.crosswalks[c];
     const ia = nearestSwp(cw.a.x, cw.a.z, 9), ib = nearestSwp(cw.b.x, cw.b.z, 9);
@@ -224,10 +228,16 @@ function makeAmbient(id) {
   const look = looks[hashStr(id) % looks.length];
   const female = look.female;
   const name = `${s.pick(female ? D.firstNamesF : D.firstNamesM)} ${s.pick(D.lastNames)}`;
-  const job = pickJob(look, s);
+  // campus students ("s…" ids, spawned around W.campus) get a backpack, a major and the university as employer
+  const student = id[0] === 's';
+  const job = student ? { title: s.pick(STUDENT_TITLES), employer: ['University of the City'] } : pickJob(look, s);
   const kindR = s();
-  const kind = kindR < 0.07 ? 'jogger' : kindR < 0.15 ? 'dogwalker' : kindR < 0.22 ? 'loiterer' : 'walker';
+  const kind = student ? (kindR < 0.25 ? 'loiterer' : 'walker') : kindR < 0.07 ? 'jogger' : kindR < 0.15 ? 'dogwalker' : kindR < 0.22 ? 'loiterer' : 'walker';
   let L = look;
+  if (student) {
+    const outfit = s.pick(['casual', 'hoodie', 'hipster', 'casual', 'coat']), extra = s.chance(0.3) ? [s.pick(['glasses', 'headphones', 'scarf'])] : [];
+    L = { ...look, outfit, outfitKey: outfit, top: s.pick(TOPS), bottom: s.pick(BOTTOMS), hat: s.chance(0.15) ? 'beanie' : null, accessories: ['backpack', ...extra], accent: s.pick(TOPS), seed: look.seed };
+  }
   if (kind === 'jogger') L = { ...look, outfit: 'casual', outfitKey: 'casual', top: s.pick(TOPS), bottom: s.pick(BOTTOMS), seed: look.seed };
   const n = newRecord(id, { name, title: job.title, female, look: L, job, kind, personality: { traits: [s.pick(D.traits), s.pick(D.traits)], style: s.pick(D.styles) } });
   n.title = kind === 'jogger' ? 'Jogger' : job.title;
@@ -236,6 +246,7 @@ function makeAmbient(id) {
   if (kind === 'dogwalker') { const br = s.pick(['golden', 'poodle', 'dalmatian', 'pitbull']); n.pet = { kind: 'dog', breed: br, name: s.pick(['Rufus', 'Mochi', 'Pepper', 'Waffles', 'Ziggy', 'Olive', 'Bruno', 'Nacho', 'Maple', 'Juno', 'Bean', 'Otis']) }; n.baseSpeed = Math.min(n.baseSpeed, 1.6); n.speed = n.baseSpeed; }
   n.rs = s;
   n.profile = makeProfile(n, s);
+  if (student) { n.student = true; n.profile.age = s.int(18, 27); }
   return n;
 }
 
@@ -450,6 +461,42 @@ function spawnNamedNear() {
   }
 }
 
+function nearestCampus(x, z) {
+  let best = -1, bd = 1e9;
+  for (const i of campusIdx) { const d = Math.hypot(swp[i].x - x, swp[i].z - z); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+
+/** Students around the University of the City: up to ~14 by day while the player is near campus. Instead of
+ *  popping into view they walk out of a campus building door. */
+function spawnStudents() {
+  const C = W.campus; if (!C || !campusIdx.length) return;
+  const pp = G.player.pos;
+  if (Math.hypot(pp.x - C.x, pp.z - C.z) > 240) return;
+  const hr = G.clock.hour, want = hr >= 7 && hr < 22 ? (G.weather && G.weather.rain > 0.5 ? 6 : 14) : 3;
+  let have = 0; for (let i = 0; i < list.length; i++) if (list[i].student) have++;
+  for (let made = 0, tries = 0; have < want && made < 2 && tries < 8; tries++) {
+    const idx = campusIdx[Math.floor(rnd() * campusIdx.length)], p = swp[idx];
+    const id = `s${idx}_${Math.floor(rnd() * 4)}`;
+    let n = byIdMap.get(id); if (n && n.spawned) continue;
+    let x = p.x, z = p.z;
+    if (Math.hypot(x - pp.x, z - pp.z) < 6) continue;
+    if (started && Math.hypot(x - pp.x, z - pp.z) < 110 && inView(x, z)) {
+      const b = campusDoors[Math.floor(rnd() * campusDoors.length)]; if (!b) continue;
+      x = b.door.x; z = b.door.z;
+      if (Math.hypot(x - pp.x, z - pp.z) < 5) continue;
+    }
+    if (!n) n = makeAmbient(id);
+    n.drunk = false; n.district = W.district(x, z) || '';
+    n.pos.set(x, 0, z); n.pos.y = W.groundAt(x, z);
+    n.heading = rnd() * TAU; n.cur = nearestCampus(x, z); n.prev = -1; n.q.length = 0; n.script = null; n.waitCw = null;
+    n.state = n.kind === 'loiterer' ? 'stand' : 'walk'; n.timer = 3 + rnd() * 10;
+    spawnMesh(n);
+    if (n.state === 'walk') chooseNext(n);
+    have++; made++;
+  }
+}
+
 function manage(dt) {
   dbg.calls++;
   const pp = G.player.pos;
@@ -470,6 +517,7 @@ function manage(dt) {
   const burst = started ? 2 : 8;
   let made = 0, guard = 0;
   while (ambient < target && made < burst && guard++ < burst * 4) { if (spawnAmbient(!started || ambient < target * 0.35)) { ambient++; made++; } }
+  spawnStudents();
   started = true;
   spawnNamedNear();
 }
@@ -496,6 +544,7 @@ function manageQueue() {
 
 // ------------------------------------------------------------------------------------------------ AI states
 function chooseNext(n) {
+  if (n.student && (n.cur < 0 || !swp[n.cur].campus)) n.cur = nearestCampus(n.pos.x, n.pos.z);
   if (n.cur < 0) { n.cur = nearestSwp(n.pos.x, n.pos.z, 80); if (n.cur < 0) { n.state = 'stand'; n.timer = 5; return; } }
   const nb = neighbors(n.cur), cw = cwLinks.get(n.cur);
   const here = swp[n.cur];
@@ -505,12 +554,13 @@ function chooseNext(n) {
   for (let k = 0; k < nb.length; k++) {
     const j = nb[k], q = swp[j];
     const dx = q.x - here.x, dz = q.z - here.z, d = Math.hypot(dx, dz) || 1;
+    if (n.student && (!q.campus || d > 10.5)) continue; // students stay on the quad, in short hops between props
     let s = rnd() * 0.8 + (dx * dirx + dz * dirz) / d * 0.9;
     if (j === n.prev) s -= 1.6;
     if (home) { const hd = Math.hypot(q.x - home.x, q.z - home.z), hc = Math.hypot(here.x - home.x, here.z - home.z); if (hc > 140) s += (hc - hd) / d * 2.2; }
     if (s > bs) { bs = s; best = j; viaCw = null; }
   }
-  if (cw) for (const l of cw) {
+  if (cw && !n.student) for (const l of cw) {
     let s = rnd() * 0.8 + 0.28;
     if (l.to === n.prev) s -= 1.2;
     if (home) { const hd = Math.hypot(swp[l.to].x - home.x, swp[l.to].z - home.z), hc = Math.hypot(here.x - home.x, here.z - home.z); if (hc > 140) s += (hc - hd) / 20 * 1.2; }
@@ -657,7 +707,7 @@ function benchOrStay(n) {
   // find a bench in a small park if close; otherwise just stand and watch
   const p = n.pos; let best = null, bd = 400;
   for (const pk of W.parks) {
-    if (pk.kind !== 'small' || pk.plaza) continue;
+    if (pk.kind !== 'small' || pk.plaza || pk.campus) continue;
     const dx = pk.x - p.x, dz = pk.z - p.z, d = dx * dx + dz * dz;
     if (d < bd) { bd = d; best = pk; }
   }

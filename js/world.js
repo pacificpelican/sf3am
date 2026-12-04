@@ -329,6 +329,7 @@ export async function buildWorld(G) {
   addPoi('Sea Lion Pier', lmP.sea_lion_pier.x, lmP.sea_lion_pier.z, 'landmark');
   addPoi('Painted Ladies', lmP.painted_ladies.x, lmP.painted_ladies.z, 'landmark');
   addPoi('Market Street Streetcar', 0, lmP.market_street.z, 'landmark');
+  if (L.campus) addPoi(L.campus.name, L.campus.x, L.campus.z, 'landmark');
   for (const p of L.parks) addPoi(p.name, p.x, p.z, 'park', { w: p.w, d: p.d });
   for (const b of buildings) {
     if (!b.enterable) continue;
@@ -443,6 +444,7 @@ export async function buildWorld(G) {
     heightAt, groundAt, surfaceAt, isWater, district, collide,
     roads, signals, crosswalks: L.crosswalks, sidewalkPoints: swp, randomSidewalkPoint,
     buildings, byKey, byId, landmarks, parks, spawn, pois,
+    campus: L.campus ? { name: L.campus.name, x: L.campus.x, z: L.campus.z, bounds: L.campus.bounds } : null,
     lights, sky, fog: sky.fog, trafficLights: signalBulbs, atlas, makeSignTexture,
     buildingAt(x, z) { const id = colliders.pointIn(x, z, true); return id >= 0 && colliders.tag[id] && colliders.tag[id].door ? colliders.tag[id] : null; },
     nearestEnterable(x, z, maxR = 60) { let best = null, bd = maxR * maxR; for (const b of buildings) { if (!b.enterable) continue; const d = (b.door.x - x) ** 2 + (b.door.z - z) ** 2; if (d < bd) { bd = d; best = b; } } return best; },

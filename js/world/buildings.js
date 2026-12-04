@@ -27,8 +27,11 @@ const SPEC = {
   pawn: { g: TILE.store, gm: 4.5, u: null, um: 0 },
   electronics: { g: TILE.store, gm: 4.5, u: null, um: 0 },
   market: { g: TILE.store, gm: 4.5, u: null, um: 0 },
+  campus_library: { g: TILE.stone, gm: 5.5, u: TILE.stone, um: 5.5 },
+  campus_hall: { g: TILE.stone, gm: 4.2, u: TILE.stone, um: 4.2 },
+  glass: { g: TILE.tower, gm: 3.4, u: TILE.tower, um: 3.4 },
 };
-const SIGN_STYLE = { shop: 'shop', cafe: 'cafe', bakery: 'cafe', bar: 'bar', cardroom: 'bar', pawn: 'pawn', library: 'library', hotel: 'hotel', club: 'club', electronics: 'electronics', police: 'police', museum: 'museum', shelter: 'shelter', gym: 'gym', apartment: 'apartment', bookstore: 'shop', home: 'apartment', garage: 'shop', comedy: 'comedy', startup: 'startup' };
+const SIGN_STYLE = { shop: 'shop', cafe: 'cafe', bakery: 'cafe', bar: 'bar', cardroom: 'bar', pawn: 'pawn', library: 'library', hotel: 'hotel', club: 'club', electronics: 'electronics', police: 'police', museum: 'museum', shelter: 'shelter', gym: 'gym', apartment: 'apartment', bookstore: 'shop', home: 'apartment', garage: 'shop', comedy: 'comedy', startup: 'startup', uni_library: 'library', music_school: 'museum', uni_hall: 'museum', smoothie: 'cafe' };
 const DOORS = [0x5a3d9a, 0xe27a2c, 0x2e7d8a, 0x7a3b1f, 0x3a2f55, 0x3c8f5e, 0x8a4fb8];
 const BRICK = 0xa5593d, STONE = 0xcfc6b8;
 
@@ -339,6 +342,61 @@ function addBuilding(mb, sb, b, atlas) {
       cornice(0.7, 0.8, 0xf2ece0); flatRoof();
       solid(0x6b8f86); const dp = P(0, 0); for (let i = 0; i < 4; i++) mb.cyl(dp[0], top + i * 0.5, dp[1], 4.2 - i * 0.75, 3.5 - i * 0.75, 0.55, 12, 0, true);
       signBoard(Math.min(b.w - 2, 8), 1.1, y0 + fh * 1.35 + 0.8, 0.28, 'library');
+      break;
+    }
+    case 'campus_library': { // University library: deep portico, pediment, drum + patina dome with a lantern
+      const colN = 6, span = Math.min(b.w - 4, 16), ch = fh * 1.6;
+      solid(0xeee8dc);
+      for (let i = 0; i < colN; i++) { const a = (i - (colN - 1) / 2) * span / (colN - 1), p = P(a, hd + 2.2); mb.cyl(p[0], y0, p[1], 0.45, 0.38, ch, 10, 0, true); }
+      box(0, hd + 1.4, y0 + ch, span + 2.2, 0.8, 3.6);
+      solid(shadeHex(trim, 1.0));
+      { const hs = span / 2 + 1.1, A = P(-hs, hd + 3.2), B2 = P(hs, hd + 3.2), C = P(0, hd + 3.2), yb = y0 + ch + 0.8; mb.setRef(P(0, hd)[0], yb, P(0, hd)[1]); mb.tri(A[0], yb, A[1], B2[0], yb, B2[1], C[0], yb + 2.4, C[1]); mb.clearRef(); }
+      door(2.6, 3.4, 0x3a2f55, 0.8);
+      solid(0xd8d0c4); box(0, hd + 2.2, y0 - 0.4, span + 2.5, 0.5, 2.2);
+      stoop();
+      cornice(0.8, 0.9, 0xf2ece0); flatRoof();
+      const dp = P(0, -hd * 0.15), R0 = Math.min(hw, hd) * 0.72;
+      solid(body); mb.cyl(dp[0], top, dp[1], R0 + 0.3, R0 + 0.3, 2.6, 16, 0, true);
+      solid(trim); mb.cyl(dp[0], top + 2.6, dp[1], R0 + 0.6, R0 + 0.6, 0.4, 16, 0, true);
+      solid(accent); const N = 6;
+      for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI / 2, a1 = (i + 1) / N * Math.PI / 2; mb.cyl(dp[0], top + 3 + R0 * Math.sin(a0), dp[1], R0 * Math.cos(a0), Math.max(0.6, R0 * Math.cos(a1)), R0 * (Math.sin(a1) - Math.sin(a0)) + 0.02, 16, 0, true); }
+      solid(trim); mb.cyl(dp[0], top + 3 + R0 - 0.1, dp[1], 0.8, 0.7, 1.4, 8, 0, true);
+      solid(accent); mb.cyl(dp[0], top + 4.3 + R0, dp[1], 0.95, 0.05, 1.3, 8, 0, true);
+      solid(0xd9a441); mb.cyl(dp[0], top + 5.5 + R0, dp[1], 0.06, 0.04, 1.1, 5, 0, true);
+      signBoard(Math.min(span, 11), 0.74, y0 + ch + 0.03, 3.25, 'library');
+      break;
+    }
+    case 'campus_hall': { // Mission-revival hall: arcade along the front, red-tile hip roof, campanile at one corner
+      const archN = 2 * Math.max(1, Math.round(b.w / 8)) + 1, ah = fh * 1.05; // odd bay count keeps the door clear
+      solid(trim);
+      for (let i = 0; i <= archN; i++) { const a = -hw + 0.6 + i * (b.w - 1.2) / archN; box(a, hd + 1.6, y0, 0.7, ah, 0.7); }
+      box(0, hd + 1.6, y0 + ah, b.w - 0.4, 0.8, 0.9);
+      solid(roofC); mb.hip(P(0, hd + 1.6)[0], y0 + ah + 0.8, P(0, hd + 1.6)[1], b.w + 0.2, 2.6, 0.9, b.rot, 0.15, 0.9);
+      door(2.4, 3.0, 0x5a3424, 0.6);
+      stoop();
+      cornice(0.4, 0.45, trim); hipRoof(3.2, 0.8, 0.55);
+      const ta = -hw + 2.6, tf = hd - 2.6, tw = 4.2, ty = top + 9;
+      solid(body); box(ta, tf, top - 0.5, tw, ty - top + 0.5, tw);
+      solid(trim); box(ta, tf, ty, tw + 0.4, 0.4, tw + 0.4);
+      for (const [sa, sf] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(ta + sa * (tw / 2 - 0.35), tf + sf * (tw / 2 - 0.35), ty + 0.4, 0.7, 3.2, 0.7);
+      solid(0x8a6a3a); { const p = P(ta, tf); mb.cyl(p[0], ty + 1.2, p[1], 0.75, 0.5, 1.1, 10, 0, true); }
+      solid(trim); box(ta, tf, ty + 3.6, tw + 0.5, 0.45, tw + 0.5);
+      solid(roofC); { const p = P(ta, tf); mb.cyl(p[0], ty + 4.05, p[1], (tw + 0.4) * 0.72, 0.05, 3.2, 4, b.rot + Math.PI / 4, false); }
+      solid(0xd9a441); { const p = P(ta, tf); mb.cyl(p[0], ty + 7.2, p[1], 0.06, 0.04, 1.4, 5, 0, true); }
+      signBoard(Math.min(b.w - 6, 9), 0.75, y0 + ah + 0.02, 2.1, 'museum');
+      break;
+    }
+    case 'glass': { // glass curtain-wall box: floor fins, deep entry canopy, roof screen
+      solid(shadeHex(trim, 0.95));
+      for (let i = 1; i <= nF; i++) box(0, 0, y0 + i * fh - 0.11, b.w + 0.3, 0.22, b.d + 0.3);
+      for (let i = 0; i <= 8; i++) box(-hw + i * b.w / 8, hd + 0.12, y0, 0.18, top - y0, 0.2);
+      door(3.0, 2.8, 0x22303a, 1);
+      solid(trim); box(doorLat, hd + 1.8, y0 + 3.1, 9, 0.3, 3.6);
+      solid(0x3a3a40); for (const s of [-1, 1]) box(doorLat + s * 4.2, hd + 3.4, y0, 0.2, 3.1, 0.2);
+      flatRoof(); parapet(0.5, trim);
+      solid(mixHex(roofC, 0x777777, 0.4)); box(hw * 0.3, -hd * 0.1, top, b.w * 0.3, 2.4, b.d * 0.5);
+      solid(accent); box(-hw + 1.2, hd + 0.25, y0 + fh, 0.25, top - y0 - fh, 1.4);
+      signBoard(Math.min(b.w - 4, 12), 1.1, y0 + 3.5, 1.97, 'museum');
       break;
     }
     case 'brick_admin': {
