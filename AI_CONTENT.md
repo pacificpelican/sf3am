@@ -129,7 +129,7 @@ Where the model is prompted and the tone wording found when this document was wr
 | [`js/apps/appstore.js`](js/apps/appstore.js) concept developer | `${ai.tone}` |
 | [`js/apps/genapps.js`](js/apps/genapps.js) (chat, adventure, generator) | `${ai.tone}`; chat also "never mention apps or games" |
 | [`js/apps/gossip.js`](js/apps/gossip.js) `persona` | `${ai.tone}`, plus "no real people or brands" |
-| [`js/music/pipeline.js`](js/music/pipeline.js) (The Pipeline reactions) | `${ai.tone}`, no real people or brands; commentary only on supplied feed items, preserving rumor/opinion labels; source reads and fictional ads are scripted |
+| [`js/music/pipeline.js`](js/music/pipeline.js) (The Pipeline reactions, banter and sponsor reads) | `${ai.tone}`, no real people or brands; reactions and off-topic banter may joke and give opinions but invent no news, preserving rumor/opinion labels; AI sponsor reads must name the sponsor and a real menu item, with subjective praise only (no numbers, prices, deals or hours); source reads are scripted |
 | [`js/apps/sendro.js`](js/apps/sendro.js) | `${ai.tone}` |
 | [`js/apps/adverse.js`](js/apps/adverse.js) (daily market wrap) | `${ai.tone}`, plus "use only those facts and numbers" |
 | [`js/apps/databroker.js`](js/apps/databroker.js) | `${ai.tone}`, plus "lighthearted" |
