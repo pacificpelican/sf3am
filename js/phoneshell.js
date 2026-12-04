@@ -1,5 +1,6 @@
 // In-game smartphone shell. Apps register themselves; Settings is one of them (see settings.js).
 import { G, $, el, bus } from './core.js';
+import { captureElement } from './ui.js';
 
 const apps = new Map();
 let current = null, backFn = null;
@@ -70,57 +71,9 @@ export function openApp(id) {
   a.render(scr, api);
 }
 
-/** True when the element's own text nodes are laid out on one line right now. */
-function isSingleLine(o, fontSize) {
-  const r = document.createRange(); let top = Infinity, bottom = -Infinity;
-  for (const n of o.childNodes) {
-    if (n.nodeType !== 3 || !n.textContent.trim()) continue;
-    r.selectNodeContents(n);
-    for (const q of r.getClientRects()) { top = Math.min(top, q.top); bottom = Math.max(bottom, q.bottom); }
-  }
-  return bottom > top && bottom - top < fontSize * 2;
-}
-
-/** Rasterizes the phone's DOM (SVG foreignObject; computed styles inlined, canvases and scroll offsets baked in) to a canvas. */
-async function capturePhone() {
-  const phone = $('#phone'), box = phone.getBoundingClientRect(), W = Math.round(box.width), H = Math.round(box.height), scale = 2;
-  const clone = phone.cloneNode(true);
-  const pairs = [[phone, clone]];
-  for (let i = 0; i < pairs.length; i++) for (let k = 0; k < pairs[i][0].children.length; k++) pairs.push([pairs[i][0].children[k], pairs[i][1].children[k]]);
-  for (const [o, c] of pairs) {
-    const cs = getComputedStyle(o);
-    c.style.cssText = Array.from(cs).map(p => `${p}:${cs.getPropertyValue(p)}`).join(';');
-    c.style.animation = 'none';
-    // Computed value is "auto" on touch browsers, which lets the engine re-inflate text inside the SVG image.
-    c.style.setProperty('-webkit-text-size-adjust', 'none'); c.style.setProperty('text-size-adjust', 'none');
-    // Boxes are pinned to their live size, so text that fit exactly (emoji metrics differ slightly in the SVG) must not wrap.
-    if (cs.whiteSpace === 'normal' && isSingleLine(o, parseFloat(cs.fontSize))) c.style.whiteSpace = 'nowrap';
-    if (o instanceof HTMLCanvasElement) {
-      const img = document.createElement('img');
-      try { img.src = o.toDataURL('image/png'); } catch { continue; }
-      img.style.cssText = c.style.cssText; c.replaceWith(img);
-    } else if (o instanceof HTMLInputElement) c.setAttribute('value', o.value);
-    else if (o instanceof HTMLTextAreaElement) c.textContent = o.value;
-    else if ((o.scrollTop || o.scrollLeft) && c.firstElementChild) {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = `transform:translate(${-o.scrollLeft}px,${-o.scrollTop}px)`;
-      while (c.firstChild) wrap.append(c.firstChild);
-      c.append(wrap); c.style.overflow = 'hidden';
-    }
-  }
-  clone.style.cssText += `;position:relative;inset:auto;margin:0;transform:none;width:${W}px;height:${H}px;box-shadow:none`;
-  clone.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`;
-  const img = new Image();
-  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
-  const cv = document.createElement('canvas'); cv.width = W * scale; cv.height = H * scale;
-  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); // SVG is laid out at the phone's real CSS size, then rasterized at 2x
-  return cv;
-}
-
 async function phoneScreenshot() {
   if (!G.screenshot) return;
-  try { G.screenshot({ canvas: await capturePhone(), title: 'Phone Screenshot' }); }
+  try { G.screenshot({ canvas: await captureElement($('#phone')), title: 'Phone Screenshot' }); }
   catch { bus.emit('toast', 'Could not capture the phone screen.'); }
 }
 

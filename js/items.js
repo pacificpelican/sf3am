@@ -2,7 +2,7 @@
 // shop + pawn UIs, selling to NPCs, and generated products (procedural SVG icons + names, AI-assisted when available).
 import * as THREE from 'three';
 import { G, bus, el, esc, money, rng, RNG, hashStr, clamp, angDiff } from './core.js';
-import { toast, say, openModal, closeModal, modalOpen } from './ui.js';
+import { toast, say, openModal, closeModal, modalOpen, captureElement } from './ui.js';
 import { ai } from './ai.js';
 import { input } from './input.js';
 import { svg as svgOf, shapeNames } from './items/svg.js';
@@ -425,11 +425,28 @@ export function openBag() {
   openModal('Your Bag', root, { buttons: [{ label: 'Close' }] });
   renderBag(root);
 }
+/** The bag is a modal, not a phone app, so it gets its own capture: the whole dialog minus the camera button and Close bar. */
+async function bagScreenshot(btn) {
+  const box = document.getElementById('modal');
+  if (!box || !G.screenshot) return;
+  const body = document.getElementById('modal-body'), foot = document.getElementById('modal-foot');
+  const saved = [box.style.maxHeight, body.style.overflow, foot.style.display];
+  // Unclamp so every slot is in the shot; captureElement reads layout synchronously, so restoring right after the call never paints.
+  box.style.maxHeight = 'none'; body.style.overflow = 'visible'; foot.style.display = 'none';
+  let canvas;
+  try {
+    const p = captureElement(box, { skip: (n) => n === btn || n.id === 'modal-x' });
+    [box.style.maxHeight, body.style.overflow, foot.style.display] = saved;
+    canvas = await p;
+  } catch (e) { [box.style.maxHeight, body.style.overflow, foot.style.display] = saved; console.warn('bag capture failed', e); toast('Could not capture your bag.'); return; }
+  G.screenshot({ canvas, title: 'Bag Screenshot', onClose: () => { if (!modalOpen()) openBag(); } });
+}
 const rc = (r) => (cfg.rarityColors && cfg.rarityColors[r]) || '#cfc3e8';
 function renderBag(root) {
   root.innerHTML = '';
   const list = inv(), h = heldItem();
-  root.append(el('div', { class: 'row sp', style: 'margin-bottom:8px' }, el('b', {}, `🎒 ${list.length}/${cap()} items`), el('span', { class: 'fine' }, h ? `Holding: ${h.name}` : 'Hands empty')));
+  const shot = el('button', { class: 'icon-btn small', title: 'Screenshot your bag', 'aria-label': 'Screenshot your bag', style: 'opacity:.55;font-size:14px;padding:2px 6px;margin-left:6px', onclick: () => bagScreenshot(shot) }, '📷');
+  root.append(el('div', { class: 'row sp', style: 'margin-bottom:8px' }, el('b', {}, `🎒 ${list.length}/${cap()} items`), el('span', { class: 'fine' }, h ? `Holding: ${h.name}` : 'Hands empty', shot)));
   const grid = el('div', { class: 'grid' });
   for (let i = 0; i < cap(); i++) {
     const it = list[i];

@@ -29,7 +29,7 @@ export async function takeScreenshot(opts = {}) {
   const download = () => { const a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); };
   const body = el('div', {}, el('img', { class: 'shot', src: url, alt: 'Screenshot preview' }), el('p', { class: 'fine' }, WATERMARK()));
   openModal(opts.title || 'Screenshot', body, {
-    onClose: () => setTimeout(() => URL.revokeObjectURL(url), 2000),
+    onClose: () => { setTimeout(() => URL.revokeObjectURL(url), 2000); if (opts.onClose) setTimeout(opts.onClose, 0); },
     buttons: [
       { label: 'Close' },
       {
