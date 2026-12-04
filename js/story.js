@@ -4,7 +4,7 @@ import { G, bus, RNG, hashStr, rng } from './core.js';
 import { setObjective } from './ui.js';
 import { fillText, ensureDaily } from './apps/news.js';
 
-const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 2 });
+const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 3 });
 let checkT = 0, objT = 0, lastText = '', mural = null;
 
 const dist = (x, z) => Math.hypot(x - G.player.pos.x, z - G.player.pos.z);
@@ -15,6 +15,10 @@ const raceTarget = id => {
   const r = G.mods.races?.list?.().find(q => q.id === id);
   return r && { x: r.x, z: r.z, name: `${r.npcName} · ${r.name}` };
 };
+// Seattle Gallery is a named special; the Magpie Museum is a generated Fisherman's Wharf museum, so match it by name.
+const isGallery = b => !!b && (b.key === 'seattle_gallery' || b.name === 'Magpie Museum');
+let galleryCache = null;
+const galleries = () => galleryCache ||= (G.world.buildings || []).filter(b => b.door && isGallery(b)).map(b => ({ x: b.door.x, z: b.door.z, name: b.name }));
 
 const STEPS = [
   { id: 'phone', text: 'Press P (or tap 📱) to open your phone and read the welcome message.', done: () => !!SS().phoneOpened },
@@ -46,6 +50,34 @@ const STEPS = [
     done: () => !!G.state.flags.races_firstHorseRaceDone,
   },
   {
+    id: 'camera', text: 'Open the Camera app on your phone and take a point-and-shoot picture.',
+    done: () => !!SS().pointShot,
+  },
+  {
+    id: 'wolfy', text: 'Visit the University of the City on Lone Mountain and find Wolfy the mascot for a bike race.',
+    target: () => { const t = raceTarget('lone_mountain_crit'); return t && { ...t, name: 'University of the City · Wolfy' }; },
+    done: () => !!G.state.flags.races_firstBikeRaceDone,
+  },
+  {
+    id: 'theo', text: 'Talk to Theo at the University’s Cervantes Library about photography opportunities.',
+    target: () => { const d = door('uni_library'); return d && { x: d.x, z: d.z, name: 'Cervantes Library · Theo' }; },
+    done: () => !!G.state.flags.coyoteBriefed,
+  },
+  {
+    id: 'whidbey', text: 'Drop by Padre Whidbey’s office in Mission Hall and get his new number.',
+    target: () => { const d = door('uni_hall'); return d && { x: d.x, z: d.z, name: 'Mission Hall · Padre Whidbey' }; },
+    done: () => !!G.mods.apps?.isContact?.('padre_whidbey'),
+  },
+  {
+    id: 'gallery', text: 'Take in some art: visit the Seattle Gallery or the Magpie Museum.',
+    target: () => { const g = nearestOf(galleries()); return g && { x: g.x, z: g.z, name: g.name }; },
+    done: () => !!SS().visitedGallery,
+  },
+  {
+    id: 'animal', text: 'Photograph an animal: gulls, sea lions, squirrels… Bonus: a coyote is worth $500 to Theo’s archive.',
+    done: () => !!SS().animalShot || (G.state.flags.coyoteArchive?.photos || 0) > 0,
+  },
+  {
     id: 'explore', text: 'The city is yours. Try Foundation Nightclub after 8 PM, the dog shelter in Hayes Green, or the library.',
     done: () => G.clock.day >= (SS().startDay || 1) + 3 || !!SS().explored,
   },
@@ -62,6 +94,12 @@ export function init() {
     const b = it && (it.b || it.building), kind = b?.interior || b?.type || it?.name || '';
     if (/cafe|bakery/i.test(kind) || /cafe|coffee|roaster/i.test(b?.name || '')) SS().enteredCafe = true;
     if (b?.key === 'electronics_wa') SS().enteredCircuits = true;
+    if (isGallery(b)) SS().visitedGallery = true;
+  });
+  bus.on('photo:taken', e => {
+    if (!e) return;
+    if (e.title === 'Point and Shoot') SS().pointShot = true;
+    if (!SS().animalShot && G.mods.animals?.inPhoto?.(null, e.camera).length) SS().animalShot = true;
   });
   bus.on('race:start', () => { SS().raced = true; });
   bus.on('race:end', () => { SS().raceDone = true; });
@@ -76,12 +114,17 @@ export function init() {
 }
 
 function migrateGoals(s) {
-  if ((s.goalsVersion || 1) >= 2) return s;
-  const bloopyIndex = 4;
-  if (s.step > bloopyIndex) {
-    s.step = G.state.flags.startup_met ? s.step + 1 : bloopyIndex;
+  if ((s.goalsVersion || 1) < 2) {
+    const bloopyIndex = 4;
+    if (s.step > bloopyIndex) s.step = G.state.flags.startup_met ? s.step + 1 : bloopyIndex;
+    s.goalsVersion = 2;
   }
-  s.goalsVersion = 2;
+  if (s.goalsVersion < 3) {
+    // v3 inserted the camera/campus/gallery goals before 'explore'; step back so they show up (finished ones re-tick on their own).
+    const camIndex = STEPS.findIndex(st => st.id === 'camera');
+    if (s.step > camIndex) s.step = camIndex;
+    s.goalsVersion = 3;
+  }
   return s;
 }
 

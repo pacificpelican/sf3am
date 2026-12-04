@@ -168,14 +168,14 @@ const isDark = () => G.clock.daylight() < 0.55;
 
 // ------------------------------------------------------------------------------------------------ photos
 const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _pv = new THREE.Vector3();
-/** Animals of `kind` that are recognisable in a photo taken with `cam`: inside the frame, at least `minFrac` of the frame
+/** Animals of `kind` (any kind when null) that are recognisable in a photo taken with `cam`: inside the frame, at least `minFrac` of the frame
  *  height tall (so far-off specks don't count, but zooming in helps) and not hidden behind a hill or a building. */
 export function inPhoto(kind, cam = G.camera, minFrac = 0.02) {
   if (!cam || G.mode === 'inside') return [];
   cam.updateMatrixWorld(); _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
   const cp = cam.position, tanH = Math.tan(cam.fov * Math.PI / 360), out = [];
   for (const a of list) {
-    if (a.kind !== kind || a.dead || !a.obj.visible || !a.obj.parent) continue;
+    if ((kind && a.kind !== kind) || a.dead || !a.obj.visible || !a.obj.parent) continue;
     _pv.set(a.pos.x, a.pos.y + 0.45, a.pos.z);
     if (!_fr.containsPoint(_pv)) continue;
     const d = cp.distanceTo(_pv);

@@ -10,6 +10,7 @@ import { buildBar, buildCardroom, buildLibrary } from './bars.js';
 import { buildComedy } from './comedy.js';
 import { buildStartup } from './startup.js';
 import { buildGallery } from './gallery.js';
+import { hangPaintings, hangingFor } from './paintings.js';
 import { buildUniLibrary, buildMusicSchool, buildUniHall, buildSmoothie } from './campus.js';
 
 const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
@@ -202,17 +203,23 @@ function buildMuseum(b, api) {
     { x: -3.6, z: 2.4, c: 0x4fb59a, t: 'A glass fishing float that drifted all the way from Japan in 1952.' },
     { x: 3.6, z: 2.4, c: 0xd8a030, t: 'A Gold Rush coin. The guide says: "Please do not lick the exhibits."' },
   ];
+  const here = b.name || 'Garden Museum', park = b.key === 'museum_gg';
   exhibits.forEach((e, i) => {
     const p = pedestal(1.0); p.position.set(e.x, 0, e.z); room.group.add(p); room.collider(e.x, e.z, 0.85, 0.85, 0);
     const o = glowSphere(e.x, 1.25, e.z, 0.17, e.c); room.group.add(o);
     room.lights.push({ x: e.x, z: e.z, y: 1.6, color: e.c, intensity: 6, distance: 4 });
-    hotspot(S, 'museum_ex' + i, e.x, e.z + 1.2, 1.8, 'Exhibit', 'Look closer', () => say('Placard', e.t, { portrait: '🖼️', tag: 'Garden Museum' }));
+    hotspot(S, 'museum_ex' + i, e.x, e.z + 1.2, 1.8, 'Exhibit', 'Look closer', () => say('Placard', e.t, { portrait: '🖼️', tag: here }));
   });
-  for (const x of [-4.5, -1.5, 1.5, 4.5]) room.wallPlace('poster', 'back', x, 1.4, { scale: 1.6 });
+  const arcade = /arcade/i.test(here);
+  if (arcade) for (const x of [-4.5, -1.5, 1.5, 4.5]) room.wallPlace('poster', 'back', x, 1.4, { scale: 1.6 });
+  else rec.dispose = hangPaintings(S, hangingFor(here), [
+    ...[-4.5, -1.5, 1.5, 4.5].map(x => ({ x, z: -5.38, rot: 0, maxW: 2.1, maxH: 1.6 })),
+    { x: -6.88, z: 0, rot: P2, maxW: 2.0, maxH: 1.6 }, { x: 6.88, z: 0, rot: -P2, maxW: 2.0, maxH: 1.6 },
+  ]);
   room.place('plant', -6.2, -4.5, 0); room.place('plant', 6.2, -4.5, 0); room.place('sofa', 0, 3.6, Math.PI);
   room.addPendant(-3, 0, { color: 0xfff0d0, intensity: 14, shade: 0xd8a030, r: 0.34, y: 2.8 }); room.addPendant(3, 0, { color: 0xfff0d0, intensity: 14, shade: 0xd8a030, r: 0.34, y: 2.8 });
-  person(S, { name: 'Guide Wren', title: 'Museum Guide', x: 0.4, z: 3.8 - 2.2, rot: 2.6, look: { female: true, outfit: 'suit', top: 0x7a3a4a, hairStyle: 'bob', seed: 77, accessories: ['glasses'] }, portrait: '🎟️', lines: ['Every piece here was donated by someone who ran out of shelf space.', 'The buffalo paddock outside has a better view, honestly.', 'Please keep your voice at an inside-voice level. Thank you.'] });
-  rec.name = b.name || 'Garden Museum';
+  person(S, { name: 'Guide Wren', title: 'Museum Guide', x: 0.4, z: 3.8 - 2.2, rot: 2.6, look: { female: true, outfit: 'suit', top: 0x7a3a4a, hairStyle: 'bob', seed: 77, accessories: ['glasses'] }, portrait: '🎟️',   lines: ['Every piece here was donated by someone who ran out of shelf space.', park ? 'The buffalo paddock outside has a better view, honestly.' : 'Small collection, big opinions. That\'s the house style.', 'Please keep your voice at an inside-voice level. Thank you.'] });
+    rec.name = here;
   return rec;
 }
 

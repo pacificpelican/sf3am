@@ -60,7 +60,7 @@ WASD/arrows or the on-screen D-pad move; **/** talk (💡 headlights while drivi
 A plain-language guide to what the **Life Coach** app tracks and what each thing gives you. Numbers come from the data files, so a modded game may differ (the goal list is `STEPS` in [`js/story.js`](js/story.js); races are in [`data/races.json`](data/races.json); Bloopy Labs pay is in [`data/startup.json`](data/startup.json)).
 
 ### Story goals
-These nine goals appear one at a time at the top of the screen and in the Life Coach *Goals* list. Each completes automatically (checked twice a second) when you do the thing described, and they go in order. The Life Coach can set a waypoint for the current one.
+These fifteen goals appear one at a time at the top of the screen and in the Life Coach *Goals* list. Each completes automatically (checked twice a second) when you do the thing described, and they go in order. The Life Coach can set a waypoint for the current one.
 
 | # | Goal | What completes it | What happens / what you get |
 |---|---|---|---|
@@ -72,7 +72,13 @@ These nine goals appear one at a time at the top of the screen and in the Life C
 | 6 | Accept a race challenge | Talk to **Dex Okafor** in the Marina and choose "Race challenge". | Starts the Marina Sprint (see below). |
 | 7 | Finish your race | Follow the light-blue flares to the finish. Any finishing place counts. | Unlocks **Hot Rod rental** in the Car Rental app, and earns the prize if you won. |
 | 8 | Ride the Polo Derby | Talk to **Marguerite Delacroix** at the Polo Field in Golden Gate Park and finish the Derby. | Unlocks **Horse rental** and the **Park Steeplechase**. |
-| 9 | Explore | Start a DJ set at Foundation Nightclub (open 8 PM–4 AM), or simply play three game days. | Last goal: the city is yours. Try the dog shelter in Hayes Green and the library too. |
+| 9 | Take a point-and-shoot picture | Phone → Camera → **Point and shoot**, then **Shoot**. | Teaches the camera (saved shots keep the in-game credit bar). |
+| 10 | Find Wolfy | Go to the University of the City on Lone Mountain and finish Wolfy's **Lone Mountain Crit** bike race. | Your first bike race; Wolfy also hands out (questionable) Adverse Incentives tips. |
+| 11 | Talk to Theo | Ask **Theo Park** at the Cervantes Library about the photo archives. | Starts the coyote photo bounty ($500 per coyote). |
+| 12 | Get Padre Whidbey's number | Visit his office in Mission Hall and take his new number. | He joins your Messages contacts. |
+| 13 | Take in some art | Enter the **Seattle Gallery** or the **Magpie Museum** (Fisherman's Wharf, 10 AM–5 PM). | Public-domain paintings (El Greco, Van Gogh, Monet and lesser-known masters) and a student grid portrait after Chuck Close. |
+| 14 | Photograph an animal | Get any wild animal in an in-game photo: pigeons, gulls, sea lions, squirrels and so on. | A coyote also earns Theo's $500 archive bounty (Golden Gate Park or the Presidio around dusk). |
+| 15 | Explore | Start a DJ set at Foundation Nightclub (open 8 PM–4 AM), or simply play three game days. | Last goal: the city is yours. Try the dog shelter in Hayes Green and the library too. |
 
 ### Milestones and unlocks
 The *Completed events*, *Apps and unlocks* and *Friendships* sections of Life Coach light up for:
