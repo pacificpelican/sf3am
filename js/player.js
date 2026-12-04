@@ -131,7 +131,9 @@ function scan() {
 function promptHtml() {
   if (!cand || player.locked || G.uiBusy()) return '';
   const parts = [], hl = G.mods.headlights, lamps = !!(hl && hl.available && hl.available());
-  if (cand.talk && !lamps) parts.push(`<kbd>/</kbd> ${cand.talkLabel || 'Talk'}`);
+  // a talk that duplicates the act (e.g. Get in / Get in) still works but isn't advertised twice
+  const dup = cand.act && cand.talkLabel && cand.talkLabel === cand.actLabel;
+  if (cand.talk && !lamps && !dup) parts.push(`<kbd>/</kbd> ${cand.talkLabel || 'Talk'}`);
   if (cand.act) parts.push(`<kbd>.</kbd> ${cand.actLabel || 'Use'}`);
   else if (cand.talk && lamps) parts.push(`<kbd>.</kbd> ${cand.talkLabel || 'Talk'}`);
   const head = cand.label ? `<div><b>${cand.label}</b></div>` : '';
