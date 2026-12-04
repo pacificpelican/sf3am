@@ -44,6 +44,7 @@ export const notify = pushNews;
 export const taxiTo = dest => callRobotaxi(dest);
 
 export { pushMessage, addContact, isContact, isBlocked, canOfferContact } from './apps/messages.js';
+export { wolfyTip } from './apps/adverse.js';
 
 let mapStop = null, hookedStart = false;
 

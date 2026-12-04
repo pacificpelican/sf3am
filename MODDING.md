@@ -148,7 +148,7 @@ Named people are entries in `data/npcs.json` → `named`. They have a fixed plac
 | `name`, `title`, `female` | Display and dialogue. `title` is shown under the name and given to the AI. |
 | `skin`, `hair` | An index into the 8 skin tones / 10 hair colours (`SKINS`/`HAIRS` in `js/npcs.js` and `js/models/people.js`), or a raw integer colour. |
 | `hairStyle` | `short`, `bob`, `long`, `bun`, `curly`, `ponytail`, `bald`. |
-| `outfit` | `casual`, `hoodie`, `coat`, `dress`, `suit`, `uniform`, `tourist`, `hipster`, `punk`, `chef`, `cop`, `dj` (the `OUT` table in `people.js`). |
+| `outfit` | `casual`, `hoodie`, `coat`, `dress`, `suit`, `uniform`, `tourist`, `hipster`, `punk`, `chef`, `cop`, `dj`, `mascot` (a wolf suit minus the head, which is carried as the `wolfhead` accessory) (the `OUT` table in `people.js`). |
 | `top`, `bottom` | Optional integer colours that override the outfit's. |
 | `hat` | `cap`, `beanie`, `fedora`, `hardhat`, `copcap`, or `null` for none. |
 | `accessories` | Any of `glasses`, `headphones`, `scarf`, `bag`, `backpack`. |
@@ -180,7 +180,7 @@ Named people are entries in `data/npcs.json` → `named`. They have a fixed plac
 | `role` | `cop` (patrols, uses cop dialogue) or `karen` (complains about tents). |
 | `pet` | `{ "kind": "dog", "breed": "golden|poodle|dalmatian|pitbull", "name": "…" }`: a dog-walker. |
 | `jogger` | `true` for a jogger. |
-| `special` | `"cracker"` (the Cracker app seller; Vinh Tran on the sidewalk outside Fillmore Circuits uses it, while his brother Vic at the counter inside is built in [`js/interiors/shops.js`](js/interiors/shops.js)), `"herb"` (dealer menu; with `sells: "joint"\|"edible"` and a `herb: { pitch, sold, more, no, broke, out }` block). |
+| `special` | `"cracker"` (the Cracker app seller; Vinh Tran on the sidewalk outside Fillmore Circuits uses it, while his brother Vic at the counter inside is built in [`js/interiors/shops.js`](js/interiors/shops.js)), `"herb"` (dealer menu; with `sells: "joint"\|"edible"` and a `herb: { pitch, sold, more, no, broke, out }` block), `"mascot"` (Wolfy's "📉 Any market tips?" choice, `wolfyTip()` in `js/apps/adverse.js`). |
 | `pawn` | `true` adds a "Pawn / sell" choice. |
 | `hold` | A pose for the NPC to hold (`drum` sits and drums). |
 | `lift` | Raise them off the ground (metres), e.g. for a seat. |
@@ -244,11 +244,11 @@ Other keys in the file: `bagCapacity` (bag slots), `markup` per shop kind, `drin
 A race is an entry in `data/races.json` → `races`, plus an NPC who offers it. Copy an existing race and edit.
 
 1. Add the race. Key fields:
-   - `id`, `name`, `npcName` (the host's name), `district`, `vehicle` (a key from the top-level `vehicles` table: `racer`, `hotrod`, `horse`, or add your own with `maxSpeed`, `boost`, `accel`, `brake`, `turn`, …), `laps`, `reward: { money, points }`.
-   - `route`: `{ "mode": "road", "anchors": [[x, z], …] }` (snapped to road nodes), `{ "mode": "free", … }` (explicit waypoints with a spline, used by the steeplechase), or `{ "mode": "ellipse", cx, cz, rx, rz, startAngle, dir }` (the polo field). `closed: true` loops back to the start. See the `notes` string at the top of the file.
-   - `rival` and `field`: `{ name, skill (0–1), color, vehicle }` for the opponents. Horses also take a `coat`.
+   - `id`, `name`, `npcName` (the host's name), `district`, `vehicle` (a key from the top-level `vehicles` table: `racer`, `hotrod`, `horse`, `bike`, or add your own with `maxSpeed`, `boost`, `accel`, `brake`, `turn`, …), `laps`, `reward: { money, points }`.
+   - `route`: `{ "mode": "road", "anchors": [[x, z], …] }` (snapped to road nodes; an optional `"tail": [[x, z], …]` adds free points after the last anchor so an open route can leave the road, e.g. the Lone Mountain Crit finishing through the campus quad), `{ "mode": "free", … }` (explicit waypoints with a spline, used by the steeplechase), or `{ "mode": "ellipse", cx, cz, rx, rz, startAngle, dir }` (the polo field). `closed: true` loops back to the start. See the `notes` string at the top of the file.
+   - `rival` and `field`: `{ name, skill (0–1), color, vehicle }` for the opponents. Horses also take a `coat`; a rival can take a `look` (a `people.js` look object, e.g. `"outfit": "mascot"`) to ride as a specific character.
    - `intro`, `win`, `lose`, `newsWin`, `newsLose`: dialogue and the headline that goes to the News app.
-   - Optional: `unlock` (a flag name that must be set first) with `lockedLine`, `cpEvery` (checkpoint spacing), `jumps`, `halfWidth`.
+   - Optional: `unlock` (a flag name that must be set first) with `lockedLine`, `cpEvery` (checkpoint spacing), `jumps`, `halfWidth`, `stand: false` (no registration stand; the race is only offered by its host NPC).
 2. Add (or edit) a named NPC with `"raceId": "<your race id>"` and a `post` near the start. The "🏁 Race challenge" option appears in their talk menu.
 3. Add a topic `race` to that NPC's `topics` so they can talk about it.
 4. Races automatically appear in the Map app (🏁) and the Life Coach records.

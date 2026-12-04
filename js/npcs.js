@@ -21,7 +21,7 @@ const TOPS = [0x6b3fa0, 0xff8a2a, 0x2f7f86, 0xb9a3e3, 0x3e5c9a, 0xe9d8a6, 0x7d9b
 const BOTTOMS = [0x2c2c3a, 0x3b4a6b, 0x4a3d33, 0x55506b, 0x6d7a8c, 0x241e2e, 0x7a6a56, 0x35523f];
 const PORTRAITS_F = ['👩', '👩‍🦰', '👩‍🦱', '👱‍♀️', '👩‍🎤', '🧕', '👩‍💼'];
 const PORTRAITS_M = ['👨', '👨‍🦰', '🧔', '👨‍🦱', '👨‍🎤', '👱‍♂️', '👨‍💼'];
-const OUTFIT_PORTRAIT = { cop: ['👮‍♀️', '👮'], chef: ['👩‍🍳', '👨‍🍳'], tourist: ['🧑‍🦱', '🧔'], dj: ['🎧', '🎧'], uniform: ['🧑‍✈️', '🧑‍✈️'] };
+const OUTFIT_PORTRAIT = { cop: ['👮‍♀️', '👮'], chef: ['👩‍🍳', '👨‍🍳'], tourist: ['🧑‍🦱', '🧔'], dj: ['🎧', '🎧'], uniform: ['🧑‍✈️', '🧑‍✈️'], mascot: ['🐺', '🐺'] };
 
 const SPAWN_R = 170, DESPAWN_R = 225;
 const _out = [];
@@ -265,6 +265,7 @@ function createNamed(nd) {
   placePost(n, nd.post || {});
   n.baseSpeed = nd.jogger ? 3.3 : (nd.role === 'cop' ? 1.5 : (nd.pet ? 1.4 : 1.6)); n.speed = n.baseSpeed;
   if (nd.jogger) n.kind = 'jogger'; else if (nd.role === 'cop') n.kind = 'patrol'; else if (nd.pet) n.kind = 'dogwalker'; else if (nd.id === 'wes_calloway' || nd.id === 'ziggy_flores') n.kind = 'walker'; else n.kind = 'post';
+  if (nd.roam === 'campus') { n.kind = 'walker'; n.student = true; n.baseSpeed = n.speed = 1.3; }
   if (nd.pet) n.pet = { ...nd.pet };
   if (nd.hold) n.pose = nd.hold;
   n.fixed = false;
@@ -936,6 +937,7 @@ function persona(n) {
   const wr = G.weather && G.weather.rain > 0.4 ? 'rainy' : 'foggy-clear';
   return `You are ${n.name}, a ${p.age}-year-old ${n.title.toLowerCase()} (${p.employer}) living in a stylised San Francisco in the video game SF3AM. Personality: ${tr || 'friendly'}; you speak ${n.personality.style || 'casually'}. ` +
     `Interests: ${p.interests.join(', ')}. Mood: ${p.mood}. It is ${clockStr(G.clock.hour)} in ${n.district || 'the city'}, ${wr}. ` +
+    (n.def && n.def.bio ? n.def.bio + ' ' : '') +
     (n.raceId ? `You challenge players to a street race (${n.raceId}) and can offer it. ` : '') +
     (n.def && n.def.greeting ? `Your usual opener: "${n.def.greeting}". ` : '') +
     `Stay in character. Reply with 1-3 short sentences (under 45 words), no emojis, no markdown, never mention being an AI or a game developer. You may hint at but never reveal your secret.`;
@@ -1003,6 +1005,7 @@ function buildChoices(n, ctl) {
   ch.push({ label: 'Ask about…', keep: true, fn: (c) => topicMenu(n, c) });
   if (n.raceId) ch.push({ label: '🏁 Race challenge', fn: () => { if (G.mods.races && G.mods.races.offer) G.mods.races.offer(n); else bus.emit('toast', `${n.name}: "Come back when the race circuit opens."`); } });
   const sp = n.def && n.def.special;
+  if (sp === 'mascot' && G.mods.apps && G.mods.apps.wolfyTip) ch.push({ label: '📉 Any market tips?', keep: true, fn: (c) => showMenu(n, c, G.mods.apps.wolfyTip()) });
   if (sp === 'cracker') ch.push({ label: 'About that app…', keep: true, fn: (c) => crackerPitch(n, c) });
   if (sp === 'herb' && G.mods.herb && G.mods.herb.dealerMenu) ch.push({ label: '🌿 Got anything on you?', keep: true, fn: (c) => G.mods.herb.dealerMenu(n, c, (t) => showMenu(n, c, t)) });
   if (n.def && n.def.pawn && G.mods.items && G.mods.items.openPawn) ch.push({ label: 'Pawn / sell', fn: () => G.mods.items.openPawn(n.building || (G.world.byKey && G.world.byKey.pawn_1)) });
@@ -1063,7 +1066,7 @@ export function contactInfo(n) {
     id: n.id, name: n.name, title: n.title || 'local', employer: p.employer || '', age: p.age || 30,
     interests: (p.interests || []).slice(0, 4), mood: p.mood || 'fine', traits: (n.personality && n.personality.traits) || [],
     style: (n.personality && n.personality.style) || 'casual', raceId: n.raceId || null, district: n.district || '',
-    topics: (n.def && n.def.topics) || null, lines: (n.def && n.def.lines) || n.lines || null,
+    topics: (n.def && n.def.topics) || null, lines: (n.def && n.def.lines) || n.lines || null, bio: (n.def && n.def.bio) || '',
   };
 }
 function pseudoNpc(info) {
@@ -1080,6 +1083,7 @@ function smsPersona(info) {
   const wr = G.weather && G.weather.rain > 0.4 ? 'rainy' : 'foggy-clear';
   return `You are ${info.name}, a ${info.age}-year-old ${String(info.title).toLowerCase()}${info.employer ? ' (' + info.employer + ')' : ''} in a stylised San Francisco in the video game SF3AM, texting with a new friend (the player). ` +
     `Personality: ${(info.traits || []).join(', ') || 'friendly'}; you speak ${info.style || 'casually'}. Interests: ${(info.interests || []).join(', ')}. Mood: ${info.mood}. It is ${clockStr(G.clock.hour)}, ${wr}. ` +
+    (info.bio ? info.bio + ' ' : '') +
     (info.raceId ? `You love street racing and may hint at a race (${info.raceId}). ` : '') +
     'Reply as a short casual text message: one or two sentences, under 25 words, no emojis, no markdown, never mention being an AI. Do not make firm plans to meet in person; keep it chatty.';
 }

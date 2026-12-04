@@ -84,6 +84,25 @@ function options(m) {
 }
 const isOpen = m => m.state === 'open' && abs() < m.lock;
 
+/** Wolfy (the University of the City mascot) and his market "tips": a quirky, mostly losing position on one of today's open markets. */
+const WOLFY_RECORD = ['My record this month is, uh, four and nineteen. But that means I\u2019m due.', 'I\u2019ve lost eleven in a row, which statistically means the next one\u2019s a lock.', 'Full disclosure: I\u2019m down about sixty bucks on the year. Character building!', 'I almost won last Tuesday. Almost counts in my heart.'];
+const WOLFY_PICK = {
+  horse: m => { const h = m.horses.reduce((a, b) => (b.odds > a.odds ? b : a)); return `${m.title}: ${h.name} at ${fmtOdds(h.odds)}. Nobody believes in that horse. I see myself in that horse.`; },
+  shasta: m => `Lake Shasta: always the over. ${m.line.toFixed(1)} feet? That lake is full of potential. Like a wolf. Like me.`,
+  coin: m => `HorseCoin: up. It\u2019s at ${fmtCoin(S().coin.p)} and it only goes up. Except when it goes down. Which is often.`,
+  streetcar: m => `Streetcar: under ${m.line.toFixed(1)} late runs. I believe in Muni. Somebody has to.`,
+  rain: () => `Rain: take "Rain". I can feel it in the fur. Although the fur also itches when it\u2019s sunny, so.`,
+};
+export function wolfyTip() {
+  if (!isInstalled('adverse')) return 'You don\u2019t have Adverse Incentives? Get it from the SF3AM Store. Then do the opposite of whatever I say. That\u2019s what my roommate does and he\u2019s up like forty bucks.';
+  advance();
+  const open = S().markets.filter(m => m.day === G.clock.day && isOpen(m));
+  const rec = WOLFY_RECORD[Math.floor(Math.random() * WOLFY_RECORD.length)];
+  if (!open.length) return `Markets are locked for the day. Which is honestly when I make my best decisions. ${rec}`;
+  const m = open[Math.floor(Math.random() * open.length)];
+  return `Okay, insider tip. ${WOLFY_PICK[m.kind](m)} ${rec}`;
+}
+
 // ------------------------------------------------------------------ settlement
 function settle(m, win, text, extra) {
   if (m.state === 'settled') return;

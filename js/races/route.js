@@ -97,7 +97,9 @@ export function buildRoute(def) {
   let pts = null, hw = def.halfWidth || 6;
   if (spec.mode === 'road') {
     const r = roadPoints(spec.anchors, closed); if (!r) return null;
-    pts = fillet(r.pts, closed, spec.cornerRadius || 9); hw = def.halfWidth || r.hw;
+    // optional off-road finish (e.g. through a plaza): extra [x,z] points after the last road anchor, joined with straight filleted legs
+    const tail = closed ? [] : (spec.tail || []).map(p => ({ x: p[0], z: p[1] }));
+    pts = fillet([...r.pts, ...tail], closed, spec.cornerRadius || 9); hw = def.halfWidth || r.hw;
   } else if (spec.mode === 'ellipse') {
     const N = 96, a0 = spec.startAngle || 0, dir = spec.dir || 1;
     pts = [];

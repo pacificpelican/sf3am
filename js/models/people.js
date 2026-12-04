@@ -25,6 +25,8 @@ const OUT = {
   chef: { top: 0xf5f2ea, bottom: 0x3a3a46, sleeves: 'long', legs: 'long', chef: true },
   cop: { top: 0x24345a, bottom: 0x1d2742, sleeves: 'short', legs: 'long', hat: 'copcap', belt: true, badge: true, collar: true },
   dj: { top: 0x1c1822, bottom: 0x2c2c3a, sleeves: 'short', legs: 'long', acc: ['headphones'], jacket: 0x7b3fd0 },
+  // full-body wolf suit with the costume head carried in the left hand (accessory 'wolfhead')
+  mascot: { top: 0x8a8d96, bottom: 0x8a8d96, shoes: 0x4a4c54, sleeves: 'long', legs: 'long', mascot: true, acc: ['wolfhead'] },
 };
 
 const geoCache = new Map();
@@ -41,7 +43,7 @@ function resolve(o) {
   a.hair = o.hair != null ? o.hair : R.pick(HAIRS);
   a.top = o.top != null ? o.top : (P.top != null ? P.top : R.pick(TOPS));
   a.bottom = o.bottom != null ? o.bottom : (P.bottom != null ? P.bottom : R.pick(BOTTOMS));
-  a.shoes = o.shoes != null ? o.shoes : R.pick(SHOES);
+  a.shoes = o.shoes != null ? o.shoes : (P.shoes != null ? P.shoes : R.pick(SHOES));
   a.hat = o.hat !== undefined ? o.hat : (P.hat || (P.chef ? 'chef' : null));
   a.acc = (o.accessories || P.acc || []).slice();
   if (P.hat && o.hat === undefined) a.hat = P.hat;
@@ -90,6 +92,15 @@ function buildGeo(a) {
   if (P.studs) for (let i = 0; i < 4; i++) b.sph([(i < 2 ? -1 : 1) * 0.17, hipY + 0.52 + (i % 2) * 0.01, 0.01 - (i % 2) * 0.02], 0.014, 0xd9d9e6, i < 2 ? ARU : ALU, { w: 5, h: 4 });
   if (P.hawaii) { for (let i = 0; i < 5; i++) b.sph([Math.sin(i * 2.4) * 0.09, hipY + 0.22 + i * 0.07, 0.1], 0.02, i % 2 ? 0xffe27a : 0x3dbfa0, CHEST, { w: 5, h: 4 }); }
   if (P.plaid) { for (let i = 0; i < 3; i++) b.box([0, hipY + 0.2 + i * 0.12, 0.101], [0.27, 0.014, 0.006], shade(a.top, 0.7), CHEST, { ao: 0 }); }
+  if (P.mascot) {
+    const belly = 0xdcd6c8;
+    b.sph([0, hipY + 0.27, 0.088], [0.115, 0.2, 0.04], belly, CHEST, { w: 8, h: 6 });
+    b.torus([0, neckY - 0.005, 0], 0.075, 0.034, shade(a.top, 1.12), CHEST, { rs: 6, ts: 10, r: [Math.PI / 2, 0, 0] });
+    b.loft([
+      { p: [0, hipY - 0.02, -0.11], r: [0.05, 0.05], c: a.top }, { p: [0, hipY - 0.16, -0.22], r: [0.075, 0.07], c: a.top },
+      { p: [0, hipY - 0.34, -0.3], r: [0.07, 0.065], c: a.top }, { p: [0, hipY - 0.48, -0.32], r: [0.045, 0.045], c: belly }, { p: [0, hipY - 0.54, -0.31], r: [0, 0], c: belly },
+    ], 7, { bone: HIPS });
+  }
 
   // coat / skirt over the hips
   if (P.coat) {
@@ -143,7 +154,8 @@ function buildGeo(a) {
     const shortC = P.sleeves === 'short' && !P.jacket ? (a.outfit === 'dress' ? skin : a.top) : upC;
     b.loft([{ p: [x, shY + 0.045, 0], r: [0, 0], c: shortC }, { p: [x, shY + 0.03, 0], r: [r0 * 0.9, r0 * 0.9], c: shortC }, { p: [x, shY - 0.04, 0], r: [r0 * 1.02, r0 * 1.02], c: shortC }, { p: [x + s * 0.004, el + 0.05, 0], r: [r0 * 0.86, r0 * 0.86], c: shortC }, { p: [x + s * 0.006, el, 0], r: [r0 * 0.78, r0 * 0.78], c: upC === skin ? skin : upC }], 7, { bone: U });
     const cuff = P.sleeves === 'long' || P.jacket != null ? (P.shirt != null ? P.shirt : loC) : skin;
-    b.loft([{ p: [x + s * 0.006, el, 0], r: [r0 * 0.78, r0 * 0.78], c: loC }, { p: [x + s * 0.008, el - 0.1, 0.006], r: [r0 * 0.72, r0 * 0.72], c: loC }, { p: [x + s * 0.01, wr + 0.03, 0.012], r: [r0 * 0.6, r0 * 0.6], c: loC }, { p: [x + s * 0.01, wr + 0.012, 0.012], r: [r0 * 0.56, r0 * 0.56], c: cuff }, { p: [x + s * 0.01, wr, 0.014], r: [0.04, 0.028], c: skin, n: 2 }, { p: [x + s * 0.01, wr - 0.05, 0.02], r: [0.048, 0.025], c: skin, n: 2 }, { p: [x + s * 0.01, wr - 0.085, 0.024], r: [0, 0], c: skin }], 7, { bone: L });
+    const hand = P.mascot ? shade(a.top, 0.6) : skin;
+    b.loft([{ p: [x + s * 0.006, el, 0], r: [r0 * 0.78, r0 * 0.78], c: loC }, { p: [x + s * 0.008, el - 0.1, 0.006], r: [r0 * 0.72, r0 * 0.72], c: loC }, { p: [x + s * 0.01, wr + 0.03, 0.012], r: [r0 * 0.6, r0 * 0.6], c: loC }, { p: [x + s * 0.01, wr + 0.012, 0.012], r: [r0 * 0.56, r0 * 0.56], c: cuff }, { p: [x + s * 0.01, wr, 0.014], r: [0.04, 0.028], c: hand, n: 2 }, { p: [x + s * 0.01, wr - 0.05, 0.02], r: [0.048, 0.025], c: hand, n: 2 }, { p: [x + s * 0.01, wr - 0.085, 0.024], r: [0, 0], c: hand }], 7, { bone: L });
   }
 
   // ---- head
@@ -276,6 +288,17 @@ function accessories(b, a, HY, hipY, shY, skin) {
       b.loft(strap, 6, { bone: CHEST });
       b.sph([0.19, hipY - 0.03, 0.02], [0.065, 0.075, 0.1], c, HIPS, { w: 8, h: 6 });
       b.box([0.19, hipY + 0.012, 0.075], [0.07, 0.03, 0.03], shade(c, 0.75), HIPS, { ao: 0 });
+    } else if (ac === 'wolfhead') {
+      // the costume's head, held by one ear in the left hand
+      const fur = a.P.mascot ? a.top : 0x8a8d96, lt = 0xdcd6c8, x = (a.female ? 0.158 : 0.19) + 0.13, y = shY - 0.6, z = 0.03;
+      b.sph([x, y, z], [0.14, 0.13, 0.15], fur, ALL, { w: 10, h: 8 });
+      b.sph([x, y - 0.035, z + 0.13], [0.065, 0.055, 0.1], lt, ALL, { w: 8, h: 6 });
+      b.sph([x, y - 0.01, z + 0.23], [0.026, 0.022, 0.02], 0x1a1412, ALL, { w: 6, h: 4, ao: 0 });
+      for (const s of [-1, 1]) {
+        b.cone([x + s * 0.075, y + 0.14, z - 0.01], 0.045, 0.1, fur, ALL, { seg: 5, r: [0, 0, -s * 0.25] });
+        b.sph([x + s * 0.05, y + 0.045, z + 0.125], [0.026, 0.022, 0.012], 0xf6f2e6, ALL, { w: 6, h: 4, ao: 0 });
+        b.sph([x + s * 0.05, y + 0.045, z + 0.135], [0.012, 0.013, 0.008], 0x1a1412, ALL, { w: 5, h: 4, ao: 0 });
+      }
     }
   }
 }

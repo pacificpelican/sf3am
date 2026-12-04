@@ -14,6 +14,7 @@ let VEH = {
   racer: { maxSpeed: 31, boost: 39, accel: 13, brake: 26, turn: 2.2, reverse: 7, len: 4.3, radius: 1.5, wheelR: 0.34, lift: 0 },
   hotrod: { maxSpeed: 27, boost: 35, accel: 11, brake: 22, turn: 2.0, reverse: 7, len: 4.2, radius: 1.4, wheelR: 0.45, lift: 0 },
   horse: { maxSpeed: 15, boost: 21, accel: 7.5, brake: 14, turn: 2.15, reverse: 2, len: 2.4, radius: 1.0, wheelR: 0.35, lift: 0 },
+  bike: { maxSpeed: 12.5, boost: 16, accel: 5.5, brake: 12, turn: 2.6, reverse: 1.5, len: 1.8, radius: 0.7, wheelR: 0.34, lift: 0 },
 };
 let CROWD = ['Go go go!'];
 let hudEl = null, countEl = null, quitArm = 0, starting = false, lastEnd = 0;
@@ -96,6 +97,7 @@ function hostFor(def) {
 function buildRegistrationStands() {
   if (!G.models?.makeFurniture) return;
   for (const def of defs.values()) {
+    if (def.stand === false) continue;
     const host = hostFor(def), post = host?.post;
     if (!post) continue;
     const h = post.heading || 0, sh = Math.sin(h), ch = Math.cos(h);
@@ -141,7 +143,7 @@ export function offer(npc) {
   const laps = def.laps > 1 ? ` ${def.laps} laps.` : '';
   const dist = r ? ` About ${(r.len * (def.laps || 1) / 1000).toFixed(1)} km.${laps}` : '';
   const txt = (won ? `Back for more? ${def.intro}` : def.intro) + dist + (best ? ` Your best: ${fmtT(best)}.` : '');
-  const veh = def.vehicle === 'horse' ? 'ride' : 'drive';
+  const veh = def.vehicle === 'horse' || def.vehicle === 'bike' ? 'ride' : 'drive';
   say(name, txt, {
     portrait: '🏁', tag: def.name,
     choices: [
@@ -179,12 +181,12 @@ function makeRaceVehicle(kind, x, z, heading, o = {}) {
   return v;
 }
 
-function addRider(v, kind, seed, color) {
+function addRider(v, kind, seed, color, look) {
   try {
-    const p = G.models.makePerson({ female: seed % 2 === 0, seed, outfit: kind === 'horse' ? 'casual' : 'dj', top: hexNum(color), hat: kind === 'horse' ? 'cap' : null, hair: [0x2b1d16, 0x6b3b1e, 0xc9a35a, 0x111111][seed % 4], skin: [0xf0c8a0, 0xc68642, 0x8d5524, 0xe0ac69][seed % 4] });
+    const p = G.models.makePerson({ female: seed % 2 === 0, seed, outfit: kind === 'horse' ? 'casual' : kind === 'bike' ? 'hoodie' : 'dj', top: hexNum(color), hat: kind === 'horse' ? 'cap' : null, hair: [0x2b1d16, 0x6b3b1e, 0xc9a35a, 0x111111][seed % 4], skin: [0xf0c8a0, 0xc68642, 0x8d5524, 0xe0ac69][seed % 4], ...(look || {}) });
     const u = v.obj.userData, seat = kind === 'horse' ? (u.saddle || { x: 0, y: 1.4, z: 0 }) : ((u.seats && u.seats[0]) || { x: 0, y: 0.6, z: 0 });
     p.position.set(seat.x, seat.y, seat.z); v.obj.add(p);
-    p.userData.setPose && p.userData.setPose(kind === 'horse' ? 'ride' : 'drive');
+    p.userData.setPose && p.userData.setPose(kind === 'horse' || kind === 'bike' ? 'ride' : 'drive');
     v.rider = p;
   } catch { /* rider is optional */ }
 }
@@ -218,9 +220,9 @@ function clearCorridor(R, minDist) {
 function bumpPlayer(R) {
   const pv = R.veh, o = pv.obj;
   for (const rv of R.rivals) {
-    const q = rv.v.obj, dx = o.position.x - q.position.x, dz = o.position.z - q.position.z, rr = 2.7, d2 = dx * dx + dz * dz;
-    if (d2 >= rr * rr) continue;
-    const d = Math.sqrt(d2) || 0.01, push = (rr - d) * 0.5;
+    const q = rv.v.obj, dx = o.position.x - q.position.x, dz = o.position.z - q.position.z, rr2 = R.kind === 'bike' ? 1.5 : 2.7, d2 = dx * dx + dz * dz;
+    if (d2 >= rr2 * rr2) continue;
+    const d = Math.sqrt(d2) || 0.01, push = (rr2 - d) * 0.5;
     o.position.x += dx / d * push; o.position.z += dz / d * push;
     if (Math.abs(pv.speed) > 6) { pv.speed *= 0.985; if (R.bumpT <= 0) { R.bumpT = 0.8; G.audio?.tone?.(120, 0.12, 'square', 0.08); } }
   }
@@ -284,7 +286,8 @@ function setup(def, route, ret, opts) {
   w.addDynamic ? w.addDynamic(R.vis.group) : G.worldGroup.add(R.vis.group);
 
   // player vehicle
-  const ps = slot(route, 0, -2.4);
+  const LANE = kind === 'bike' ? 1.3 : 2.4;
+  const ps = slot(route, 0, -LANE);
   const veh = makeRaceVehicle(kind, ps.x, ps.z, ps.h, { color: '#7a2f8f', coat: 'bay', tag: 'player' });
   if (!veh) throw new Error('no vehicle');
   P.teleport(ps.x, ps.z, ps.h);
@@ -293,21 +296,21 @@ function setup(def, route, ret, opts) {
   R.veh = veh; R.vBase = { boost: veh.def.boost };
   R.U = route.closed ? Math.round(ps.s / route.step) : 0;
   clearCorridor(R, 0);
-  input.cam.yaw = ps.h; input.cam.pitch = 0.3; input.cam.dist = Math.max(input.cam.dist, kind === 'horse' ? 7 : 11);
+  input.cam.yaw = ps.h; input.cam.pitch = 0.3; input.cam.dist = Math.max(input.cam.dist, kind === 'horse' || kind === 'bike' ? 7 : 11);
 
   // rivals
   const rivalDefs = [def.rival, ...(def.field || [])].filter(Boolean);
   rivalDefs.forEach((rd, i) => {
-    const row = [0, 1, 1, 2][i] ?? 2, lane = i % 2 === 0 ? 2.4 : -2.4;
+    const row = [0, 1, 1, 2][i] ?? 2, lane = i % 2 === 0 ? LANE : -LANE;
     const sl2 = slot(route, row, lane);
     const rk = rd.vehicle || kind;
     const v = makeRaceVehicle(rk, sl2.x, sl2.z, sl2.h, { color: rd.color, coat: rd.coat, tag: 'rival' + i });
     if (!v) return;
     detachFromTraffic(v);
-    addRider(v, rk, hashStr(rd.name || 'r' + i), rd.color);
+    addRider(v, rk, hashStr(rd.name || 'r' + i), rd.color, rd.look);
     const skill = clamp(rd.skill ?? 0.7, 0.3, 1);
     const top = v.def.maxSpeed * (0.7 + 0.3 * skill);
-    const aLat = (rk === 'horse' ? 9 : 10) + 8 * skill;
+    const aLat = (rk === 'horse' ? 9 : rk === 'bike' ? 7 : 10) + 8 * skill;
     R.rivals.push({
       name: rd.name || 'Rival', v, skill, top, s: sl2.s, vel: 0, lane, heading: sl2.h, finished: false, finishT: 0, main: i === 0,
       prof: speedProfile(route, { vmax: top, vmin: Math.min(8, top * 0.5), aLat, decel: v.def.brake * 0.6 }),
@@ -317,7 +320,7 @@ function setup(def, route, ret, opts) {
   countdownText('', '');
   bus.emit('race:start', { id: def.id });
   G.mods.npcs?.reactTo?.(ps.x, ps.z, 60, 'race');
-  toast(`🏁 ${def.name}: ${def.vehicle === 'horse' ? 'mount up' : 'start your engines'}!`);
+  toast(`🏁 ${def.name}: ${kind === 'horse' ? 'mount up' : kind === 'bike' ? 'clip in' : 'start your engines'}!`);
 }
 
 // ------------------------------------------------------------------ HUD
@@ -432,7 +435,7 @@ function assistPlayer(R, dt) {
 function stamina(R, dt) {
   const v = R.veh, d = v.def;
   const wantsBoost = input.run && Math.abs(v.speed) > 3 && !v.noControl;
-  if (wantsBoost && !R.depleted) { R.nitro -= (R.kind === 'horse' ? 0.2 : 0.17) * dt; if (R.nitro <= 0.02) { R.depleted = true; R.nitro = 0.02; toast(R.kind === 'horse' ? '🐎 Your horse is winded' : '⚡ Boost empty'); } }
+  if (wantsBoost && !R.depleted) { R.nitro -= (R.kind === 'horse' ? 0.2 : 0.17) * dt; if (R.nitro <= 0.02) { R.depleted = true; R.nitro = 0.02; toast(R.kind === 'horse' ? '🐎 Your horse is winded' : R.kind === 'bike' ? '🦵 Your legs are burning' : '⚡ Boost empty'); } }
   else R.nitro = Math.min(1, R.nitro + (wantsBoost ? 0 : 0.08) * dt);
   if (R.depleted && R.nitro > 0.3) R.depleted = false;
   d.boost = R.depleted ? 0 : R.vBase.boost;
@@ -576,6 +579,7 @@ async function closeOut(R) {
     rs.done[def.id] = (rs.done[def.id] || 0) + 1;
     G.state.flags.races_firstRaceDone = true;
     if (def.vehicle === 'horse') G.state.flags.races_firstHorseRaceDone = true;
+    if (def.vehicle === 'bike') G.state.flags.races_firstBikeRaceDone = true;
     if (!rs.best[def.id] || R.time < rs.best[def.id]) rs.best[def.id] = Math.round(R.time * 10) / 10;
     if (R.won) {
       rs.won[def.id] = (rs.won[def.id] || 0) + 1;

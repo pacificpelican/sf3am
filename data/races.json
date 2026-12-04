@@ -4,7 +4,8 @@
   "vehicles": {
     "racer":  { "maxSpeed": 31, "boost": 39, "accel": 13, "brake": 26, "turn": 2.2, "reverse": 7, "len": 4.3, "radius": 1.5, "wheelR": 0.34, "lift": 0 },
     "hotrod": { "maxSpeed": 27, "boost": 35, "accel": 11, "brake": 22, "turn": 2.0, "reverse": 7, "len": 4.2, "radius": 1.4, "wheelR": 0.45, "lift": 0 },
-    "horse":  { "maxSpeed": 15, "boost": 19, "accel": 7.5, "brake": 14, "turn": 2.15, "reverse": 2, "len": 2.4, "radius": 1.0, "wheelR": 0.35, "lift": 0 }
+    "horse":  { "maxSpeed": 15, "boost": 19, "accel": 7.5, "brake": 14, "turn": 2.15, "reverse": 2, "len": 2.4, "radius": 1.0, "wheelR": 0.35, "lift": 0 },
+    "bike":   { "maxSpeed": 12.5, "boost": 16, "accel": 5.5, "brake": 12, "turn": 2.6, "reverse": 1.5, "len": 1.8, "radius": 0.7, "wheelR": 0.34, "lift": 0 }
   },
   "crowdLines": [
     "Go go go!", "Is that a race?!", "Whoa, watch it!", "You've got this!", "Light-blue lights again, must be Tuesday.",
@@ -12,6 +13,26 @@
   ],
   "races": [
     {
+      "id": "lone_mountain_crit",
+      "name": "Lone Mountain Crit",
+      "npcName": "Wolfy",
+      "district": "Lone Mountain",
+      "vehicle": "bike",
+      "unlock": null,
+      "stand": false,
+      "laps": 1,
+      "route": { "mode": "road", "cornerRadius": 12, "anchors": [[-392, 35], [-537, 35], [-537, -67], [-671, -67], [-671, -167], [-537, -167], [-537, -274], [-392, -274], [-260, -274], [-260, -117], [-392, -117]], "tail": [[-399, -117.7], [-412, -117.7], [-422, -119.9], [-451, -119.9], [-457, -122.6], [-469, -122.6], [-476, -118.5], [-480, -117.5]] },
+      "halfWidth": 5,
+      "cpEvery": 110,
+      "reward": { "money": 300, "points": 60 },
+      "rival": { "name": "Wolfy", "skill": 0.74, "color": "#8a8d96", "vehicle": "bike", "look": { "female": false, "outfit": "mascot", "hairStyle": "short", "hair": 1714964, "skin": 15258550, "hat": null } },
+      "field": [{ "name": "Priya (Cycling Club)", "skill": 0.6, "color": "#2f9a4a", "vehicle": "bike" }],
+      "intro": "Friendly race! A loop of the hills around Lone Mountain - they're steeper than they look - then straight through the bollards, past the sculpture and round the fountain to finish by the library. I'll lend you a bike. Paws on the bars!",
+      "win": "Awoooo! You smoked me! Okay, that's going in the group chat. Fair and square. Rematch whenever, I'll be on the quad.",
+      "lose": "Wolfy wins! Wolfy wins! Sorry. I don't win a lot of things, so I'm going to enjoy this one for a minute.",
+      "newsWin": "University of the City mascot Wolfy lost his own Lone Mountain Crit, and took it remarkably well.",
+      "newsLose": "Wolfy, the University of the City mascot, won the Lone Mountain Crit in full costume (minus the head)."
+    },    {
       "id": "marina_sprint",
       "name": "Marina Sprint",
       "npcName": "Dex Okafor",

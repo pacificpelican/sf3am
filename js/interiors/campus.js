@@ -354,6 +354,18 @@ const WHIDBEY_ADVICE = [
   'If two smart people disagree, they usually have different information. Go find the information.',
   'Small, repeatable wins beat one heroic all-nighter. Ask any of my former students. Ask yourself, actually.',
 ];
+const WHIDBEY_ID = 'padre_whidbey';
+const whidbeySaved = () => !!(G.mods.apps && G.mods.apps.isContact && G.mods.apps.isContact(WHIDBEY_ID));
+function saveWhidbey() {
+  const apps = G.mods.apps; if (!apps || !apps.addContact) return;
+  apps.addContact({
+    id: WHIDBEY_ID, name: 'Padre Whidbey', title: 'Professor of Business', employer: 'University of the City', age: 64,
+    interests: ['case studies', 'pricing strategy', 'jazz records', 'the campus fountain'], mood: 'wry', traits: ['warm', 'Socratic', 'wry'], style: 'like a kindly professor',
+    district: 'Lone Mountain', raceId: null, lines: WHIDBEY_ADVICE,
+    topics: { school: WHIDBEY_MEMORIES[0], padre: '"Padre"? A student called me that my first year of teaching. It stuck.' },
+    bio: `You were ${playerName()}'s business-school professor at the University of the City and still mentor her; you text in short Socratic questions about pricing, strategy and opportunity cost.`,
+  }, { greet: true, greetText: 'Padre here. One-thumb texting, be patient. Proud of you, kid. Now: what are you NOT doing right now?' });
+}
 function readWhiteboard() {
   const body = el('div', {},
     el('p', {}, el('b', {}, 'BUS 210: Strategy on a Hill')),
@@ -409,7 +421,7 @@ export function buildUniHall(b, api) {
   room.addPendant(OX, -2.4, { color: 0xffe0b0, intensity: 14, distance: 8, shade: 0x2a4a3a, r: 0.3, y: 2.7 });
   person(S, {
     name: 'Padre Whidbey', title: 'Professor of Business', x: OX, z: -4.0, rot: 0, pose: 'sit', y: 0.34, look: { female: false, outfit: 'suit', top: 0x4a3a2a, bottom: 0x3a3028, hairStyle: 'short', hair: 0xbdbdc4, accessories: ['glasses'], seed: 19 }, portrait: '🎓',
-    greet: () => `${playerName()}! Well, look who climbed the hill. Sit, sit. It's been too long since you were in my second row. What are you building these days?`,
+    greet: () => `${playerName()}! Well, look who climbed the hill. Sit, sit. It's been too long since you were in my second row. What are you building these days?` + (whidbeySaved() ? '' : ' And before I forget: I finally got a new phone. Take my number this time.'),
     persona: `Padre Whidbey, a warm, wry business-school professor at the University of the City. "Padre" is what everyone has called him for decades. He taught the player, ${playerName()} (she/her), when she was a student here, remembers her fondly as one of his sharpest students, and still mentors her. He speaks in case studies and gentle Socratic questions about pricing, strategy and opportunity cost.`,
     lines: WHIDBEY_ADVICE,
     topics: {
@@ -418,6 +430,7 @@ export function buildUniHall(b, api) {
       'jill|smoothie|jungle': 'Jill at Jungle Juice is in my econ section. She computes elasticity faster than I do. Don\'t tell her I said that.',
     },
     menu: () => [
+      ...(whidbeySaved() ? [] : [{ label: '📱 Get his new number', keep: true, fn: ctl => { saveWhidbey(); ctl.set('There. Text me your numbers, the business kind and the other kind. And yes, I answer during office hours. Badly, with one thumb.', [{ label: 'Thanks, Padre' }]); } }]),
       { label: '🎓 Reminisce', keep: true, fn: ctl => ctl.set(pick(WHIDBEY_MEMORIES), [{ label: '💡 Ask for advice', keep: true, fn: c2 => c2.set(pick(WHIDBEY_ADVICE), [{ label: 'Thanks, Padre' }]) }, { label: 'Bye' }]) },
       { label: '💡 Ask for business advice', keep: true, fn: ctl => ctl.set(pick(WHIDBEY_ADVICE), [{ label: '🎓 Reminisce', keep: true, fn: c2 => c2.set(pick(WHIDBEY_MEMORIES), [{ label: 'Thanks, Padre' }]) }, { label: 'Bye' }]) },
     ],

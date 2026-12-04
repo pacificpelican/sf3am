@@ -47,7 +47,7 @@ export function addContact(info, o = {}) {
   toast(`📱 ${info.name} saved to your contacts`);
   bus.emit('log', { icon: '📇', cat: 'people', text: `Saved ${info.name}'s number` });
   G.audio?.sfx?.('pop');
-  if (o.greet) setTimeout(() => deliver(c, { text: pickLine([`hey it's ${info.name.split(' ')[0]}, saving your number :)`, `${info.name.split(' ')[0]} here. now you have my number, use it`, 'got you in my phone. text me!']), ai: false }), 4000 + Math.random() * 4000);
+  if (o.greet) setTimeout(() => deliver(c, { text: o.greetText || pickLine([`hey it's ${info.name.split(' ')[0]}, saving your number :)`, `${info.name.split(' ')[0]} here. now you have my number, use it`, 'got you in my phone. text me!']), ai: false }), 4000 + Math.random() * 4000);
   return c;
 }
 
