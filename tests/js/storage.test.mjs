@@ -2,7 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.matchMedia = () => ({ matches: false });
-const { newestSave, saveGame, loadGame, hasSave, deleteLocalSave, storage } = await import('../../js/storage.js');
+const { newestSave, saveGame, loadGame, hasSave, deleteLocalSave, storage, snapshotState } = await import('../../js/storage.js');
+
+test('save snapshots replace emoji halves left by truncated text so PHP accepts the JSON', () => {
+  const half = 'Great tacos 🌮'.slice(0, 13);
+  const snap = snapshotState({ flags: { note: half, ok: 'whole 🌮', list: [half] } });
+  const json = JSON.stringify(snap);
+  assert.doesNotMatch(json, /\\ud8/);
+  assert.equal(snap.flags.note, 'Great tacos \ufffd');
+  assert.equal(snap.flags.ok, 'whole 🌮');
+  assert.equal(snap.flags.list[0], 'Great tacos \ufffd');
+});
 
 test('newest save wins regardless of source; server wins a tie', () => {
   const older = { savedAt: 100, player: { money: 250 } };

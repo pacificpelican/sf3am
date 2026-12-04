@@ -129,6 +129,8 @@ function read_json_body(int $maxBytes = 1048576, bool $assoc = true): mixed
     }
     $data = json_decode($raw, $assoc, 64);
     if (json_last_error() !== JSON_ERROR_NONE || (!is_array($data) && !is_object($data))) {
+        $why = json_last_error() !== JSON_ERROR_NONE ? json_last_error_msg() : 'not an object';
+        error_log("SF3AM: rejected JSON body ($why)");
         json_fail('Invalid JSON body', 400);
     }
     return $data;

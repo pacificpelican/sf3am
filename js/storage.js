@@ -146,12 +146,28 @@ export async function deleteAccount(password) {
 
 // ---- save / load -----------------------------------------------------------------------
 const saveKey = () => 'save:' + (storage.user || '__guest');
+// Text cut mid-emoji leaves a lone UTF-16 surrogate; JSON.stringify escapes it but PHP's json_decode rejects the whole body.
+const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
+export const wellFormed = s => (s.toWellFormed ? s.toWellFormed() : s.replace(LONE, '\ufffd'));
+export function snapshotState(state) {
+  const fix = v => {
+    if (typeof v === 'string') return wellFormed(v);
+    if (Array.isArray(v)) return v.map(fix);
+    if (v && typeof v === 'object') { const o = {}; for (const k in v) o[wellFormed(k)] = fix(v[k]); return o; }
+    return v;
+  };
+  return fix(JSON.parse(JSON.stringify(state)));
+}
 export async function saveGame(state) {
-  const snapshot = JSON.parse(JSON.stringify(state));
+  const snapshot = snapshotState(state);
   snapshot.savedAt = Date.now();
   await kvSet(saveKey(), snapshot);
   let server = false;
-  if (storage.php && storage.user) { const r = await post('save.php', { action: 'save', state: snapshot }, 6000); server = !!(r && r.ok); }
+  if (storage.php && storage.user) {
+    const r = await post('save.php', { action: 'save', state: snapshot }, 6000);
+    server = !!(r && r.ok);
+    if (r && !r.ok) console.warn('SF3AM: server save failed:', r.error);
+  }
   storage.lastSaved = Date.now();
   return { ok: true, server };
 }
