@@ -166,6 +166,31 @@ function wantCount(z) {
 }
 const isDark = () => G.clock.daylight() < 0.55;
 
+// ------------------------------------------------------------------------------------------------ photos
+const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _pv = new THREE.Vector3();
+/** Animals of `kind` that are recognisable in a photo taken with `cam`: inside the frame, at least `minFrac` of the frame
+ *  height tall (so far-off specks don't count, but zooming in helps) and not hidden behind a hill or a building. */
+export function inPhoto(kind, cam = G.camera, minFrac = 0.02) {
+  if (!cam || G.mode === 'inside') return [];
+  cam.updateMatrixWorld(); _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
+  const cp = cam.position, tanH = Math.tan(cam.fov * Math.PI / 360), out = [];
+  for (const a of list) {
+    if (a.kind !== kind || a.dead || !a.obj.visible || !a.obj.parent) continue;
+    _pv.set(a.pos.x, a.pos.y + 0.45, a.pos.z);
+    if (!_fr.containsPoint(_pv)) continue;
+    const d = cp.distanceTo(_pv);
+    if (0.9 / (2 * d * tanH) < minFrac) continue;
+    let blocked = false;
+    for (let s = 1.5; s < d - 1 && !blocked; s += 2) {
+      const k = s / d, x = cp.x + (_pv.x - cp.x) * k, z = cp.z + (_pv.z - cp.z) * k, y = cp.y + (_pv.y - cp.y) * k;
+      const g = W.groundAt(x, z);
+      blocked = g > y || (W.surfaceAt(x, z) === 'building' && y - g < 25);
+    }
+    if (!blocked) out.push(a);
+  }
+  return out;
+}
+
 function zoneActive(z) {
   if (z.kind === 'raccoon') return isDark();
   if (z.kind === 'coyote') return isDark() || h3(z.x | 0, z.z | 0, G.clock.day | 0) < 0.35;

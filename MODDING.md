@@ -408,6 +408,11 @@ With the AI engine the business owners (and Bloopy) answer live; the JSON is the
   - `smoothie`: Jungle Juice, where Jill works.
 
   Their hours are in `HOURS`. `W.campus` (name, centre, bounds) is exposed for other systems.
+
+  **Coyote photo bounty**: every world photo goes through `takeScreenshot` in [`js/settings.js`](js/settings.js). This covers the point-and-shoot, vintage camera, drone and pause-menu screenshot, and it emits `bus` event `photo:taken` with `{camera, title}`.
+  - `animals.inPhoto(kind, cam, minFrac)` returns animals of that kind that are in frame, large enough, and not hidden behind terrain or buildings.
+  - `coyotePhoto()` in `campus.js` pays `COYOTE_BOUNTY` ($500) plus `COYOTE_POINTS` for each recognisable coyote in a photo that hasn't already been paid in the current batch. Each paid coyote is tagged `paidBatch`, so repeat shots of it don't pay. `archive.batch` goes up when Theo reports new photos, which lets the same coyote pay again. Respawned coyotes count as new ones.
+  - Progress is stored in `G.state.flags.coyoteArchive` (`photos`, `paid`, `unmentioned`, `batch`). The librarian Theo Park greets the player about any unmentioned photos, which also starts a new batch.
 - **Streets**: `avenues` (north–south, `x`) and `streets` (east–west, `z`), each with a `type` that maps to `roadWidth`. `specialRoads` are hand-drawn curves (`pts`), e.g. Lincoln Blvd.
 - **Districts**: `districts` are `rect: [x0, z0, x1, z1]`. Later entries win where they overlap; they drive building style mix, shop mix, NPC names and the HUD label.
 

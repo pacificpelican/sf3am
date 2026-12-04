@@ -11,7 +11,7 @@ export const LAST_UPDATED = '2026-11-12';
 export async function takeScreenshot(opts = {}) {
   const r = G.renderer;
   let src = opts.canvas;
-  if (!src) { r.render(G.scene, G.camera); src = r.domElement; } // same task as the copy so the buffer is valid
+  if (!src) { r.render(G.scene, G.camera); src = r.domElement; bus.emit('photo:taken', { camera: G.camera, title: opts.title || 'Screenshot' }); } // same task as the copy so the buffer is valid
   const barH = Math.max(26, Math.round(src.height * 0.045));
   const c = document.createElement('canvas'); c.width = src.width; c.height = src.height + (opts.canvas ? barH : 0);
   const x = c.getContext('2d');

@@ -62,7 +62,7 @@ export function converse(rec, text) {
 async function reply(rec, text, ctl) {
   const d = rec.def, low = text.toLowerCase();
   let out = null, viaAi = false;
-  if (d.topics) for (const k in d.topics) if (new RegExp(k, 'i').test(low)) { const v = d.topics[k]; out = Array.isArray(v) ? pick(v) : v; break; }
+  if (d.topics) for (const k in d.topics) if (new RegExp(k, 'i').test(low)) { const v = d.topics[k]; out = typeof v === 'function' ? v(rec) : Array.isArray(v) ? pick(v) : v; break; }
   if (!out && ai.available) {
     ctl.set('…', [{ label: '…', keep: true, fn: () => {} }]);
     rec.hist.push({ role: 'user', content: text });

@@ -1,7 +1,7 @@
 // The University of the City (Lone Mountain Green): library with Don Quixote, School of Music + Music Lab,
 // Mission Hall (classrooms + Padre Whidbey's office) and Jungle Juice Smoothies.
 import * as THREE from 'three';
-import { G, hashStr, money, el } from '../core.js';
+import { G, bus, hashStr, money, el } from '../core.js';
 import { toast, openModal } from '../ui.js';
 import { scaffold, person, hotspot, box, cyl, sphere, glowSphere, glowBox, plaque } from './kit.js';
 import { NewarkEngine, BEAT_CHOICES, makeBeat, NEWARK_BARS } from '../music/newark.js';
@@ -68,6 +68,48 @@ function browseUniStacks() {
   openModal('University Library Stacks', body, { buttons: [{ label: 'Close' }] });
 }
 
+// ---------------------------------------------------------------- photo archives: the coyote bounty
+// Any in-game photo (point and shoot, vintage camera, drone, pause-menu screenshot) with a recognisable coyote in it pays
+// Each recognisable coyote pays once per batch: repeat shots of the same animal are ignored until the player checks in
+// with Theo at the library, which starts a new batch (ar.batch).
+export const COYOTE_BOUNTY = 500, COYOTE_POINTS = 10;
+const archive = () => {
+  const ar = G.state.flags.coyoteArchive || (G.state.flags.coyoteArchive = { photos: 0, paid: 0, unmentioned: 0 });
+  if (ar.batch == null) ar.batch = 1;
+  return ar;
+};
+export function coyotePhoto(cam) {
+  const A = G.mods.animals; if (!A || !A.inPhoto || !G.state) return 0;
+  const seen = A.inPhoto('coyote', cam);
+  if (!seen.length) return 0;
+  const ar = archive(), fresh = seen.filter(a => a.paidBatch !== ar.batch);
+  if (!fresh.length) { toast('📷 The archive already has this coyote. Check in with Theo at the Cervantes Library before it counts again.'); return 0; }
+  for (const a of fresh) a.paidBatch = ar.batch;
+  const n = fresh.length;
+  const pay = n * COYOTE_BOUNTY, pts = n * COYOTE_POINTS;
+  ar.photos += n; ar.paid += pay; ar.unmentioned += n;
+  G.addMoney(pay); G.state.stats.points = (G.state.stats.points || 0) + pts;
+  toast(`📷 ${n > 1 ? `${n} coyotes` : 'Coyote'} documented! The University photo archive sent a ${money(pay)} bounty. +${pts} points`);
+  G.log({ icon: '🐺', cat: 'place', text: `Photographed ${n > 1 ? `${n} coyotes` : 'a coyote'} for the University of the City photo archive`, money: pay, pts });
+  return n;
+}
+bus.on('photo:taken', e => coyotePhoto(e && e.camera));
+
+function archiveTalk() {
+  const ar = archive(), f = G.state.flags;
+  if (ar.unmentioned > 0) {
+    const n = ar.unmentioned; ar.unmentioned = 0; ar.batch++; f.coyoteBriefed = true;
+    return `Your coyote ${n > 1 ? `photos` : 'photo'} came through! ${n > 1 ? `${n} new coyote photos` : 'A new coyote photo'} in the archive, ${money(n * COYOTE_BOUNTY)} sent your way. That makes ${ar.photos} from you so far. Dr. Tanaka in ecology did a little dance. And I've logged them, so the same coyotes count again on your next outing.`;
+  }
+  if (!f.coyoteBriefed) {
+    f.coyoteBriefed = true;
+    return `So, the photo archives. The university is documenting coyotes living inside the city: Golden Gate Park, the Presidio, up around Twin Peaks. They're shy, mostly out at dusk and at night, and they bolt if you get close. If you get a clear photo of one, we want it. The archive pays a ${money(COYOTE_BOUNTY)} bounty for every coyote photo, one per coyote until you come back and check in with me. Zoom in; a grey dot on a hill doesn't count.`;
+  }
+  return ar.photos
+    ? `${ar.photos === 1 ? 'One of your coyote photos is' : ar.photos + ' of your coyote photos are'} in the archive now. Keep them coming: ${money(COYOTE_BOUNTY)} per coyote, and the same coyote counts again once you've checked in with me. Golden Gate Park and the Presidio at dusk are your best bet.`
+    : `Still hoping for that coyote photo! Golden Gate Park, the Presidio or Twin Peaks, around dusk or after dark. ${money(COYOTE_BOUNTY)} per photo, and zoom in so we can see it's not somebody's husky.`;
+}
+
 export function buildUniLibrary(b, api) {
   const S = scaffold(b, api, 18, 14, {
     floor: 'wood', floor1: 0x8a6440, floor2: 0x6a4a30, wall: 0xe6dcc8, wall2: 0xcfc2a8, style: 'panel', trim: 0xf6efdd, door: { x: 0 }, h: 5, beamColor: 0x6a5a48, ceilColor: 0xe8e0d0,
@@ -110,12 +152,12 @@ export function buildUniLibrary(b, api) {
     menu: () => [{ label: '📖 Read Don Quixote', fn: readQuixote }, { label: '📚 Browse the stacks', fn: browseUniStacks }],
   });
   person(S, {
-    name: 'Theo Park', title: 'Assistant Librarian', x: -7.2, z: 0.8, rot: P2, look: { female: false, outfit: 'hipster', top: 0x3a6a5a, hairStyle: 'curly', hair: 0x1b1411, hat: null, seed: 77 }, portrait: '🗂️',
-    greet: 'Oh, hey! Sorry, I was shelving. Everything from A to Q is in order. Q to Z is... aspirational.',
-    persona: 'Theo Park, assistant librarian and part-time grad student in comparative literature. Chatty, nerdy and fond of Sancho Panza.',
+    name: 'Theo Park', title: 'Assistant Librarian · Photo Archives', x: -7.2, z: 0.8, rot: P2, look: { female: false, outfit: 'hipster', top: 0x3a6a5a, hairStyle: 'curly', hair: 0x1b1411, hat: null, seed: 77 }, portrait: '🗂️',
+    greet: () => archive().unmentioned > 0 ? `${playerName()}! I was hoping you'd come by. ${archiveTalk()}` : 'Oh, hey! Sorry, I was shelving. Everything from A to Q is in order. Q to Z is... aspirational.',
+    persona: `Theo Park, assistant librarian who also runs the university photo archives, and part-time grad student in comparative literature. Chatty, nerdy and fond of Sancho Panza. The archive is documenting coyotes in Golden Gate Park, the Presidio and Twin Peaks, and pays a $${COYOTE_BOUNTY} bounty for each coyote photo.`,
     lines: ['Sancho Panza is the real hero of Don Quixote. Fight me. Quietly. It\'s a library.', 'We get a lot of econ students in here at 2 a.m. They are very polite and very tired.', 'Fun fact: the fountain outside was here long before the campus. They built the whole quad around it.'],
-    topics: { 'sancho|quixote': 'Sancho\'s the realist and Quixote\'s the dreamer, and they slowly rub off on each other. Best friendship in literature.' },
-    menu: () => [{ label: '📚 Browse the stacks', fn: browseUniStacks }],
+    topics: { 'sancho|quixote': 'Sancho\'s the realist and Quixote\'s the dreamer, and they slowly rub off on each other. Best friendship in literature.', 'coyote|photo|archive|bounty|picture': () => archiveTalk() },
+    menu: () => [{ label: '📷 Photo archives', keep: true, fn: c => c.set(archiveTalk(), [{ label: '📚 Browse the stacks', fn: browseUniStacks }, { label: 'Bye' }]) }, { label: '📚 Browse the stacks', fn: browseUniStacks }],
   });
   room.group.add(box(-7.3, 0.45, 2.0, 0.5, 0.7, 0.9, 0x6a4a30)); room.collider(-7.3, 2.0, 0.5, 0.9);
   students(S, [
