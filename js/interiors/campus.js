@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G, bus, hashStr, money, el } from '../core.js';
 import { toast, openModal } from '../ui.js';
-import { scaffold, person, hotspot, box, cyl, sphere, glowSphere, glowBox, plaque } from './kit.js';
+import { scaffold, person, hotspot, box, cyl, sphere, glowSphere, glowBox, plaque, bookCover } from './kit.js';
 import { NewarkEngine, BEAT_CHOICES, makeBeat, NEWARK_BARS } from '../music/newark.js';
 import { PortlandJazzEngine, GROOVES, LEADS, PROGRESSIONS } from '../music/portland.js';
 import { keyName } from '../music/scaffold.js';
@@ -43,19 +43,22 @@ const QUIXOTE = [
   'He had in his house a housekeeper past forty, a niece under twenty, and a lad for the field and market-place, who used to saddle the hack as well as handle the bill-hook. The age of this gentleman of ours was bordering on fifty; he was of a hardy habit, spare, gaunt-featured, a very early riser and a great sportsman. They will have it his surname was Quixada or Quesada (for here there is some difference of opinion among the authors who write on the subject), although from reasonable conjectures it seems plain that he was called Quexana. This, however, is of but little importance to our tale; it will be enough not to stray a hair\'s breadth from the truth in the telling of it.',
   'You must know, then, that the above-named gentleman whenever he was at leisure (which was mostly all the year round) gave himself up to reading books of chivalry with such ardour and avidity that he almost entirely neglected the pursuit of his field-sports, and even the management of his property.',
 ];
+const QUIXOTE_URL = 'https://standardebooks.org/ebooks/miguel-de-cervantes-saavedra/don-quixote/john-ormsby';
 export function readQuixote() {
   const body = el('div', {},
+    bookCover(QUIXOTE_URL, 'Don Quixote', 'Miguel de Cervantes · tr. John Ormsby', { bg: '#7a2a2a' }),
     el('div', { class: 'fine' }, 'Miguel de Cervantes · tr. John Ormsby (1885) · Public domain'),
     el('h4', {}, 'Chapter I'),
     el('div', { class: 'fine' }, 'Which treats of the character and pursuits of the famous gentleman Don Quixote of La Mancha'),
     ...QUIXOTE.map(p => el('p', {}, p)),
     el('p', {}, 'Summary: A country gentleman reads so many tales of knights that he renames himself Don Quixote, polishes up his great-grandfather\'s armor, names his bony horse Rocinante, and rides out to right the world\'s wrongs. With the practical farmer Sancho Panza as his squire, he charges windmills he takes for giants and turns every inn into a castle, an adventure that is funny, sad and strangely noble.'),
-    el('p', { class: 'fine' }, 'A sticky note from the library staff: "Featured book of the term. Yes, the windmills are in Chapter VIII. No, you may not skip ahead."'));
+    el('p', { class: 'fine' }, 'A sticky note from the library staff: "Featured book of the term. Yes, the windmills are in Chapter VIII. No, you may not skip ahead."'),
+    el('p', { class: 'fine' }, el('a', { href: QUIXOTE_URL, target: '_blank', rel: 'noopener' }, '📖 Read the whole Ormsby translation free at Standard Ebooks')));
   award('items_readQuixote', '📚', 'Read "Don Quixote" at the University of the City library', 'You read the opening of Don Quixote.');
   openModal('Don Quixote', body, { buttons: [{ label: 'Put it back' }] });
 }
 const UNI_STACKS = [
-  { t: 'Don Quixote', a: 'Miguel de Cervantes', d: 'Featured this term. The knight, the squire, the windmills. On the lectern.' },
+  { t: 'Don Quixote', a: 'Miguel de Cervantes', d: 'Featured this term. The knight, the squire, the windmills. On the lectern.', url: QUIXOTE_URL },
   { t: 'The Wealth of Nations', a: 'Adam Smith', d: 'Heavily annotated by a generation of econ students. Somebody drew a pin factory in the margin.' },
   { t: 'Price Theory on a Hill', a: 'P. Whidbey', d: 'Lecture notes from the business school, bound and slightly coffee-stained.' },
   { t: 'Counterpoint for Night Owls', a: 'I. Brooks', d: 'A School of Music primer on writing two melodies that get along.' },
@@ -64,7 +67,7 @@ const UNI_STACKS = [
 ];
 function browseUniStacks() {
   const body = el('div', {});
-  for (const s of UNI_STACKS) body.append(el('div', { class: 'card' }, el('b', {}, s.t), el('span', { class: 'fine' }, ' — ' + s.a), el('div', { class: 'fine' }, s.d)));
+  for (const s of UNI_STACKS) body.append(el('div', { class: 'card' }, s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener', title: 'Read it free at Standard Ebooks (new tab)', style: 'color:inherit' }, el('b', {}, '📖 ' + s.t)) : el('b', {}, s.t), el('span', { class: 'fine' }, ' — ' + s.a), el('div', { class: 'fine' }, s.d)));
   openModal('University Library Stacks', body, { buttons: [{ label: 'Close' }] });
 }
 

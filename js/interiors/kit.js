@@ -1,6 +1,6 @@
 // Shared scaffolding + decor props for interior builders.
 import * as THREE from 'three';
-import { G, hashStr, RNG } from '../core.js';
+import { G, hashStr, RNG, el } from '../core.js';
 import { say } from '../ui.js';
 import { box, sphere, cyl, cone, glowSphere, glowBox, mesh, stdMat, textSign } from './room.js';
 import { addPerson } from './people.js';
@@ -128,6 +128,17 @@ export function pegboard(w, h, color = '#b9986a') {
 export function plaque(text, w, h, o = {}) {
   const t = new THREE.CanvasTexture(textSign(text, { bg: o.bg || '#2e1a4a', fg: o.fg || '#ffd9a0', border: o.border || '#d8a030', px: 256, py: Math.round(256 * h / w) })); t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.geometry.userData.own = true; m.userData.tex = t; return m;
+}
+
+/** A small clickable book cover for in-game readers: opens the public-domain edition (`url`) in a new tab. */
+export function bookCover(url, title, byline, o = {}) {
+  const bg = o.bg || '#6a2a1c', fg = o.fg || '#f6e6b8';
+  return el('a', {
+    href: url, target: '_blank', rel: 'noopener', title: `Open ${title} at Standard Ebooks (new tab)`,
+    style: `display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 14px;border-radius:4px 10px 10px 4px;border-left:8px solid rgba(0,0,0,.35);background:${bg};color:${fg};text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.35)`,
+  },
+    el('span', { style: 'font-size:28px;line-height:1' }, '📖'),
+    el('span', {}, el('b', { style: 'display:block;font-size:1.05em' }, title), el('span', { style: 'font-size:.82em;opacity:.85' }, byline), el('span', { style: 'display:block;font-size:.72em;opacity:.7;margin-top:2px' }, 'Click the book to read it free at Standard Ebooks ↗')));
 }
 
 export function say2(name, text, opts) { return say(name, text, opts); }

@@ -166,7 +166,8 @@ const TAB_RENDER = {
       el('p', { class: 'fine' }, 'Created in 2026 in Washington state.'),
       el('p', { class: 'fine' }, 'Artwork in the art folder by D. McKeown. 3D engine: three.js (MIT license, a free and open-source license). Dialogue is enhanced by Ollama or a cloud LLM when configured; otherwise deterministic fallback dialogue is used.'),
       el('p', { class: 'fine' }, 'SF3AM first appeared as a reference in the ', el('a', { href: 'https://github.com/pacificpelican/coffee-craft', target: '_blank', rel: 'noopener' }, 'Coffee Craft'), ' game.'),
-      el('p', { class: 'fine' }, 'The Golden Sun Public Library features ', el('i', {}, 'White Fang'), ' by Jack London (first published in 1906; public domain). The game quotes only the novel’s opening line, plus a short summary written for the game; it does not reproduce a particular printed edition.')));
+      el('p', { class: 'fine' }, 'The Golden Sun Public Library features ', el('i', {}, 'White Fang'), ' by Jack London (first published in 1906; public domain). The game quotes only the novel’s opening line, plus a short summary written for the game; it does not reproduce a particular printed edition.'),
+      el('p', { class: 'fine' }, 'The University of the City library features ', el('i', {}, 'Don Quixote'), ' by Miguel de Cervantes in John Ormsby’s 1885 English translation (public domain). The game quotes the opening of Chapter I. In-game books link to free editions at ', el('a', { href: 'https://standardebooks.org', target: '_blank', rel: 'noopener' }, 'Standard Ebooks'), '.')));
   },
   Terms(b) { b.append(el('p', { class: 'fine' }, 'Last updated: ' + LAST_UPDATED), el('div', { class: 'sys-term', html: TERMS })); },
   'Privacy Policy'(b) { b.append(el('p', { class: 'fine' }, 'Last updated: ' + LAST_UPDATED), el('div', { class: 'sys-term', html: PRIVACY })); },

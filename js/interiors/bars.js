@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, hashStr, money, el } from '../core.js';
 import { toast, openModal } from '../ui.js';
-import { scaffold, person, hotspot, patrons, box, sphere, cyl, glowSphere, mirror } from './kit.js';
+import { scaffold, person, hotspot, patrons, box, sphere, cyl, glowSphere, mirror, bookCover } from './kit.js';
 import { openBlackjack } from './cards.js';
 
 const P2 = Math.PI / 2;
@@ -150,13 +150,16 @@ const STACKS = [
   { t: 'Mixing Water & Light', a: 'T. Bellamy', d: 'A beginner\'s guide to watercolors, specifically trees that look like lime sorbet.' },
   { t: 'House Music for Beginners', a: 'D. Halogen', d: 'Four on the floor, key changes, and why the bass is always right.' },
 ];
+const WHITE_FANG_URL = 'https://standardebooks.org/ebooks/jack-london/white-fang';
 export function readWhiteFang() {
   const f = G.state.flags;
   const body = el('div', {},
+    bookCover(WHITE_FANG_URL, 'White Fang', 'Jack London · 1906', { bg: '#2f4a5a' }),
     el('div', { class: 'fine' }, 'Jack London · 1906 · Public domain'),
     el('p', {}, el('i', {}, '"Dark spruce forest frowned on either side the frozen waterway."')),
     el('p', {}, 'Summary: Born wild in the Yukon, a wolf-dog called White Fang survives a brutal life of fights and hunger before a kind man, Weedon Scott, wins his trust. Moved from the Klondike to a sunny home in California, White Fang learns that love can tame even the toughest heart.'),
-    el('p', { class: 'fine' }, 'The librarian has pinned a note to the page: "Dogs at the Hayes Green shelter can read between the lines."'));
+    el('p', { class: 'fine' }, 'The librarian has pinned a note to the page: "Dogs at the Hayes Green shelter can read between the lines."'),
+    el('p', { class: 'fine' }, el('a', { href: WHITE_FANG_URL, target: '_blank', rel: 'noopener' }, '📖 Read the whole book free at Standard Ebooks')));
   if (!f.items_readWhiteFang) { f.items_readWhiteFang = true; G.state.stats.points = (G.state.stats.points || 0) + 5; toast('📚 You read White Fang. +5 points'); G.log({ icon: '📚', cat: 'place', text: 'Read "White Fang" at the Golden Sun Public Library', pts: 5 }); }
   openModal('White Fang', body, { buttons: [{ label: 'Put it back' }] });
 }
