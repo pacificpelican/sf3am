@@ -264,6 +264,47 @@
     "freeway": { "name": "CENTRAL FWY", "width": 26, "foot": 200, "deck": [60, -560], "end": -672, "apron": 30, "clear": 7.5, "open": 0, "backdrop": { "floors": [12, 34], "depth": [40, 60] } }
   },
 
+  "southEdge": {
+    "_notes": "Jagged southern boundary. bounds stays unchanged to preserve the generated city. limitZ extends movement/raster to the new pockets. sections are contiguous west-to-east spans (from,to,z,kind,height); joins close every step. hill sections raise terrain steeply over 18m; woods get dense trees and a back fence; rock sections get granite boulders; tower sections make wide north-facing towers and capped construction corridors from ends. buildings are exact, appended placements. paved rectangles provide shop forecourts; connecting streets are specialRoads.",
+    "limitZ": 1440,
+    "sections": [
+      { "from": -1740, "to": -1460, "z": 1270, "kind": "seawall", "height": 12 },
+      { "from": -1460, "to": -1120, "z": 1350, "kind": "woods", "height": 3 },
+      { "from": -1120, "to": -910, "z": 1260, "kind": "hill", "height": 48 },
+      { "from": -910, "to": -790, "z": 1230, "kind": "wall", "height": 13 },
+      { "from": -790, "to": -630, "z": 1380, "kind": "woods", "height": 3 },
+      { "from": -630, "to": -390, "z": 1270, "kind": "rock", "height": 20 },
+      { "from": -390, "to": -120, "z": 1360, "kind": "hill", "height": 58 },
+      { "from": -120, "to": 120, "z": 1240, "kind": "wall", "height": 14 },
+      { "from": 120, "to": 410, "z": 1340, "kind": "woods", "height": 3 },
+      { "from": 410, "to": 640, "z": 1260, "kind": "rock", "height": 24 },
+      { "from": 640, "to": 980, "z": 1380, "kind": "wall", "height": 15 },
+      { "from": 980, "to": 1710, "z": 1410, "kind": "tower", "height": 90 }
+    ],
+    "ends": [
+      { "at": [-1347.62, 1346], "width": 12, "kind": "rock" },
+      { "at": [-1069.23, 1258], "width": 12, "kind": "hill" },
+      { "at": [-671.35, 1375], "width": 16, "kind": "construction" },
+      { "at": [-536.51, 1268], "width": 12, "kind": "rock" },
+      { "at": [-260.20, 1358], "width": 12, "kind": "hill" },
+      { "at": [281.51, 1336], "width": 12, "kind": "rock" },
+      { "at": [818.47, 1376], "width": 12, "kind": "construction" },
+      { "at": [1095.37, 1388], "width": 21, "kind": "construction" },
+      { "at": [1233.38, 1388], "width": 16, "kind": "jersey" },
+      { "at": [1366.73, 1388], "width": 16, "kind": "construction" },
+      { "at": [1500, 1388], "width": 21, "kind": "jersey" },
+      { "at": [1600, 1388], "width": 16, "kind": "construction" }
+    ],
+    "paved": [[665, 1302, 797, 1314], [844, 1302, 958, 1314], [665, 1354, 797, 1365]],
+    "buildings": [
+      { "key": "pinner_club", "name": "111 Pinner", "sign": "111 PINNER", "style": "industrial", "at": [905, 1332], "w": 48, "d": 36, "floors": 2, "interior": "pinner", "type": "club", "doorLat": -7, "colors": { "body": 4934476, "trim": 10064264, "roof": 2500394, "accent": 9677355, "awning": 4934476 } },
+      { "key": "south_loading", "name": "Pinner Transfer Warehouse", "sign": "PINNER TRANSFER", "style": "industrial", "at": [735, 1332], "w": 80, "d": 36, "floors": 2, "type": "landmark", "colors": { "body": 9067091, "trim": 12499365, "roof": 3817288, "accent": 9677355, "awning": 4934476 } },
+      { "key": "south_supply", "name": "Night Shift Supply", "sign": "NIGHT SHIFT SUPPLY", "style": "shop", "at": [700, 1259], "w": 25, "d": 24, "floors": 2, "interior": "shop", "type": "shop", "shopKind": "hardware", "colors": { "body": 8870228, "trim": 14340546, "roof": 3817288, "accent": 9677355, "awning": 4934476 } },
+      { "key": "south_records", "name": "Dead Wax Electronics & Records", "sign": "DEAD WAX RECORDS", "style": "shop", "at": [945, 1260], "w": 24, "d": 24, "floors": 2, "interior": "shop", "type": "shop", "shopKind": "record", "colors": { "body": 6779253, "trim": 12499365, "roof": 3817288, "accent": 9677355, "awning": 4934476 } },
+      { "key": "south_machine", "name": "SoMa Machine Works", "sign": "SOMA MACHINE WORKS", "style": "industrial", "at": [745, 1364], "w": 72, "d": 18, "floors": 2, "type": "landmark", "colors": { "body": 8420210, "trim": 12499365, "roof": 3817288, "accent": 9677355, "awning": 4934476 } }
+    ]
+  },
+
   "university": {
     "_notes": "The University of the City, built around the fountain in the small park named by 'park'. Buildings are force-placed with placeFree (rot: 0 faces +z/south, PI north, PI/2 east, -PI/2 west). paved = grey paver plaza rects; studentPoints = extra campus walk points per paved rect (every 'spacing' m). props are drawn by js/world/landmarks.js and get colliders in layout.js: benches [x,z,rot], art {kind armillary|arcs, at, rot}, bollards [x0,z0,x1,z1,count], planters [x,z,w,d,rot], rails [x0,z0,x1,z1] (grind-height handrails), sign {at, rot, text}.",
     "park": "Lone Mountain Green",
@@ -323,7 +364,20 @@
     { "name": "Conservatory Dr", "type": "street", "pts": [[-1400,650], [-1405,760], [-1400,860]] },
     { "name": "Windmill Rd", "type": "street", "pts": [[-1400,650], [-1470,570], [-1480,520]] },
     { "name": "Windmill Rd South", "type": "street", "pts": [[-1400,860], [-1470,850]] },
-    { "name": "Twin Peaks Blvd", "type": "street", "pts": [{"g":[8,21]}, [-355,1100], [-330,1070], [-325,1020], [-340,975], [-300,935], [-240,925], [-180,950], [-160,995], [-170,1060], [-200,1100], {"g":[10,21]}] }
+    { "name": "Twin Peaks Blvd", "type": "street", "pts": [{"g":[8,21]}, [-355,1100], [-330,1070], [-325,1020], [-340,975], [-300,935], [-240,925], [-180,950], [-160,995], [-170,1060], [-200,1100], {"g":[10,21]}] },
+    { "name": "Funston Dead End", "type": "street", "pts": [{"g":[1,22]}, [-1347.62,1346]] },
+    { "name": "Cherry Rockfall", "type": "street", "pts": [{"g":[3,22]}, [-1069.23,1258]] },
+    { "name": "Laurel Works", "type": "avenue", "pts": [{"g":[6,22]}, [-671.35,1375]] },
+    { "name": "Presidio Rockfall", "type": "street", "pts": [{"g":[7,22]}, [-536.51,1268]] },
+    { "name": "Baker Hillside", "type": "street", "pts": [{"g":[9,22]}, [-260.20,1358]] },
+    { "name": "Pierce Quarry", "type": "street", "pts": [{"g":[13,22]}, [281.51,1336]] },
+    { "name": "Pinner Street", "type": "street", "pts": [{"g":[17,22]}, [818.47,1290], [818.47,1376]] },
+    { "name": "Pinner Lane", "type": "street", "pts": [[665,1290], [818.47,1290], [970,1290]] },
+    { "name": "Octavia Construction", "type": "blvd", "pts": [{"g":[19,22]}, [1095.37,1388]] },
+    { "name": "Gough Loading", "type": "avenue", "pts": [{"g":[20,22]}, [1233.38,1388]] },
+    { "name": "Franklin Works", "type": "avenue", "pts": [{"g":[21,22]}, [1366.73,1388]] },
+    { "name": "Van Ness Dead End", "type": "blvd", "pts": [{"g":[22,22]}, [1500,1388]] },
+    { "name": "Polk Construction", "type": "avenue", "pts": [{"g":[23,22]}, [1600,1388]] }
   ],
 
   "signals": { "cycle": 24, "greenEach": 9.5, "yellow": 2, "allRed": 0.5, "majorRule": "both-major" },

@@ -4,6 +4,7 @@ import { hash2, fbm, clamp } from './util.js';
 import { buildRoads } from './roads.js';
 import { Colliders, Raster, SURF } from './collide.js';
 import { genLots, finishBuilding } from './lots.js';
+import { buildSouthEdge } from './south.js';
 
 export const CELL = 200, CELL_X0 = -2000, CELL_Z0 = -1500, NCX = 20, NCZ = 15;
 export const cellIndex = (x, z) => {
@@ -25,8 +26,9 @@ export function buildLayout(cfg, terrain) {
 
   const roads = buildRoads(cfg, terrain);
   const { ax, sz, nA, nS, wA, wS } = roads;
-  const colliders = new Colliders(B.minX - 100, B.minZ - 100, B.maxX + 100, B.maxZ + 100, 16);
-  const raster = new Raster(B.minX - 60, B.minZ - 60, B.maxX + 60, B.maxZ + 60, 3);
+  const southLimit = cfg.southEdge?.limitZ ?? B.maxZ;
+  const colliders = new Colliders(B.minX - 100, B.minZ - 100, B.maxX + 100, southLimit + 100, 16);
+  const raster = new Raster(B.minX - 60, B.minZ - 60, B.maxX + 60, southLimit + 60, 3);
   const lots = genLots({ cfg, roads, terrain, colliders, districtAt, rngSeed: seed });
   const { buildings, newB, fillBlock, makeEnterable, kindWeights, regBuilding } = lots;
   const blocks = [], parks = [], trees = [], lamps = [], props = [], plazas = [], pierRects = [];
@@ -420,13 +422,15 @@ export function buildLayout(cfg, terrain) {
     campus = { name: UC.name || 'University of the City', x: fx, z: fz, blk, park: ucPark, buildings: cb, paved, fountain: { x: fx, z: fz, r: fr }, props: P, spacing: UC.spacing || 7, bounds: { x0: blk.x0, z0: blk.z0, x1: blk.x1, z1: blk.z1 } };
   }
 
+  const southEdge = buildSouthEdge(cfg, terrain, { colliders, raster, plazas, placeFree, eastEdge, buildings });
+
   // -------- trees
   const addTree = (x, z, k, s = 1, v = 0.5) => {
     const id = trees.length; trees.push({ x, z, k, s, v });
     colliders.addCircle(x, z, k === TREE.cypress ? 0.5 * s : 0.42 * s, null); return id;
   };
   const treeOK = (x, z, margin = 1.8) => {
-    if (x < B.minX + 3 || x > B.maxX - 3 || z < B.minZ + 3 || z > B.maxZ - 3) return false;
+    if (x < B.minX + 3 || x > B.maxX - 3 || z < B.minZ + 3 || z > southLimit - 3) return false;
     const s = R.get(x, z);
     if (s === SURF.road || s === SURF.pier || s === SURF.bridge || s === SURF.plaza) return false;
     if (terrain.heightAt(x, z) < 1.4 || terrain.lakeAt(x, z)) return false;
@@ -480,6 +484,9 @@ export function buildLayout(cfg, terrain) {
   const ggMask = (x, z) => notIn([-1290, 625, -1010, 775])(x, z) && notIn([-1010, 480, -880, 560])(x, z) && roads.inVoid(x, z);
   wood(-1620, 465, -690, 860, 16, 0.55, [['cypress', 3], ['euc', 3], ['oak', 3], ['pine', 1], ['round', 2]], { mask: ggMask, density: 0.6 });
   wood(-480, 880, -20, 1170, 18, 0.5, [['euc', 5], ['cypress', 2], ['pine', 1]], { mask: (x, z) => (x + 250) ** 2 + (z - 1030) ** 2 > 60 * 60 && terrain.heightAt(x, z) > 10 && R.get(x, z) === SURF.grass && !colliders.overlaps(x, z, 1, 1, 0, 6), density: 0.5 });
+  if (southEdge) for (const s of southEdge.sections.filter(s => s.kind === 'woods')) {
+    wood(s.from + 5, s.z - 45, s.to - 5, s.z + 28, 7, 0.1, [['cypress', 4], ['pine', 4], ['euc', 2]], { density: 0.95 });
+  }
   // marina palms
   for (let x = -740; x < 500; x += 26) if (treeOK(x, -1132, 1)) addTree(x, -1132, TREE.palm, 1.1, hash2(x | 0, 3, 3));
   // wharf lawn under the bluff: a loose row of cypress and palms
@@ -571,5 +578,5 @@ export function buildLayout(cfg, terrain) {
   for (const c of crosswalks) put(null, c.x, c.z, 'crosswalks', c);
   for (const n of signalNodes) put(null, n.x, n.z, 'signals', n);
 
-  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge, campus };
+  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge, southEdge, campus };
 }

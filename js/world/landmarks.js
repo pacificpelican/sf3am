@@ -5,6 +5,7 @@ import { MeshBuilder, shadeHex, hash2, TAU } from './util.js';
 import { R_LIFT, S_LIFT } from './ground.js';
 import { makeSignTexture } from './textures.js';
 import { SURF } from './collide.js';
+import { drawSouthEdge } from './south.js';
 
 const ORANGE = 0xe8602c;
 const dq = (mb, a, b, c, d) => { mb.quad(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]); mb.quad(d[0], d[1], d[2], c[0], c[1], c[2], b[0], b[1], b[2], a[0], a[1], a[2]); };
@@ -26,6 +27,7 @@ export function buildLandmarks(ctx) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false }));
     m.position.set(x, y, z); m.rotation.y = rotY; signMeshes.push(m); group.add(m); return m;
   };
+  drawSouthEdge(L.southEdge, terrain, sm, signMesh);
 
   // ================================================================ Golden Gate Bridge
   {

@@ -1,0 +1,116 @@
+import { expect, test } from '@playwright/test';
+import { gameOrigin, serveGameAssets } from './game-assets.mjs';
+
+test('southern edge seals every step, preserves the city and provides a walkable warehouse club', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await serveGameAssets(page);
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 60_000 });
+  await expect(page.locator('#hud')).toBeVisible();
+  const edge = await page.evaluate(async () => {
+    const G = window.SF3AM;
+    const { buildLayout } = await import('/js/world/layout.js');
+    const { createTerrain } = await import('/js/world/terrain.js');
+    const cfg = await (await fetch('/data/world.json')).json(), oldCfg = structuredClone(cfg);
+    const L = buildLayout(cfg, createTerrain(cfg));
+    const firstNewRoad = oldCfg.specialRoads.findIndex(r => r.name === 'Funston Dead End');
+    oldCfg.specialRoads.splice(firstNewRoad); delete oldCfg.southEdge;
+    const old = buildLayout(oldCfg, createTerrain(oldCfg));
+    const changed = old.buildings.filter(b => {
+      const next = L.buildings.find(n => n.id === b.id);
+      return !next || next.x !== b.x || next.z !== b.z || next.name !== b.name;
+    }).map(b => b.id);
+    const leaks = [];
+    for (const s of L.southEdge.segments) {
+      const dx = s.x1 - s.x0, dz = s.z1 - s.z0, len = Math.hypot(dx, dz);
+      for (let t = 0.05; t < 1; t += 0.05) {
+        const x = s.x0 + dx * t, z = s.z0 + dz * t;
+        const approach = s.kind === 'rock' ? 12 : 2;
+        const p = { x: x + dz / len * approach, z: z - dx / len * approach };
+        if (p.x < cfg.bounds.minX || p.x > cfg.eastEdge.limitX || L.colliders.pointIn(p.x, p.z, false) >= 0) continue;
+        for (let i = 0; i < (approach + 1) / 0.2; i++) {
+          p.x -= dz / len * 0.2; p.z += dx / len * 0.2; L.colliders.resolve(p, 0.45);
+        }
+        if ((p.x - x) * (-dz / len) + (p.z - z) * dx / len > 0.1) leaks.push({ kind: s.kind, x, z, end: p });
+      }
+    }
+    const b = G.world.byKey.pinner_club;
+    let p = { x: G.world.roads.ax[17], z: 1180 };
+    const targets = [{ x: p.x, z: 1290 }, { x: b.door.x, z: 1290 }, b.door];
+    const blocked = [];
+    for (const target of targets) {
+      const steps = Math.ceil(Math.hypot(target.x - p.x, target.z - p.z) / 0.3);
+      const dx = (target.x - p.x) / steps, dz = (target.z - p.z) / steps;
+      for (let i = 0; i < steps; i++) p = { ...G.world.collide(p.x + dx, p.z + dz) };
+      if (Math.hypot(p.x - target.x, p.z - target.z) > 0.5) blocked.push(target);
+    }
+    const hills = cfg.southEdge.sections.filter(s => s.kind === 'hill').map(s => {
+      const x = (s.from + s.to) / 2;
+      return G.world.heightAt(x, s.z + 32) - G.world.heightAt(x, s.z);
+    });
+    const pawn = G.world.buildings.find(b => b.name === 'Painted Pawn');
+    const pawnEast = G.world.buildings.filter(b => b.row === 'N' && b.x > pawn.x && Math.abs(b.z - pawn.z) < 15).sort((a, b) => a.x - b.x)[0];
+    const gapX = (pawn.x + pawn.w / 2 + pawnEast.x - pawnEast.w / 2) / 2;
+    let q = { x: gapX, z: 1180 };
+    for (let i = 0; i < 200; i++) q = { ...G.world.collide(q.x, q.z + 0.3) };
+    const pawnGapStop = q.z - (pawn.z - pawn.d / 2);
+    return { changed, leaks, blocked, hills, bounds: G.world.bounds, pawn: pawn.id, pawnGapStop,
+      woods: L.trees.filter(t => t.z > 1300).length, club: { x: b.x, z: b.z, kind: G.world.pois.find(p => p.key === b.key).kind } };
+  });
+  expect(edge.changed).toEqual([]);
+  expect(edge.leaks).toEqual([]);
+  expect(edge.blocked).toEqual([]);
+  expect(edge.hills.every(h => h > 40)).toBe(true);
+  expect(edge.woods).toBeGreaterThan(100);
+  expect(edge.pawn).toBe('b6612');
+  expect(edge.pawnGapStop).toBeLessThan(6);
+  expect(edge.bounds.maxZ).toBe(1440);
+  expect(edge.club).toEqual({ x: 905, z: 1332, kind: 'club' });
+
+  await page.evaluate(async () => {
+    const G = window.SF3AM;
+    G.clock.hour = 23; await G.mods.interiors.enter(G.world.byKey.pinner_club);
+  });
+  await expect.poll(() => page.evaluate(() => window.SF3AM.interior?.music?.engine?.running)).toBe(true);
+  const room = await page.evaluate(() => {
+    const G = window.SF3AM, r = G.interior;
+    G.player.teleport(r.group.position.x, r.group.position.z, Math.PI);
+    const danced = G.mods.club.api.tryDance();
+    return { name: r.name, kind: r.music.kind, engine: r.music.engine.constructor.name,
+      styles: r.music.track.spec.style, dancers: r.persons.filter(p => p.pose === 'dance').length,
+      danced, dancing: G.player.dancing, hold: G.musicHold,
+      dark: r.mood.hemiI, lasers: r.group.children.filter(o => o.name.startsWith('pinner_laser')).length };
+  });
+  expect(room).toMatchObject({ name: '111 Pinner', kind: 'detroit', engine: 'DetroitEngine', dancers: 7, danced: true, dancing: true, hold: true, lasers: 3 });
+  expect(['techhouse', 'electro', 'deephouse']).toContain(room.styles);
+  expect(room.dark).toBeLessThan(0.9);
+  await expect.poll(() => page.evaluate(() => window.SF3AM.interior.music.engine.level().all)).toBeGreaterThan(0.01);
+  await expect.poll(() => page.evaluate(() => window.SF3AM.interior.group.getObjectByName('pinner_laser_0').material.opacity)).toBeGreaterThan(0.01);
+  await page.evaluate(() => window.SF3AM.interact.list.find(i => i.id === 'pinner_crates').act());
+  await page.getByRole('button', { name: 'Dusty sampler cuts (Newark Path)', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.SF3AM.interior.music.engine.constructor.name)).toBe('NewarkEngine');
+  await expect.poll(() => page.evaluate(() => window.SF3AM.interior.music.engine.level().all)).toBeGreaterThan(0.01);
+  const leaving = await page.evaluate(async () => {
+    const G = window.SF3AM, engine = G.interior.music.engine;
+    await G.mods.interiors.exit();
+    return { stopped: !engine.running, hold: G.musicHold, dancing: G.player.dancing, mode: G.mode };
+  });
+  expect(leaving).toEqual({ stopped: true, hold: false, dancing: false, mode: 'outside' });
+  await page.evaluate(async () => {
+    const G = window.SF3AM;
+    await G.mods.interiors.enter(G.world.byKey.pinner_club);
+  });
+  await expect.poll(() => page.evaluate(() => window.SF3AM.interior?.music?.engine?.running)).toBe(true);
+  await page.evaluate(() => { window.SF3AM.clock.hour = 4; });
+  await expect.poll(() => page.evaluate(() => window.SF3AM.mode)).toBe('outside');
+  await page.evaluate(async () => {
+    const G = window.SF3AM;
+    G.clock.hour = 23; G.state.flags.club_friend = true;
+    await G.mods.interiors.enter(G.world.byKey.foundation_club);
+  });
+  await expect.poll(() => page.evaluate(() => window.SF3AM.mods.club.api.engine?.constructor.name)).toBe('DJEngine');
+  expect(await page.evaluate(() => window.SF3AM.interior.name)).toBe('Foundation Nightclub');
+  await page.evaluate(() => window.SF3AM.mods.interiors.exit());
+  expect(errors).toEqual([]);
+});

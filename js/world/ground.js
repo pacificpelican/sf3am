@@ -35,7 +35,8 @@ export function buildGround(cfg, terrain, L) {
   const SKIRT_H = 6.4;
   const hs = (x, z) => {
     let h = terrain.heightAt(x, z);
-    const t = Math.max(sstep(B.maxX + 60, B.maxX + 380, x), sstep(B.maxZ + 60, B.maxZ + 190, z));
+    const south = L.southEdge?.limitZ ?? B.maxZ;
+    const t = Math.max(sstep(B.maxX + 60, B.maxX + 380, x), sstep(south + 60, south + 190, z));
     return t > 0 ? lerp(h, SKIRT_H, t) : h;
   };
   const cGrass1 = hexc(0x86c74c), cGrass2 = hexc(0x62ad43), cPark1 = hexc(0x7ad23f), cPark2 = hexc(0x55b03a), cPre1 = hexc(0x5e9a3c), cPre2 = hexc(0x437d36);
@@ -52,6 +53,9 @@ export function buildGround(cfg, terrain, L) {
     if (h > 36) out.lerp(cDry, clamp((h - 36) / 40, 0, 0.55) * (0.6 + n * 0.5));
     if (h < 1.7) out.lerp(cSand, clamp((1.7 - h) / 1.2, 0, 1));
     if (inGG && n2 > 0.62) out.lerp(cDry, 0.25);
+    for (const s of L.southEdge?.sections || []) {
+      if (s.kind === 'hill' && x >= s.from && x <= s.to && z > s.z + 5 && z < s.z + 30) out.lerp(cRock, 0.65 + n2 * 0.25);
+    }
     return out;
   };
   const e = 1.5;

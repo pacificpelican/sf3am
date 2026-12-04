@@ -74,7 +74,14 @@ export function createTerrain(cfg) {
   }
 
   function heightAt(x, z) {
-    const hl = landNoCoast(x, z, false);
+    let hl = landNoCoast(x, z, false);
+    for (const s of cfg.southEdge?.sections || []) {
+      if (s.kind !== 'hill' || x < s.from - 12 || x > s.to + 12 || z < s.z) continue;
+      const edge = sstep(s.from - 12, s.from + 12, x) * (1 - sstep(s.to - 12, s.to + 12, x));
+      const foot = s.z + 4 + Math.sin(x * 0.035) * 4 + Math.sin(x * 0.11) * 2;
+      const ridge = 1 + Math.sin(x * 0.037) * 0.12 + Math.sin(x * 0.081) * 0.07;
+      hl += s.height * ridge * edge * sstep(foot, foot + 18, z);
+    }
     const dN = z - coastZ(x), dW = x - (coastWest + 10 * (fbm(z * 0.01, 3, 2, 2) - 0.5));
     const d = dN < dW ? dN : dW;
     if (d > 14) return fills.length ? applyFills(x, z, hl) : hl;

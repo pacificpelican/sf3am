@@ -220,7 +220,7 @@ export async function buildWorld(G) {
   };
   const district = (x, z) => cfg._districtAt(x, z);
   // the east edge (towers, barricades, freeway) is walled by colliders, so movement may run past bounds.maxX up to its limit
-  const minX = B.minX + 1.5, maxX = (L.eastEdge?.limitX ?? B.maxX) - 1.5, minZ = B.minZ + 1.5, maxZ = B.maxZ - 1.5;
+  const minX = B.minX + 1.5, maxX = (L.eastEdge?.limitX ?? B.maxX) - 1.5, minZ = B.minZ + 1.5, maxZ = (L.southEdge?.limitZ ?? B.maxZ) - 1.5;
   const angs = []; for (let i = 0; i < 16; i++) angs.push([Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)]);
   const collide = (x, z, r = 0.45) => {
     _c.x = x < minX ? minX : x > maxX ? maxX : x; _c.z = z < minZ ? minZ : z > maxZ ? maxZ : z;
@@ -440,7 +440,7 @@ export async function buildWorld(G) {
   const parks = L.parks.map(p => ({ name: p.name, x: p.x, z: p.z, w: p.w, d: p.d, kind: p.kind, dogShelter: !!p.dogShelter, plaza: !!p.plaza }));
   const landmarks = { ...lmP };
   const world = {
-    bounds: { minX: B.minX, maxX: B.maxX, minZ: B.minZ, maxZ: B.maxZ },
+    bounds: { minX: B.minX, maxX: B.maxX, minZ: B.minZ, maxZ: L.southEdge?.limitZ ?? B.maxZ },
     heightAt, groundAt, surfaceAt, isWater, district, collide,
     roads, signals, crosswalks: L.crosswalks, sidewalkPoints: swp, randomSidewalkPoint,
     buildings, byKey, byId, landmarks, parks, spawn, pois,

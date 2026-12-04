@@ -42,6 +42,7 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | Map size, terrain, hills, lakes, streets, avenues, districts, parks, building styles, traffic, signals | [`data/world.json`](data/world.json) | Read by [`js/world.js`](js/world.js) and [`js/world/`](js/world/). The city is **generated from `seed`** plus these tables. |
 | Named buildings you can enter | `data/world.json` → `specials` | See [Add a building](#add-a-building). |
 | Landmarks, groves, special roads | `data/world.json` → `landmarks`, `groves`, `specialRoads` | Landmark *models* are code in [`js/world/landmarks.js`](js/world/landmarks.js). |
+| Jagged southern border and the Pinner warehouse pocket | `data/world.json` → `southEdge` | Layout and obstruction meshes in [`js/world/south.js`](js/world/south.js); approach roads in `specialRoads`. |
 | Named people, and the pool for random people | [`data/npcs.json`](data/npcs.json) | `named` = hand-written characters; the rest are name/job/trait pools for ambient NPCs. |
 | What NPCs say | [`data/dialogue.json`](data/dialogue.json) | Greetings, topics, job lines, text-message threads. |
 | Items, prices, shops' stock, drinks, fortunes | [`data/items.json`](data/items.json) | Item *effects* (`fn`) and *icons* (`shape`) are code. |
@@ -55,6 +56,7 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | Phone apps | [`js/apps.js`](js/apps.js), [`js/apps/`](js/apps/) | `registerApp(...)`. |
 | Scaffold radio stations and generated track metadata | [`js/music/scaffold.js`](js/music/scaffold.js) | The app UI reads `CHANNELS`; synthesis lives in the music engines. |
 | Foundation Nightclub DJ music, crowd reactions and DJ mode | [`js/club.js`](js/club.js), [`js/club/engine.js`](js/club/engine.js) | The shared `DJEngine` is also used by Scaffold's electronic and rock stations. |
+| 111 Pinner's gritty room, laser scanner and resident crates | [`js/club/pinner.js`](js/club/pinner.js) | Reuses the Detroit Fire and Newark Path engines; registered as interior `pinner` by `club.js`. |
 | Building interiors | [`js/interiors/`](js/interiors/), [`js/interiors.js`](js/interiors.js) | `registerType(...)`; opening hours in `HOURS`. |
 | Character looks (outfits, hair, hats) | [`js/models/people.js`](js/models/people.js) | `OUT` outfit presets, `SKINS`, `HAIRS`. |
 | Furniture and props used in rooms | [`js/models/props.js`](js/models/props.js) | `makeFurniture(kind)`. |
@@ -64,7 +66,11 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | Colours, HUD, phone styling | [`css/style.css`](css/style.css) | |
 | Original brief and design standards | [`prompt.md`](prompt.md), [`spec/`](spec/) | |
 
-World units are metres. `x` is east–west, `z` is north–south, and a heading of `h` radians faces `(sin h, cos h)`. The playable area is `world.json` → `bounds`.
+World units are metres. `x` is east–west, `z` is north–south, and a heading of `h` radians faces `(sin h, cos h)`. `world.json` → `bounds` sizes the generated grid; `eastEdge.limitX` and `southEdge.limitZ` extend the movement limits without regenerating that grid. The phone map includes the southern extension.
+
+**Southern edge:** `southEdge.sections` is a contiguous west-to-east list of `{from, to, z, kind, height}` spans. Larger `z` makes a deeper explorable pocket; each change in `z` gets a closed return at the shared `x`. Kinds are `seawall`, `woods` (dense trees and a back fence), `hill` (an irregular ridge with a steep 18-metre terrain rise, exposed rock and rockfall at its foot), `rock` (large faceted granite), `wall` (a high back wall that also seals each gap between the last row of buildings with a flush wall at their facades, e.g. beside Painted Pawn), or `tower` (wide north-facing high-rises with varied setbacks and deep footprints). `ends` entries `{at:[x,z], width, kind}` cap approach roads with rocks, steep slopes, concrete barriers (`jersey`) or construction fences; tower corridors have side walls and a building behind the closure. Keep road endpoints aligned with `ends` and keep the last section connected to the east-edge turn. `buildings` uses exact `placeFree` coordinates, sizes, rotation and optional interior/shop fields, and `paved` contains `[x0,z0,x1,z1]` forecourt rectangles. These placements are appended after the old city and campus so existing building IDs and businesses stay intact. Never change `bounds.maxZ` just to deepen a pocket.
+
+**111 Pinner:** `southEdge.buildings` → `pinner_club` is an industrial exterior with `interior: "pinner"` and map category `club`. It opens 8 PM–4 AM (the `HOURS` entry in `interiors.js`), with seven dancing music geeks, DJ Solder and three homebuilt laser lines. The default rotation is three Detroit Fire crates (tech house, electro or deep house) followed by Newark Path's dusty sampler cuts. The DJ's crate interaction can request either engine. Lasers and the DJ's nod follow the actual bass envelope; comma toggles dancing on the floor. The room owns and stops its audio on exit and temporarily holds Scaffold playback via the existing `G.musicHold` mechanism.
 
 ## Recipes
 

@@ -6,6 +6,7 @@ import { ai } from './ai.js';
 import { input } from './input.js';
 import { buildClubRoom, ROOM } from './club/room.js';
 import { DJEngine, noteName } from './club/engine.js';
+import { buildPinnerClub, tryPinnerDance } from './club/pinner.js';
 
 const COVER = 15, DRINK = 8;
 const isOpen = (h = G.clock.hour) => h >= 20 || h < 4;
@@ -35,13 +36,14 @@ function tryRegister() {
   const I = G.mods.interiors;
   if (W.registered || !I || !I.registerType) return false;
   I.registerType('club', buildClub);
+  I.registerType('pinner', buildPinnerClub);
   W.registered = true; return true;
 }
 
 export const api = {
   isOpen, get inDJMode() { return W.djMode; }, get mood() { return M.mood; },
   startDJ: () => startDJ(), endDJ: () => endDJ(), get engine() { return W.eng; },
-  open: () => isOpen(), tryDance: () => tryDance(),
+  open: () => isOpen(), tryDance: () => tryPinnerDance() || tryDance(),
 };
 export { isOpen };
 
@@ -221,6 +223,7 @@ function bouncerTalk() {
 function isClubInterior(it) { return !!it && ((W.group && it.group === W.group) || it.name === 'Foundation Nightclub'); }
 
 function onEnter(it) {
+  if (it?.b?.interior === 'pinner') stopEngine(0.3);
   if (!isClubInterior(it)) return;
   W.inClub = true; W.gateDone = false; W.djMode = false;
   const f = flags(); f.club_visits = (f.club_visits || 0) + 1;
