@@ -6,7 +6,8 @@
     "test": "npm run test:frontend && npm run test:php",
     "test:frontend": "node --test tests/js",
     "test:php": "php tests/php/run.php",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e-slow": "playwright test --workers=1"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"

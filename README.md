@@ -130,6 +130,8 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+On resource-constrained systems, use `npm run test:e2e-slow` to run tests one at a time with a single Playwright worker. The default `npm run test:e2e` keeps its normal parallelism.
+
 The Playwright tests cover a robotaxi ride to Fisherman's Wharf (including the drop-off and fare), Newark Path / Detroit Fire playback in Scaffold (including mocked AI arrangements), and The Pipeline's feed reading, AI commentary and speech lifecycle (using mocked device voices). They use fresh browser contexts and only local game assets, so no running server, PHP account, or AI provider is needed. On Linux, use `npx playwright install --with-deps chromium` if browser system dependencies are missing.
 
 ## Playthroughs and Audits
