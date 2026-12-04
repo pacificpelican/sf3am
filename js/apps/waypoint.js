@@ -4,7 +4,7 @@ import { G, bus, clamp, $ } from '../core.js';
 import { toast } from '../ui.js';
 import { input } from '../input.js';
 
-let beacon = null, pill = null, arrow = null, label = null, lastTxt = '', t = 0, mats = null;
+let beacon = null, pill = null, arrow = null, label = null, lastTxt = '', t = 0, mats = null, arrowDeg = -90;
 
 export function initWaypoint() {
   const hud = $('#hud');
@@ -76,6 +76,11 @@ export function updateWaypoint(dt) {
   pill.classList.toggle('hidden', !!racing || G.mode === 'inside');
   const txt = `${wp.name} · ${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m'}`;
   if (txt !== lastTxt) { lastTxt = txt; label.textContent = txt; }
+  // camera looks along (sin yaw, cos yaw); yaw - th > 0 means the target is to the right.
+  // The ➤ glyph points right at 0°, so subtract 90° to make "straight ahead" point up.
   const th = Math.atan2(dx, dz);
-  arrow.style.transform = `rotate(${(((input.cam.yaw - th) * 180) / Math.PI).toFixed(0)}deg)`;
+  let deg = ((input.cam.yaw - th) * 180) / Math.PI - 90;
+  deg += Math.round((arrowDeg - deg) / 360) * 360; // unwrap so the CSS transition takes the short way round
+  arrowDeg = deg;
+  arrow.style.transform = `rotate(${deg.toFixed(0)}deg)`;
 }
