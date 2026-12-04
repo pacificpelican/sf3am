@@ -232,21 +232,38 @@ export function buildLandmarks(ctx) {
   }
 
   // ================================================================ piers + marina boats
+  const deckY = (p, x, z) => (p.y1 == null ? p.y : p.y + (p.y1 - p.y) * (p.axis === 'x' ? (x - p.x0) / (p.x1 - p.x0) : (z - p.z0) / (p.z1 - p.z0)));
   for (const p of L.pierRects) {
-    const w = p.x1 - p.x0, d = Math.abs(p.z1 - p.z0), cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, y = p.y;
-    sm.c = 0x93724f; sm.box(cx, y - 0.4, cz, w, 0.4, d, 0, true, false);
-    sm.c = 0x4a3a2c; const long = w > d;
-    const n = Math.max(1, Math.ceil((long ? w : d) / 5)), zlo = Math.min(p.z0, p.z1);
-    for (let i = 0; i <= n; i++) for (const s of [-1, 1]) {
-      const x = long ? p.x0 + w * i / n : cx + s * (w / 2 - 0.3), z = long ? cz + s * (d / 2 - 0.3) : zlo + d * i / n;
-      sm.cyl(x, -3, z, 0.22, 0.2, y + 3 - 0.3, 5, 0, false);
-    }
-    if (w >= 3 && d >= 3 && !(w < 5 && d < 5)) {
-      sm.c = 0xe9e2d4;
+    const w = p.x1 - p.x0, d = p.z1 - p.z0, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, y = p.y, long = w > d;
+    const Y = (x, z) => deckY(p, x, z);
+    sm.c = p.deck ?? 0x93724f;
+    if (p.y1 == null) sm.box(cx, y - 0.4, cz, w, 0.4, d, 0, true, false);
+    else dq(sm, [p.x0, Y(p.x0, p.z0), p.z0], [p.x0, Y(p.x0, p.z1), p.z1], [p.x1, Y(p.x1, p.z1), p.z1], [p.x1, Y(p.x1, p.z0), p.z0]);
+    if (p.solid) { // concrete sides down to the ground: a skateable ledge rather than a pile deck
+      sm.c = 0xa8a39a;
+      const side = (ax, az, bx, bz) => dq(sm, [ax, H(ax, az) - 0.3, az], [bx, H(bx, bz) - 0.3, bz], [bx, Y(bx, bz) - 0.02, bz], [ax, Y(ax, az) - 0.02, az]);
+      side(p.x0, p.z0, p.x1, p.z0); side(p.x1, p.z0, p.x1, p.z1); side(p.x1, p.z1, p.x0, p.z1); side(p.x0, p.z1, p.x0, p.z0);
+    } else {
+      sm.c = 0x4a3a2c;
+      const n = Math.max(1, Math.ceil((long ? w : d) / 5));
       for (let i = 0; i <= n; i++) for (const s of [-1, 1]) {
-        const x = long ? p.x0 + w * i / n : cx + s * (w / 2 - 0.1), z = long ? cz + s * (d / 2 - 0.1) : zlo + d * i / n;
-        sm.box(x, y, z, 0.1, 1.0, 0.1, 0, true, false);
-        if (i < n) { const x2 = long ? p.x0 + w * (i + 1) / n : x, z2 = long ? z : zlo + d * (i + 1) / n; sm.beam(x, y + 0.95, z, x2, y + 0.95, z2, 0.07); }
+        const x = long ? p.x0 + w * i / n : cx + s * (w / 2 - 0.3), z = long ? cz + s * (d / 2 - 0.3) : p.z0 + d * i / n;
+        sm.cyl(x, -3, z, 0.22, 0.2, Y(x, z) + 3 - 0.3, 5, 0, false);
+      }
+    }
+    const rails = p.rails ?? (w >= 3 && d >= 3 && !(w < 5 && d < 5) ? (long ? ['-z', '+z'] : ['-x', '+x']) : []);
+    for (const sd of rails) {
+      const alongX = sd[1] === 'z', fixed = sd === '-z' ? p.z0 + 0.1 : sd === '+z' ? p.z1 - 0.1 : sd === '-x' ? p.x0 + 0.1 : p.x1 - 0.1;
+      const a0 = alongX ? p.x0 : p.z0, a1 = alongX ? p.x1 : p.z1, n = Math.max(1, Math.ceil((a1 - a0) / 5));
+      const P = t => (alongX ? [t, fixed] : [fixed, t]), open = t => (p.gaps || []).some(g => t > g[0] && t < g[1]);
+      sm.c = 0xe9e2d4;
+      for (let i = 0; i < n; i++) {
+        const ta = a0 + (a1 - a0) * i / n, tb = a0 + (a1 - a0) * (i + 1) / n;
+        if (open((ta + tb) / 2)) continue;
+        const [xa, za] = P(ta), [xb, zb] = P(tb), ya = Y(xa, za), yb = Y(xb, zb);
+        sm.box(xa, ya, za, 0.1, 1.0, 0.1, 0, true, false); sm.box(xb, yb, zb, 0.1, 1.0, 0.1, 0, true, false);
+        sm.beam(xa, ya + 0.95, za, xb, yb + 0.95, zb, 0.07); sm.beam(xa, ya + 0.5, za, xb, yb + 0.5, zb, 0.04);
+        if (p.railCol) addOBB((xa + xb) / 2, (za + zb) / 2, alongX ? (tb - ta) / 2 : 0.15, alongX ? 0.15 : (tb - ta) / 2, 0);
       }
     }
   }
@@ -260,10 +277,102 @@ export function buildLandmarks(ctx) {
   const bc = [0xf4f0e8, 0x5a3d9a, 0xe27a2c, 0x3b7fb0, 0xf0d9a8, 0x2e7d8a];
   let bi = 0;
   for (const px of [-400, -280, -160, -40, 80, 200]) for (let k = 0; k < 4; k++) { const z = -1203 - k * 11, x = px + 11 + (hash2(bi, 2, 3) - 0.5) * 3; if (hash2(bi++, 7, 3) < 0.8) boat(x, z, Math.PI / 2 + (hash2(bi, 1, 8) - 0.5) * 0.1, bc[bi % 6], hash2(bi, 4, 4) < 0.6); }
-  for (const [x, z] of [[650, -1215], [730, -1225], [830, -1190], [960, -1215]]) boat(x, z, 0.1 * (x % 5), bc[(x | 0) % 6], true);
+  for (const [x, z] of [[650, -1235], [730, -1252], [830, -1222], [1030, -1240], [1160, -1230]]) boat(x, z, 0.1 * (x % 5), bc[(x | 0) % 6], true);
   for (let x = -480; x < 380; x += 14) sm.blob(x, 0.8, -1268, 7, 2.4, 3.6, x, 0x7a7a74, 0xa8a8a0, 0.3, x | 0);
-  signMesh('PIER 39 · SEA LION VIEWING', 9, 1.2, 880, 3.9, -1150.5, Math.PI, { bg: '#2b1d44', fg: '#f6c36a' });
-  lm.marina = { x: -50, z: -1215, w: 800 }; lm.sea_lion_pier = { x: 900, z: -1205 };
+  lm.marina = { x: -50, z: -1215, w: 800 }; lm.sea_lion_pier = { x: cfg.landmarks.sea_lion_pier.x, z: cfg.landmarks.sea_lion_pier.z };
+  // ================================================================ Fisherman's Wharf promenade (old-school 2000s look)
+  if (cfg.wharf) {
+    const wy = 2.42, P = (x, z) => H(x, z) + S_LIFT;
+    // Pier 39 entrance arch, readable from the promenade
+    sm.c = 0x2b1d44; for (const x of [879.6, 892.4]) sm.box(x, wy, -1186, 0.5, 4.6, 0.5, 0, true, false);
+    sm.box(886, wy + 4.4, -1186, 13.4, 0.5, 0.6, 0, true, false);
+    signMesh('PIER 39 · SEA LION VIEWING', 11, 1.3, 886, wy + 5.4, -1185.6, 0, { bg: '#2b1d44', fg: '#f6c36a' });
+    signMesh('SEA LIONS ↓ FLOATS', 3.2, 0.7, 886, wy + 1.3, -1231.4, 0, { bg: '#f6ead0', fg: '#2b1d44' });
+    // crab ship's-wheel sign on a brick pillar
+    {
+      const x = 965, z = -1168, g = P(x, z), cy = g + 6.4, R0 = 2.5;
+      sm.c = 0x8e3b2e; sm.box(x, g, z, 1.6, 4.0, 1.6, 0, true, true); sm.c = 0xd8d0c4; sm.box(x, g + 4.0, z, 1.9, 0.3, 1.9, 0, true, true);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(R0 - 0.2, R0 - 0.2, 0.25, 28), new THREE.MeshStandardMaterial({ color: 0x23406a, roughness: 0.7 }));
+      disc.rotation.x = Math.PI / 2; disc.position.set(x, cy, z); disc.castShadow = true; group.add(disc);
+      sm.c = 0x7a4a24;
+      for (let k = 0; k < 20; k++) { const a0 = k / 20 * TAU, a1 = (k + 1) / 20 * TAU; sm.beam(x + Math.cos(a0) * R0, cy + Math.sin(a0) * R0, z, x + Math.cos(a1) * R0, cy + Math.sin(a1) * R0, z, 0.22); }
+      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; sm.beam(x + Math.cos(a) * R0, cy + Math.sin(a) * R0, z, x + Math.cos(a) * (R0 + 0.9), cy + Math.sin(a) * (R0 + 0.9), z, 0.16); }
+      sm.beam(x, g + 4.3, z, x, cy - R0, z, 0.2);
+      for (const s of [-1, 1]) { // the crab, on both faces
+        const fz = z + s * 0.3;
+        sm.blob(x, cy + 0.2, fz, 1.15, 0.75, 0.3, 0, 0xb8321f, 0xe8552f, 0.05, 7);
+        sm.c = 0xd8442a;
+        for (const sx of [-1, 1]) {
+          for (let l = 0; l < 3; l++) sm.beam(x + sx * 0.8, cy - 0.1 + l * 0.25, fz, x + sx * 1.7, cy - 0.6 + l * 0.15, fz, 0.07);
+          sm.beam(x + sx * 0.7, cy + 0.6, fz, x + sx * 1.3, cy + 1.3, fz, 0.1); sm.blob(x + sx * 1.35, cy + 1.45, fz, 0.32, 0.26, 0.12, 0, 0xb8321f, 0xe8552f, 0.05, 3);
+        }
+        signMesh("FISHERMAN'S WHARF", 3.6, 0.55, x, cy - 1.05, z + s * 0.16, s > 0 ? 0 : Math.PI, { bg: '#23406a', fg: '#f6ead0' });
+        signMesh('OF SAN FRANCISCO', 2.6, 0.4, x, cy + 1.75, z + s * 0.16, s > 0 ? 0 : Math.PI, { bg: '#23406a', fg: '#f6c36a' });
+      }
+      col.addCircle(x, z, 1.3, { landmark: true });
+      lm.wharf_sign = { x, z };
+    }
+    // octagonal info kiosk with a pagoda-ish two-tier roof
+    {
+      const x = 830, z = -1168, g = P(x, z);
+      sm.c = 0x2e6b5a; sm.cyl(x, g, z, 2.4, 2.4, 0.5, 8, TAU / 16, true);
+      sm.c = 0xf2e6c8; sm.cyl(x, g + 0.5, z, 2.3, 2.3, 2.3, 8, TAU / 16, true);
+      sm.c = 0x2e6b5a; sm.cyl(x, g + 2.8, z, 3.3, 1.6, 0.9, 8, TAU / 16, true); sm.cyl(x, g + 3.7, z, 1.9, 0.2, 1.3, 8, TAU / 16, true);
+      sm.c = 0xd9a441; sm.cyl(x, g + 5.0, z, 0.12, 0.05, 0.8, 5, 0, true);
+      signMesh('INFO · TICKETS', 2.6, 0.55, x, g + 2.0, z + 2.32, 0, { bg: '#2e6b5a', fg: '#f6ead0' });
+      signMesh('INFO · TICKETS', 2.6, 0.55, x, g + 2.0, z - 2.32, Math.PI, { bg: '#2e6b5a', fg: '#f6ead0' });
+      col.addCircle(x, z, 2.5, { landmark: true });
+    }
+    // ferry gate #3: galvanized pipe frame + chain-link fence across the ferry pier, gulls on the top rail
+    {
+      const fx = 1206, z = -1191, gy = wy, half = 8, open = 2.6;
+      sm.c = 0x9aa0a6;
+      for (const x of [fx - half + 0.2, fx - open, fx + open, fx + half - 0.2]) sm.cyl(x, gy, z, 0.09, 0.09, 3.0, 6, 0, true);
+      for (const x of [fx - open, fx + open]) sm.cyl(x, gy + 3.0, z, 0.09, 0.09, 1.6, 6, 0, true);
+      sm.beam(fx - open, gy + 4.5, z, fx + open, gy + 4.5, z, 0.09);
+      const mesh = new THREE.MeshStandardMaterial({ color: 0xb8bec4, transparent: true, opacity: 0.38, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4, depthWrite: false });
+      for (const s of [-1, 1]) {
+        const xa = fx + s * open, xb = fx + s * (half - 0.2), cx = (xa + xb) / 2, wd = Math.abs(xb - xa);
+        sm.beam(xa, gy + 3.0, z, xb, gy + 3.0, z, 0.06); sm.beam(xa, gy + 0.1, z, xb, gy + 0.1, z, 0.05);
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(wd, 2.9), mesh); pl.position.set(cx, gy + 1.55, z); group.add(pl);
+        addOBB(cx, z, wd / 2, 0.15, 0);
+      }
+      signMesh('BAY & GULL FLEET · GATE 3', 4.8, 0.9, fx, gy + 3.6, z + 0.05, 0, { bg: '#1f3a6a', fg: '#f6c36a' });
+      for (const [gx, gz] of [[fx - 6.5, z], [fx - 3.8, z], [fx - 1.1, z], [fx + 1.7, z], [fx + 5.2, z]]) {
+        const top = Math.abs(gx - fx) < open ? gy + 4.6 : gy + 3.08;
+        sm.blob(gx, top + 0.12, gz, 0.16, 0.14, 0.28, hash2(gx | 0, 1, 2) * 3, 0xf4f4f0, 0xffffff, 0.02, gx | 0);
+        sm.blob(gx, top + 0.3, gz + 0.16, 0.08, 0.08, 0.09, 0, 0xf4f4f0, 0xffffff, 0.02, 3);
+        sm.c = 0x8a8e94; sm.box(gx, top + 0.16, gz - 0.02, 0.34, 0.06, 0.18, 0, true, false);
+      }
+      // docked ferry
+      const by = 0.2, bz = -1276;
+      sm.blob(fx, by + 0.7, bz, 4.2, 1.5, 12, 0, 0x1f3a6a, 0x2e5a9a, 0.04, 5);
+      sm.c = 0xf4f0e8; sm.box(fx, by + 1.6, bz + 1, 7, 2.2, 14, 0, true, true); sm.box(fx, by + 3.8, bz + 2, 5.6, 1.8, 8, 0, true, true);
+      sm.c = 0xf6c36a; sm.box(fx, by + 3.0, bz + 1, 7.05, 0.25, 14.05, 0, true, false);
+      addOBB(fx, bz, 4.3, 12, 0);
+    }
+    // obstructions & ledges for skating / bike lines: bollards at the pier heads, planters, benches facing the bay
+    const piers = [580, 680, 780, 886, 1106];
+    for (const px of piers) for (const s of [-1, 1]) {
+      const x = px + s * 7, z = -1179.5, g = P(x, z);
+      sm.c = 0x2a2a30; sm.cyl(x, g, z, 0.28, 0.24, 0.85, 8, 0, true); sm.c = 0xf2b632; sm.cyl(x, g + 0.62, z, 0.25, 0.25, 0.1, 8, 0, false);
+      col.addCircle(x, z, 0.32, { landmark: true });
+    }
+    const planter = (x, z, w2, d2) => {
+      const g = P(x, z);
+      sm.c = 0xb9b2a6; sm.box(x, g, z, w2, 0.6, d2, 0, true, true);
+      sm.blob(x, g + 0.85, z, w2 * 0.42, 0.45, d2 * 0.42, 0, 0x3f7a3a, 0x5fa84a, 0.25, x | 0);
+      addOBB(x, z, w2 / 2, d2 / 2, 0);
+    };
+    for (const [x, z, w2, d2] of [[800, -1158, 5, 1.6], [860, -1158, 5, 1.6], [944, -1160, 1.6, 5], [990, -1157, 5, 1.6], [618, -1166, 4, 1.6], [742, -1166, 4, 1.6], [1145, -1167, 4, 1.6], [1188, -1167, 4, 1.6]]) planter(x, z, w2, d2);
+    const bench = (x, z) => {
+      const g = P(x, z);
+      sm.c = 0x6a4a2e; sm.box(x, g + 0.42, z, 2.2, 0.1, 0.55, 0, true, false); sm.box(x, g + 0.5, z + 0.25, 2.2, 0.45, 0.08, 0, true, false);
+      sm.c = 0x2a2833; for (const s of [-0.9, 0.9]) sm.box(x + s, g, z, 0.1, 0.42, 0.45, 0, true, false);
+      addOBB(x, z, 1.1, 0.3, 0);
+    };
+    for (let x = 542; x < 1250; x += 24) if (!piers.concat([1206]).some(px => Math.abs(px - x) < 11) && Math.abs(x - 965) > 6) bench(x, -1176);
+  }
   lm.sharon_meadow = { x: cfg.landmarks.sharon_meadow.x, z: cfg.landmarks.sharon_meadow.z };
 
   {

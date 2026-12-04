@@ -221,6 +221,11 @@ export function buildGround(cfg, terrain, L) {
     walkStrip(blk.x0 - SW, blk.z0 - SW, blk.x1 + SW, blk.z0, '-z', concrete); walkStrip(blk.x0 - SW, blk.z1, blk.x1 + SW, blk.z1 + SW, '+z', concrete);
     walkStrip(blk.x0 - SW, blk.z0, blk.x0, blk.z1, '-x', concrete); walkStrip(blk.x1, blk.z0, blk.x1 + SW, blk.z1, '+x', concrete);
   }
+  // free-standing paved areas (e.g. the Fisherman's Wharf promenade), tiled to follow terrain
+  for (const p of L.plazas || []) {
+    const c = hexc(p.col ?? 0xf0d8b0);
+    for (let x = p.x0; x < p.x1; x += 30) for (let z = p.z0; z < p.z1; z += 30) walkStrip(x, z, Math.min(x + 30, p.x1), Math.min(z + 30, p.z1), null, c);
+  }
 
   // park paths: crossing gravel paths + central circle
   const pathC = hexc(0xe6d3a4);

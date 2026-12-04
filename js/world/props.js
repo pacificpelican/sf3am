@@ -69,8 +69,15 @@ export function buildProps(L, terrain, cfg) {
     const o = get(ci), mb = o.mb;
     for (const t of c.trees) addTree(mb, t, terrain);
     for (const lp of c.lamps) {
-      const y = terrain.heightAt(lp.x, lp.z) + S_LIFT;
-      mb.tile = 0; mb.c = 0x2a2833; mb.cyl(lp.x, y, lp.z, 0.11, 0.07, 5.4, 5, 0, false);
+      const y = terrain.heightAt(lp.x, lp.z) + S_LIFT, wharf = lp.style === 'wharf';
+      mb.tile = 0; mb.c = wharf ? 0x1f4a35 : 0x2a2833; mb.cyl(lp.x, y, lp.z, wharf ? 0.14 : 0.11, 0.07, 5.4, wharf ? 8 : 5, 0, false);
+      if (wharf) {
+        mb.cyl(lp.x, y, lp.z, 0.24, 0.16, 0.7, 8, 0, true);
+        mb.beam(lp.x, y + 4.1, lp.z, lp.x + 0.75, y + 4.1, lp.z, 0.04); mb.beam(lp.x, y + 2.7, lp.z, lp.x + 0.75, y + 2.7, lp.z, 0.04);
+        mb.c = lp.banner ? 0xb8321f : 0x23406a; mb.box(lp.x + 0.42, y + 2.75, lp.z, 0.62, 1.3, 0.03, 0, true, false);
+        mb.c = 0xf6c36a; mb.box(lp.x + 0.42, y + 3.35, lp.z, 0.62, 0.12, 0.035, 0, false, false);
+        mb.c = 0x1f4a35;
+      }
       const hx = lp.x + lp.dx * 1.2, hz = lp.z + lp.dz * 1.2;
       mb.beam(lp.x, y + 5.3, lp.z, hx, y + 5.5, hz, 0.1);
       o.lamps.c = 0xffd9a0; o.lamps.box(hx, y + 5.38, hz, 0.5, 0.14, 0.5, 0, false, true);

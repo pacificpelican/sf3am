@@ -59,14 +59,29 @@ export function createTerrain(cfg) {
   }
   for (const l of lakes) l.level = landNoCoast(l.x, l.z, true) - 0.4;
 
+  // Landfill (world.json terrain.fills): raises low ground inside a rect to h. Outside it drops back to the natural height within
+  // one `edge` (default one 6.25 m terrain-mesh step), so grid-aligned rects get a crisp seawall a deck apron can cover.
+  const fills = (T.fills || []).map(f => ({ ...f, edge: f.edge ?? 6.25 }));
+  function applyFills(x, z, h) {
+    for (let i = 0; i < fills.length; i++) {
+      const f = fills[i];
+      if (h >= f.h) continue;
+      const d = Math.max(f.x0 - x, x - f.x1, f.z0 - z, z - f.z1, 0);
+      if (d >= f.edge) continue;
+      h = d <= 0 ? f.h : lerp(f.h, h, d / f.edge);
+    }
+    return h;
+  }
+
   function heightAt(x, z) {
     const hl = landNoCoast(x, z, false);
     const dN = z - coastZ(x), dW = x - (coastWest + 10 * (fbm(z * 0.01, 3, 2, 2) - 0.5));
     const d = dN < dW ? dN : dW;
-    if (d > 14) return hl;
+    if (d > 14) return fills.length ? applyFills(x, z, hl) : hl;
     const L = sstep(-4, 14, d);
     const sea = Math.max(-9, -1.8 + Math.min(0, d) * 0.06);
-    return L * hl + (1 - L) * sea;
+    const h = L * hl + (1 - L) * sea;
+    return fills.length ? applyFills(x, z, h) : h;
   }
 
   function lakeAt(x, z) {
@@ -77,5 +92,5 @@ export function createTerrain(cfg) {
     return null;
   }
 
-  return { heightAt, coastZ, lakes, lakeAt, hills, rawHeight: raw };
+  return { heightAt, coastZ, lakes, lakeAt, hills, fills, rawHeight: raw };
 }

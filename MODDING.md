@@ -361,7 +361,22 @@ With the AI engine the business owners (and Bloopy) answer live; the JSON is the
 - **Park**: `world.json` → `smallParks` (`name`, `at: [x, z]`, optional `dogShelter`) or `bigParks` (`name`, `x`, `z`, `w`, `d`). Parks automatically become map POIs.
 - **Landmark data**: add an entry to `landmarks` (`{ x, z, … }`) so NPCs and races can refer to it by name. Drawing a new 3D landmark is code in [`js/world/landmarks.js`](js/world/landmarks.js), and a map point for it is added where POIs are built in [`js/world.js`](js/world.js) (`addPoi(name, x, z, 'landmark')`).
 - **Trees**: `groves` (`name`, centre, `rMin`/`rMax`, `n`, `kinds`).
-- **Terrain**: `terrain` has `hills`, `valleys`, `flatten` pads (for flat places like the polo field) and `lakes`.
+- **Terrain**: `terrain` has `hills`, `valleys`, `flatten` pads (for flat places like the polo field), `lakes`, and `fills` (`{ name, x0, z0, x1, z1, h, edge? }`): landfill that raises any ground lower than `h` inside the rect and blends back to natural height within `edge` metres (default 6.25). Fills can extend the shore into the bay.
+- **Fisherman's Wharf**: `world.json` → `wharf` controls the waterfront rebuild:
+  - `clear: [x0, z0, x1, z1]`: generated (non-`specials`) buildings inside it are removed.
+  - `paved`: plaza rects drawn in `paveColor` on top of the `wharf_landfill` fill.
+  - `lamps: { x: [from, to, step], z: [rows] }`: green banner lamp posts.
+  - `buildings`: hand-placed waterfront buildings. They use the same fields as a `free` special (`at`, `w`, `d`, `rot` default π so they face the water, `floors`, `style`, `colors`, `sign`). An `interior` makes a building enterable.
+  
+  Piers, ramps, the seawall rail and the sea-lion floats are `addPier(x0, z0, x1, z1, y, opts)` calls in [`js/world/layout.js`](js/world/layout.js). The options are:
+  - `y1` + `axis` (`'x'`/`'z'`): a sloped ramp from `y` to `y1`.
+  - `solid`: concrete sides instead of piles.
+  - `rails`: sides such as `['-z', '+x']`.
+  - `gaps`: open spans along a rail.
+  - `railCol`: railings block movement.
+  - `deck`: colour.
+  
+  Earlier rects win where they overlap. The props (crab wheel sign, kiosk, ferry gate, benches, planters, bollards) are drawn in [`js/world/landmarks.js`](js/world/landmarks.js).
 - **Streets**: `avenues` (north–south, `x`) and `streets` (east–west, `z`), each with a `type` that maps to `roadWidth`. `specialRoads` are hand-drawn curves (`pts`), e.g. Lincoln Blvd.
 - **Districts**: `districts` are `rect: [x0, z0, x1, z1]`. Later entries win where they overlap; they drive building style mix, shop mix, NPC names and the HUD label.
 

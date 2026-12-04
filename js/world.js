@@ -152,7 +152,16 @@ export async function buildWorld(G) {
   // ------------------------------------------------------------------ queries
   const _c = { x: 0, z: 0 };
   const piers = L.pierRects, bridge = L.bridge;
-  const pierY = (x, z) => { for (let i = 0; i < piers.length; i++) { const p = piers[i]; if (x >= p.x0 && x <= p.x1 && z >= Math.min(p.z0, p.z1) && z <= Math.max(p.z0, p.z1)) return p.y; } return null; };
+  const pierY = (x, z) => {
+    for (let i = 0; i < piers.length; i++) {
+      const p = piers[i];
+      if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
+      if (p.y1 == null) return p.y;
+      const t = p.axis === 'x' ? (x - p.x0) / (p.x1 - p.x0) : (z - p.z0) / (p.z1 - p.z0);
+      return p.y + (p.y1 - p.y) * t;
+    }
+    return null;
+  };
   const heightAt = (x, z) => terrain.heightAt(x, z);
   // The surface raster is 3 m coarse and its lot-side cell is painted grass, so the inner part of a 3.5 m sidewalk reads as lawn
   // and characters sank 0.22 m below the visible pavement. Near sidewalks, test the real strips (same rects as ground.js walkStrip).
@@ -403,8 +412,8 @@ export async function buildWorld(G) {
     pigeons: [zone(lmP.japan_tower.x, lmP.japan_tower.z, 40), zone(0, -1140, 50), zone(480, 610, 40), zone(hg ? hg.cx : 330, hg ? hg.cz : 800, 30), zone(apt.door.x, apt.door.z, 25), zone(-250, 1110, 40), zone(1100, 800, 40), zone(500, 360, 30), zone(-600, 1000, 30)],
     seagulls: [zone(-100, -1190, 90), zone(700, -1190, 80), zone(900, -1200, 60), zone(1150, -1190, 60), zone(-1400, -1150, 80), zone(0, -1140, 60), zone(-1300, 640, 60)],
     raccoons: [zone(-1100, -800, 160), zone(-1000, -450, 100), zone(-1200, 650, 130), zone(-250, 1060, 70), zone(-520, -90, 50), zone(500, -640, 40), zone(-60, 700, 40)],
-    pelicans: [zone(-300, -1230, 60), zone(100, -1235, 60), zone(630, -1215, 50), zone(900, -1230, 40), zone(1150, -1210, 50)],
-    sealions: [zone(910, -1205, 14), zone(960, -1230, 10), zone(-420, -1262, 20), zone(330, -1262, 15)],
+    pelicans: [zone(-300, -1230, 60), zone(100, -1235, 60), zone(630, -1240, 50), zone(900, -1270, 40), zone(1150, -1240, 50)],
+    sealions: [zone(910, -1259, 14), zone(960, -1283, 10), zone(-420, -1262, 20), zone(330, -1262, 15)],
     coyotes: [zone(-1100, -800, 200), zone(-1000, 700, 160), zone(-250, 1070, 70), zone(-1350, 650, 90)],
     squirrels: [zone(-1100, 650, 120), zone(-1100, -700, 120), zone(500, 610, 40), zone(-60, 700, 40)],
     cats: [zone(apt.door.x, apt.door.z, 90), zone(-400, 1100, 120), zone(300, 300, 120)],

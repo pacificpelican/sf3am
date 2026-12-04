@@ -152,6 +152,14 @@ export function buildLayout(cfg, terrain) {
     finishBuilding(b, terrain);
     return b;
   }
+  // Fisherman's Wharf rebuild (world.json "wharf"): drop the generated waterfront strip so the landfill promenade, piers and
+  // curated old-school buildings (placed further down) have room. Removing after generation keeps every other building's id/rng intact.
+  const WH = cfg.wharf;
+  if (WH && WH.clear) {
+    const [cx0, cz0, cx1, cz1] = WH.clear, gone = new Set(buildings.filter(b => !b.key && b.x > cx0 && b.x < cx1 && b.z > cz0 && b.z < cz1));
+    for (let i = buildings.length - 1; i >= 0; i--) if (gone.has(buildings[i])) buildings.splice(i, 1);
+    for (const blk of blocks) if (blk.buildings.length) blk.buildings = blk.buildings.filter(b => !gone.has(b));
+  }
   for (const b of buildings) regBuilding(b);
 
   // -------- raster bake
@@ -249,19 +257,46 @@ export function buildLayout(cfg, terrain) {
   // yacht club on Marina Green + wharf tourist strip handled by virtual blocks
   placeFree('cafe', -190, -1152, 20, 12, Math.PI, { floors: 2, name: 'Marina Yacht Club', sign: 'MARINA YACHT CLUB', interior: 'cafe', type: 'cafe', force: true });
   placeFree('cafe', 120, -1148, 14, 10, Math.PI, { floors: 1, name: 'Harbor Light Cafe', sign: 'HARBOR LIGHT CAFE', interior: 'cafe', type: 'cafe', force: true });
+  // Fisherman's Wharf promenade: paved landfill + curated waterfront buildings (world.json "wharf")
+  if (WH) {
+    for (const p of WH.paved || []) { plazas.push({ x0: p[0], z0: p[1], x1: p[2], z1: p[3], col: WH.paveColor ?? 0xd6cfc2 }); R.fillRect(p[0], p[1], p[2], p[3], SURF.plaza); }
+    for (const s of WH.buildings || []) {
+      const b = placeFree(s.style, s.at[0], s.at[1], s.w, s.d, s.rot ?? Math.PI, { force: true, floors: s.floors || 2, name: s.name, sign: s.sign, interior: s.interior, type: s.type, shopKind: s.shopKind, colors: s.colors, key: s.key });
+      if (!b) continue;
+      b.enterable = !!s.interior; if (!s.interior) b.type = s.type || 'landmark';
+      b.wharf = true;
+      if (s.doorLat != null) { b.doorLat = s.doorLat; finishBuilding(b, terrain); }
+    }
+  }
 
   // -------- piers (registered for raster/groundAt)
-  const addPier = (xa, za, xb, zb, y) => { const x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), z0 = Math.min(za, zb), z1 = Math.max(za, zb); pierRects.push({ x0, z0, x1, z1, y }); R.fillRect(x0, z0, x1, z1, SURF.pier); };
+  // o: y1+axis ('x'|'z') = sloped ramp (y at the low-coordinate end, y1 at the high end); rails = sides to rail ('-x','+x','-z','+z');
+  // gaps = [a,b] spans along a railed side left open; railCol = railings block movement; solid = concrete sides instead of piles.
+  const addPier = (xa, za, xb, zb, y, o = {}) => { const x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), z0 = Math.min(za, zb), z1 = Math.max(za, zb); pierRects.push({ x0, z0, x1, z1, y, ...o }); R.fillRect(x0, z0, x1, z1, SURF.pier); };
   // marina harbor: pile piers from the green out into the basin + breakwater walk
   for (const px of [-400, -280, -160, -40, 80, 200, 300]) addPier(px - 2.2, -1192, px + 2.2, -1250, 1.7);
   addPier(-460, -1262, 360, -1257, 2.2);
-  // wharf piers + sea lion deck
-  for (const px of [580, 680, 780]) addPier(px - 5, -1150, px + 5, -1240, 1.9);
-  addPier(880, -1150, 892, -1195, 1.9);
-  addPier(860, -1218, 960, -1192, 0.6);
-  addPier(930, -1240, 990, -1222, 0.55);
-  addPier(1100, -1150, 1112, -1230, 1.9);
-  addPier(1200, -1150, 1212, -1215, 1.9);
+  // wharf: ramps/decks first (pierY takes the first rect that matches), then the seawall apron, piers and sea lion floats
+  const wy = 2.42; // landfill (2.2) + sidewalk lift, so the apron and piers sit flush with the promenade paving
+  const wharfPiers = [580, 680, 780, 886, 1106, 1206], ferryX = 1206;
+  // skate/bike quirks: raised boardwalk with ramps, a cannery loading dock, and the gangway down to the sea lion floats
+  addPier(1008, -1178, 1080, -1163, wy + 1.2, { solid: true, rails: ['-z'], deck: 0x8a6a48 });
+  addPier(992, -1178, 1008, -1163, wy, { y1: wy + 1.2, axis: 'x', solid: true, rails: [], deck: 0x8a6a48 });
+  addPier(1080, -1178, 1096, -1163, wy + 1.2, { y1: wy, axis: 'x', solid: true, rails: [], deck: 0x8a6a48 });
+  addPier(528, -1166, 572, -1159, wy + 0.7, { solid: true, rails: [], deck: 0x9a968e });
+  addPier(528, -1174, 572, -1166, wy, { y1: wy + 0.7, axis: 'z', solid: true, rails: [], deck: 0x9a968e });
+  addPier(883, -1246, 889, -1232, 0.62, { y1: wy, axis: 'z', rails: ['-x', '+x'] });
+  // seawall apron around the landfill (covers its drop-off); railings block the water except at the pier heads
+  const gaps = wharfPiers.map(px => (px === ferryX ? [px - 8, px + 8] : px === 886 ? [px - 6, px + 6] : [px - 5, px + 5]));
+  addPier(512.5, -1187.5, 1268.75, -1181.25, wy, { rails: ['-z'], gaps, railCol: true });
+  addPier(512.5, -1181.25, 518.75, -1147.5, wy, { rails: ['-x'], railCol: true });
+  addPier(1262.5, -1181.25, 1268.75, -1131.25, wy, { rails: ['+x'], railCol: true });
+  for (const px of [580, 680, 780]) addPier(px - 5, -1187.5, px + 5, -1275, wy);
+  addPier(880, -1187.5, 892, -1232, wy);
+  addPier(1100, -1187.5, 1112, -1265, wy);
+  addPier(ferryX - 8, -1187.5, ferryX + 8, -1262, wy);
+  addPier(860, -1272, 960, -1246, 0.6, { rails: [], deck: 0x8c867c });
+  addPier(930, -1294, 990, -1272, 0.55, { rails: [], deck: 0x8c867c });
   // golden gate bridge deck (walkable approach)
   const bridge = { x0: -1514, x1: -1486, zFrom: -1236, zTo: -1330, y: 25.35 };
   R.fillRect(bridge.x0, bridge.zTo, bridge.x1, bridge.zFrom, SURF.bridge);
@@ -328,6 +363,8 @@ export function buildLayout(cfg, terrain) {
   wood(-480, 880, -20, 1170, 18, 0.5, [['euc', 5], ['cypress', 2], ['pine', 1]], { mask: (x, z) => (x + 250) ** 2 + (z - 1030) ** 2 > 60 * 60 && terrain.heightAt(x, z) > 10 && R.get(x, z) === SURF.grass && !colliders.overlaps(x, z, 1, 1, 0, 6), density: 0.5 });
   // marina palms
   for (let x = -740; x < 500; x += 26) if (treeOK(x, -1132, 1)) addTree(x, -1132, TREE.palm, 1.1, hash2(x | 0, 3, 3));
+  // wharf lawn under the bluff: a loose row of cypress and palms
+  if (WH) for (let x = 532; x < 1255; x += 21) { const z = -1124 + (hash2(x | 0, 9, 4) - 0.5) * 8; if (treeOK(x, z, 2)) addTree(x, z, hash2(x | 0, 5, 4) < 0.4 ? TREE.palm : TREE.cypress, 0.9 + hash2(x | 0, 6, 4) * 0.4, hash2(x | 0, 7, 4)); }
   // hand-placed groves (world.json "groves"): a ring of trees around a spot, leaving the middle open
   for (const g of cfg.groves || []) {
     const gr = new RNG(cfg.seed ^ (g.x | 0) ^ ((g.z | 0) << 8));
@@ -346,6 +383,14 @@ export function buildLayout(cfg, terrain) {
     const L = (x, z, dx, dz) => lamps.push({ x, z, dx, dz });
     for (let t = b.x0 + 14; t < b.x1 - 10; t += 38) { L(t, b.z0 - 0.7, 0, -1); L(t + 19, b.z1 + 0.7, 0, 1); }
     for (let t = b.z0 + 14; t < b.z1 - 10; t += 40) { L(b.x0 - 0.7, t + 8, -1, 0); L(b.x1 + 0.7, t + 20, 1, 0); }
+  }
+  // wharf promenade: old-school green banner lamps along the seawall, skipping the pier heads
+  if (WH && WH.lamps) {
+    const [lx0, lx1, step] = WH.lamps.x;
+    for (const lz of WH.lamps.z) for (let x = lx0; x <= lx1; x += step) {
+      if (wharfPiers.some(px => Math.abs(px - x) < 9)) continue;
+      if (!colliders.overlaps(x, lz, 0.3, 0.3, 0, 0.6)) { lamps.push({ x, z: lz, dx: 0, dz: lz < -1170 ? -1 : 1, style: 'wharf', banner: (x / step | 0) & 1 }); colliders.addCircle(x, lz, 0.25, null); }
+    }
   }
   // -------- signal poles & crosswalks
   const crosswalks = [];
@@ -389,6 +434,7 @@ export function buildLayout(cfg, terrain) {
     for (let t = 6; t < e.len; t += 20) for (const s of [-1, 1]) spt(A.x + e.dx * t - e.dz * s * (e.width / 2 + 2), A.z + e.dz * t + e.dx * s * (e.width / 2 + 2), 'park');
   }
   for (const p of parks) if (p.kind === 'big') { const n = Math.floor(p.w * p.d / 14000); for (let k = 0; k < n; k++) { const x = p.x + (trng.next() - 0.5) * p.w, z = p.z + (trng.next() - 0.5) * p.d; if (R.get(x, z) === SURF.park && !colliders.overlaps(x, z, 0.5, 0.5, 0, 0.5) && terrain.heightAt(x, z) > 1.5 && !terrain.lakeAt(x, z)) spt(x, z, 'park'); } }
+  for (const p of plazas) for (let x = p.x0 + 5; x < p.x1 - 3; x += 13) for (let z = p.z0 + 4; z < p.z1 - 3; z += 11) spt(x, z, 'plaza');
   const pts = sidewalkPoints.filter(p => { const s = R.get(p.x, p.z); return s !== SURF.road && terrain.heightAt(p.x, p.z) > 1.2 && !colliders.overlaps(p.x, p.z, 0.3, 0.3, 0, 0.3); });
 
   // -------- cell lists

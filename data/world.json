@@ -52,6 +52,9 @@
       { "name": "Stow Lake", "x": -1010, "z": 810, "rx": 60, "rz": 40, "depth": 2.6 },
       { "name": "Chain of Lakes", "x": -1360, "z": 610, "rx": 50, "rz": 26, "depth": 2.2 },
       { "name": "Marina Pond", "x": 10, "z": -1060, "rx": 30, "rz": 14, "depth": 1.8 }
+    ],
+    "fills": [
+      { "name": "wharf_landfill", "x0": 518.75, "z0": -1181.25, "x1": 1262.5, "z1": -1112, "h": 2.2 }
     ]
   },
 
@@ -227,6 +230,26 @@
     ] }
   ],
 
+  "wharf": {
+    "_notes": "Fisherman's Wharf rebuild. clear = [x0,z0,x1,z1] rect whose generated (non-special) buildings are removed; paved = plaza rects on the terrain.fills landfill; buildings are hand-placed with placeFree (rot defaults to PI = facing the water; interior makes them enterable). Piers, ramps, the seawall apron and landmarks live in js/world/layout.js + landmarks.js.",
+    "clear": [518, -1182, 1263, -1104],
+    "paveColor": 14077890,
+    "paved": [[518.75, -1181.25, 1262.5, -1136], [676, -1136, 684, -1111.5], [882, -1136, 890, -1111.5], [1102, -1136, 1110, -1111.5]],
+    "lamps": { "x": [530, 1250, 24], "z": [-1177.5, -1162.5] },
+    "buildings": [
+      { "name": "Old Pier Cannery", "sign": "OLD PIER CANNERY", "style": "industrial", "at": [549, -1148], "w": 34, "d": 20, "floors": 2, "type": "landmark", "colors": { "body": 9321262, "trim": 15260864, "roof": 4868690, "accent": 14842412, "awning": 3042138 } },
+      { "name": "Lucky Gull Crab Stand", "sign": "LUCKY GULL CRAB", "style": "cafe", "at": [601, -1154], "w": 12, "d": 10, "floors": 1, "interior": "cafe", "type": "cafe", "shopKind": "cafe", "colors": { "body": 15918792, "trim": 16183782, "roof": 3824250, "accent": 14174778, "awning": 14174778 } },
+      { "name": "Wharf Curio & Tees", "sign": "WHARF CURIO & TEES", "style": "shop", "at": [641, -1151], "w": 18, "d": 16, "floors": 2, "interior": "shop", "type": "shop", "shopKind": "curio" },
+      { "name": "Sixpence Penny Arcade", "sign": "SIXPENCE PENNY ARCADE", "style": "industrial", "at": [718, -1150], "w": 30, "d": 20, "floors": 1, "interior": "museum", "type": "museum", "colors": { "body": 3042138, "trim": 15918792, "roof": 4868690, "accent": 14842412, "awning": 14174778 } },
+      { "name": "Sourdough Bowl Bakery", "sign": "SOURDOUGH BOWLS", "style": "shop", "at": [757, -1153], "w": 12, "d": 14, "floors": 2, "interior": "bakery", "type": "bakery", "shopKind": "bakery" },
+      { "name": "Foghorn Fish Grotto", "sign": "FOGHORN FISH GROTTO", "style": "bar", "at": [918, -1150], "w": 20, "d": 18, "floors": 2, "interior": "bar", "type": "bar", "colors": { "body": 13216138, "trim": 16183782, "roof": 4868690, "accent": 3824250, "awning": 3824250 } },
+      { "name": "Pier 45 Fish Shed", "sign": "PIER 45 FISH SHED", "style": "industrial", "at": [1046, -1146], "w": 40, "d": 18, "floors": 1, "type": "landmark", "colors": { "body": 8030862, "trim": 15260864, "roof": 4868690, "accent": 14842412, "awning": 14842412 } },
+      { "name": "Tidepool Chowder House", "sign": "TIDEPOOL CHOWDER", "style": "cafe", "at": [1133, -1153], "w": 14, "d": 12, "floors": 2, "interior": "cafe", "type": "cafe", "shopKind": "cafe" },
+      { "name": "Harborview Hotel", "sign": "HARBORVIEW HOTEL", "style": "hotel", "at": [1168, -1148], "w": 26, "d": 20, "floors": 4, "interior": "hotel", "type": "hotel" },
+      { "name": "Bay & Gull Ferry Terminal", "sign": "BAY & GULL FERRY", "style": "plain", "at": [1238, -1152], "w": 30, "d": 14, "floors": 1, "type": "landmark", "colors": { "body": 16183782, "trim": 3824250, "roof": 3824250, "accent": 14842412, "awning": 3824250 } }
+    ]
+  },
+
   "landmarks": {
     "twin_peaks_tower": { "x": -250, "z": 1000 },
     "golden_gate_bridge": { "x": -1500, "z": -1280 },
@@ -238,7 +261,7 @@
     "presidio_parade": { "x": -1050, "z": -520 },
     "japan_tower": { "at": [50, 120] },
     "marina": { "x": -50, "z": -1215 },
-    "sea_lion_pier": { "x": 900, "z": -1205 },
+    "sea_lion_pier": { "x": 905, "z": -1258 },
     "painted_ladies": { "at": [480, 730] },
     "market_street": { "z": 1180 },
     "sharon_meadow": { "x": -765, "z": 790 }
