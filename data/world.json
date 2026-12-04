@@ -250,6 +250,20 @@
     ]
   },
 
+  "eastEdge": {
+    "_notes": "East map border beyond the last avenue (Polk). limitX = movement clamp (bounds.maxX is left alone so the road grid/map keep their layout). walk = sidewalk + setback in front of the wall. walls: z ranges filled with west-facing towers; a 'covered' street gets one tower spanning it (the street ends at Polk), a 'stubs' street continues stubLen m east and ends at a barricade (kinds cycle through barricades) with a cap building capGap m further on. freeway: elevated deck from foot (ground-level ramp start, south) through deck [south, north] to end (north ramp landing); aprons are paved pads at both ends; open = metres of unrailed ramp side at each foot; backdrop = filler towers behind the freeway.",
+    "limitX": 1660,
+    "walk": 5.5,
+    "stubLen": 24,
+    "capGap": 16,
+    "barricades": ["jersey", "berm", "construction", "sawhorse"],
+    "walls": [
+      { "from": 230, "to": 1300, "covered": ["Turk St", "Fulton St", "Hayes St", "Page St", "Waller St"], "stubs": ["McAllister St", "Grove St", "Fell St", "Haight St", "Market St"], "floors": [16, 30], "main": [34, 50], "depth": [44, 62] },
+      { "from": -1146, "to": -702, "covered": ["Union St", "Chestnut St"], "stubs": ["Lombard St", "Marina Blvd"], "floors": [6, 10], "main": [10, 15], "depth": [36, 50] }
+    ],
+    "freeway": { "name": "CENTRAL FWY", "width": 26, "foot": 200, "deck": [60, -560], "end": -672, "apron": 30, "clear": 7.5, "open": 0, "backdrop": { "floors": [12, 34], "depth": [40, 60] } }
+  },
+
   "landmarks": {
     "twin_peaks_tower": { "x": -250, "z": 1000 },
     "golden_gate_bridge": { "x": -1500, "z": -1280 },

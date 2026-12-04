@@ -221,10 +221,19 @@ export function buildGround(cfg, terrain, L) {
     walkStrip(blk.x0 - SW, blk.z0 - SW, blk.x1 + SW, blk.z0, '-z', concrete); walkStrip(blk.x0 - SW, blk.z1, blk.x1 + SW, blk.z1 + SW, '+z', concrete);
     walkStrip(blk.x0 - SW, blk.z0, blk.x0, blk.z1, '-x', concrete); walkStrip(blk.x1, blk.z0, blk.x1 + SW, blk.z1, '+x', concrete);
   }
-  // free-standing paved areas (e.g. the Fisherman's Wharf promenade), tiled to follow terrain
+  // free-standing paved areas (e.g. the Fisherman's Wharf promenade, east-edge stubs/sidewalks), tiled to follow terrain
   for (const p of L.plazas || []) {
-    const c = hexc(p.col ?? 0xf0d8b0);
-    for (let x = p.x0; x < p.x1; x += 30) for (let z = p.z0; z < p.z1; z += 30) walkStrip(x, z, Math.min(x + 30, p.x1), Math.min(z + 30, p.z1), null, c);
+    const c = hexc(p.col ?? 0xf0d8b0), lift = p.road ? R_LIFT : S_LIFT;
+    if (p.curb) { // long narrow strip with a curb: chunk along its length so each piece lands in a nearby render cell
+      const alongX = (p.x1 - p.x0) >= (p.z1 - p.z0), len = alongX ? p.x1 - p.x0 : p.z1 - p.z0, n = Math.max(1, Math.ceil(len / 150));
+      for (let i = 0; i < n; i++) {
+        const a = i / n, b = (i + 1) / n;
+        if (alongX) walkStrip(p.x0 + len * a, p.z0, p.x0 + len * b, p.z1, p.curb, c, lift);
+        else walkStrip(p.x0, p.z0 + len * a, p.x1, p.z0 + len * b, p.curb, c, lift);
+      }
+      continue;
+    }
+    for (let x = p.x0; x < p.x1; x += 30) for (let z = p.z0; z < p.z1; z += 30) walkStrip(x, z, Math.min(x + 30, p.x1), Math.min(z + 30, p.z1), null, c, lift);
   }
 
   // park paths: crossing gravel paths + central circle

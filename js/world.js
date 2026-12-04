@@ -170,6 +170,7 @@ export async function buildWorld(G) {
     if (b.virtual) wRects.push(b.park || b.j === -1 ? [b.x0 - SWID, b.z1, b.x1 + SWID, b.z1 + SWID] : [b.x0 - SWID, b.z0 - SWID, b.x1 + SWID, b.z0]);
     else wRects.push([b.x0 - SWID, b.z0 - SWID, b.x1 + SWID, b.z0], [b.x0 - SWID, b.z1, b.x1 + SWID, b.z1 + SWID], [b.x0 - SWID, b.z0, b.x0, b.z1], [b.x1, b.z0, b.x1 + SWID, b.z1]);
   }
+  if (L.eastEdge) wRects.push(...L.eastEdge.walks);
   wRects.forEach((r, k) => {
     for (let i = Math.floor(r[0] / WB); i <= Math.floor(r[2] / WB); i++) for (let j = Math.floor(r[1] / WB); j <= Math.floor(r[3] / WB); j++) { const key = i + ',' + j; (wBuckets.get(key) || wBuckets.set(key, []).get(key)).push(k); }
   });
@@ -218,7 +219,8 @@ export async function buildWorld(G) {
     return 'grass';
   };
   const district = (x, z) => cfg._districtAt(x, z);
-  const minX = B.minX + 1.5, maxX = B.maxX - 1.5, minZ = B.minZ + 1.5, maxZ = B.maxZ - 1.5;
+  // the east edge (towers, barricades, freeway) is walled by colliders, so movement may run past bounds.maxX up to its limit
+  const minX = B.minX + 1.5, maxX = (L.eastEdge?.limitX ?? B.maxX) - 1.5, minZ = B.minZ + 1.5, maxZ = B.maxZ - 1.5;
   const angs = []; for (let i = 0; i < 16; i++) angs.push([Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)]);
   const collide = (x, z, r = 0.45) => {
     _c.x = x < minX ? minX : x > maxX ? maxX : x; _c.z = z < minZ ? minZ : z > maxZ ? maxZ : z;

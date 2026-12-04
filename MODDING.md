@@ -377,6 +377,20 @@ With the AI engine the business owners (and Bloopy) answer live; the JSON is the
   - `deck`: colour.
   
   Earlier rects win where they overlap. The props (crab wheel sign, kiosk, ferry gate, benches, planters, bollards) are drawn in [`js/world/landmarks.js`](js/world/landmarks.js).
+- **East border**: `world.json` → `eastEdge` closes the map east of Polk. It is built in the east-edge block of [`js/world/layout.js`](js/world/layout.js) and drawn in [`js/world/landmarks.js`](js/world/landmarks.js).
+  - `limitX`: the movement clamp. `bounds.maxX` is deliberately left alone, because the road grid, map and colliders are sized from it.
+  - `walk`: width of the sidewalk and setback in front of the wall.
+  - `walls`: `{ from, to, covered, stubs, floors, main, depth }`. These are z ranges filled with west-facing towers.
+    - A `covered` street gets one `main`-floor tower built across it, so the street ends at Polk.
+    - A `stubs` street runs `stubLen` m east to a barricade. The barricade kinds cycle through `barricades` (`jersey`, `berm`, `construction`, `sawhorse`). A cap building stands `capGap` m behind it.
+  - `freeway`: the drivable elevated deck. It climbs from `foot` (the south ramp start), runs elevated over `deck: [south, north]`, and lands at `end`.
+    - `apron`: length of the paved pads at both ends.
+    - `clear`: deck height above the highest nearby ground.
+    - `open`: metres of unrailed ramp side.
+    - `backdrop`: towers behind it.
+    - Its sides are colliders, so nothing passes east of it.
+  
+  New towers are appended after all generated buildings, so existing building ids don't change.
 - **Streets**: `avenues` (north–south, `x`) and `streets` (east–west, `z`), each with a `type` that maps to `roadWidth`. `specialRoads` are hand-drawn curves (`pts`), e.g. Lincoln Blvd.
 - **Districts**: `districts` are `rect: [x0, z0, x1, z1]`. Later entries win where they overlap; they drive building style mix, shop mix, NPC names and the HUD label.
 

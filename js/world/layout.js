@@ -301,6 +301,99 @@ export function buildLayout(cfg, terrain) {
   const bridge = { x0: -1514, x1: -1486, zFrom: -1236, zTo: -1330, y: 25.35 };
   R.fillRect(bridge.x0, bridge.zTo, bridge.x1, bridge.zFrom, SURF.bridge);
 
+  // -------- east edge (world.json "eastEdge"): downtown tower wall east of Polk, dead-end stubs with barricades, elevated freeway.
+  // Runs after every other building so existing building ids stay stable.
+  const EE = cfg.eastEdge;
+  let eastEdge = null;
+  if (EE) {
+    const iE = nA - 1, curb = ax[iE] + wA[iE] / 2, front = curb + EE.walk, xs = front + EE.stubLen;
+    const street = name => { const j = cfg.streets.findIndex(s => s.name === name); return j < 0 ? null : { name, z: sz[j], w: wS[j] }; };
+    const walks = [], stubs = [], pads = [], cuts = [];
+    const pave = (x0, z0, x1, z1) => { pads.push([x0, z0, x1, z1]); plazas.push({ x0, z0, x1, z1, col: 0x6a6870, road: true }); R.fillRect(x0, z0, x1, z1, SURF.road); };
+    const walk = (x0, z0, x1, z1, curbSide) => { walks.push([x0, z0, x1, z1]); plazas.push({ x0, z0, x1, z1, col: 0xffffff, curb: curbSide }); R.fillRect(x0, z0, x1, z1, SURF.sidewalk); };
+    const hv = (a, b, s) => hash2(Math.round(a), Math.round(b), s);
+    const tower = (z0, z1, x0, depth, floors, tag) => {
+      const d = depth[0] + (depth[1] - depth[0]) * hv(z0, x0, 41), f = floors[0] + Math.floor(hv(z1, x0, 43) * (floors[1] - floors[0] + 1));
+      const b = placeFree('tower', x0 + d / 2, (z0 + z1) / 2, z1 - z0, d, -Math.PI / 2, { force: true, floors: f });
+      if (b) b.eastEdge = tag;
+      return b;
+    };
+    let k = 0;
+    for (const W of EE.walls) {
+      const cov = W.covered.map(street).filter(Boolean), st = W.stubs.map(street).filter(Boolean);
+      const cor = st.map(s => [s.z - s.w / 2 - EE.walk, s.z + s.w / 2 + EE.walk, s]).sort((a, b) => a[0] - b[0]);
+      let a = W.from;
+      for (const c of [...cor, [W.to, W.to]]) {
+        const b0 = Math.min(c[0], W.to);
+        if (b0 - a > 1) {
+          const cv = cov.find(s => s.z > a && s.z < b0);
+          if (cv) { // one tall tower spanning the covered street, slimmer infill either side
+            let m0 = cv.z - 0.7 * (cv.z - a), m1 = cv.z + 0.7 * (b0 - cv.z);
+            if (m0 - a < 14) m0 = a; else tower(a, m0, front, W.depth, W.floors, 'wall');
+            if (b0 - m1 < 14) m1 = b0; else tower(m1, b0, front, W.depth, W.floors, 'wall');
+            tower(m0, m1, front, W.depth, W.main, 'wall');
+          } else {
+            const n = Math.max(1, Math.round((b0 - a) / 60));
+            for (let i = 0; i < n; i++) tower(a + (b0 - a) * i / n, a + (b0 - a) * (i + 1) / n, front, W.depth, W.floors, 'wall');
+          }
+        }
+        if (c[2]) {
+          const s = c[2], r0 = s.z - s.w / 2, r1 = s.z + s.w / 2;
+          cuts.push([r0, r1]);
+          walk(front, c[0], xs, r0, '+z'); walk(front, r1, xs, c[1], '-z');
+          pave(curb, r0, xs, r1);
+          const kind = EE.barricades[k++ % EE.barricades.length];
+          stubs.push({ name: s.name, z: s.z, r0, r1, c0: c[0], c1: c[1], x0: curb, x1: xs, kind });
+          colliders.addOBB(xs + 0.6, s.z, 0.6, (c[1] - c[0]) / 2 + 1, 0, { landmark: true, barricade: true });
+          // the closed street's view ends at a building just past the work zone; dirt underfoot in between
+          tower(c[0] - 12, c[1] + 12, xs + EE.capGap, W.depth, W.floors, 'cap');
+          plazas.push({ x0: xs + 1.2, z0: c[0], x1: xs + EE.capGap + 0.5, z1: c[1], col: 0x8a7457, road: true, closed: true });
+        }
+        a = Math.max(a, c[1]);
+      }
+    }
+    let fwy = null;
+    const F = EE.freeway;
+    if (F) {
+      const x0 = front, x1 = front + F.width, xm = (x0 + x1) / 2, [zS, zN] = F.deck;
+      const n = Math.max(2, Math.round((zS - zN) / 40)), zs = [], raw = [];
+      for (let i = 0; i <= n; i++) {
+        const z = zS + (zN - zS) * i / n; let m = -1e9;
+        for (let dz = -50; dz <= 50; dz += 10) for (const x of [x0, xm, x1]) m = Math.max(m, terrain.heightAt(x, z + dz));
+        zs.push(z); raw.push(m + F.clear);
+      }
+      let Y = raw.slice();
+      for (let pass = 0; pass < 2; pass++) Y = Y.map((y, i) => 0.25 * Y[Math.max(0, i - 1)] + 0.5 * y + 0.25 * Y[Math.min(n, i + 1)]);
+      Y = Y.map((y, i) => Math.max(y, raw[i] - 1.5));
+      const yFoot = terrain.heightAt(xm, F.foot) + 0.1, yEnd = terrain.heightAt(xm, F.end) + 0.1;
+      // south on-ramp, deck segments (north = -z), north off-ramp; pierY slopes y (at z0) -> y1 (at z1)
+      addPier(x0, zS, x1, F.foot, Y[0], { y1: yFoot, axis: 'z', fwy: 'ramp' });
+      for (let i = 0; i < n; i++) addPier(x0, zs[i + 1], x1, zs[i], Y[i + 1], { y1: Y[i], axis: 'z', fwy: 'deck' });
+      addPier(x0, F.end, x1, zN, yEnd, { y1: Y[n], axis: 'z', fwy: 'ramp' });
+      const apS = [F.foot, F.foot + F.apron], apN = [F.end - F.apron, F.end];
+      pave(curb, apS[0], x1, apS[1]); pave(curb, apN[0], x1, apN[1]);
+      cuts.push(apS, apN);
+      const tag = { landmark: true, freeway: true }, w0 = F.end + F.open, w1 = F.foot - F.open;
+      colliders.addOBB(x0, (w0 + w1) / 2, 0.35, (w1 - w0) / 2, 0, tag);
+      colliders.addOBB(x1, (apN[0] + apS[1]) / 2, 0.35, (apS[1] - apN[0]) / 2, 0, tag);
+      // filler towers behind the freeway (unreachable; skyline only)
+      const bd = F.backdrop;
+      if (bd) for (let z = apN[0]; z < apS[1] - 20;) {
+        const w = Math.min(apS[1] - z, 46 + 34 * hv(z, 3, 47));
+        tower(z, z + w - 3, x1 + 4, bd.depth, bd.floors, 'backdrop'); z += w;
+      }
+      fwy = { name: F.name, x0, x1, foot: F.foot, end: F.end, deck: F.deck, zs, Y, yFoot, yEnd, open: F.open, apS, apN };
+    }
+    // Polk's east sidewalk, broken only where a stub street or freeway apron meets the avenue
+    const zLo = Math.min(...EE.walls.map(W => W.from)), zHi = Math.max(...EE.walls.map(W => W.to));
+    cuts.sort((p, q) => p[0] - q[0]);
+    let za = zLo;
+    for (const c of [...cuts, [zHi, zHi]]) { if (c[0] - za > 0.5) walk(curb, za, front, c[0], '-x'); za = Math.max(za, c[1]); }
+    // the 3 m raster cell straddling Polk's curb stays road so the right lane isn't lifted; the exact strip rects handle the walk
+    R.fillRect(curb - 0.5, zLo, curb + 0.5, zHi, SURF.road);
+    eastEdge = { curb, front, xs, limitX: EE.limitX, stubs, walks, pads, fwy };
+  }
+
   // -------- trees
   const addTree = (x, z, k, s = 1, v = 0.5) => {
     const id = trees.length; trees.push({ x, z, k, s, v });
@@ -434,7 +527,7 @@ export function buildLayout(cfg, terrain) {
     for (let t = 6; t < e.len; t += 20) for (const s of [-1, 1]) spt(A.x + e.dx * t - e.dz * s * (e.width / 2 + 2), A.z + e.dz * t + e.dx * s * (e.width / 2 + 2), 'park');
   }
   for (const p of parks) if (p.kind === 'big') { const n = Math.floor(p.w * p.d / 14000); for (let k = 0; k < n; k++) { const x = p.x + (trng.next() - 0.5) * p.w, z = p.z + (trng.next() - 0.5) * p.d; if (R.get(x, z) === SURF.park && !colliders.overlaps(x, z, 0.5, 0.5, 0, 0.5) && terrain.heightAt(x, z) > 1.5 && !terrain.lakeAt(x, z)) spt(x, z, 'park'); } }
-  for (const p of plazas) for (let x = p.x0 + 5; x < p.x1 - 3; x += 13) for (let z = p.z0 + 4; z < p.z1 - 3; z += 11) spt(x, z, 'plaza');
+  for (const p of plazas) if (!p.closed) for (let x = p.x0 + 5; x < p.x1 - 3; x += 13) for (let z = p.z0 + 4; z < p.z1 - 3; z += 11) spt(x, z, 'plaza');
   const pts = sidewalkPoints.filter(p => { const s = R.get(p.x, p.z); return s !== SURF.road && terrain.heightAt(p.x, p.z) > 1.2 && !colliders.overlaps(p.x, p.z, 0.3, 0.3, 0, 0.3); });
 
   // -------- cell lists
@@ -448,5 +541,5 @@ export function buildLayout(cfg, terrain) {
   for (const c of crosswalks) put(null, c.x, c.z, 'crosswalks', c);
   for (const n of signalNodes) put(null, n.x, n.z, 'signals', n);
 
-  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg };
+  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge };
 }

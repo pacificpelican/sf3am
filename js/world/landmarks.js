@@ -234,6 +234,7 @@ export function buildLandmarks(ctx) {
   // ================================================================ piers + marina boats
   const deckY = (p, x, z) => (p.y1 == null ? p.y : p.y + (p.y1 - p.y) * (p.axis === 'x' ? (x - p.x0) / (p.x1 - p.x0) : (z - p.z0) / (p.z1 - p.z0)));
   for (const p of L.pierRects) {
+    if (p.fwy) continue; // drawn as the freeway viaduct below
     const w = p.x1 - p.x0, d = p.z1 - p.z0, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, y = p.y, long = w > d;
     const Y = (x, z) => deckY(p, x, z);
     sm.c = p.deck ?? 0x93724f;
@@ -372,6 +373,131 @@ export function buildLandmarks(ctx) {
       addOBB(x, z, 1.1, 0.3, 0);
     };
     for (let x = 542; x < 1250; x += 24) if (!piers.concat([1206]).some(px => Math.abs(px - x) < 11) && Math.abs(x - 965) > 6) bench(x, -1176);
+  }
+  // ================================================================ east edge: Central Freeway viaduct + dead-end stub barricades
+  if (L.eastEdge) {
+    const EE = L.eastEdge, F = EE.fwy, CONC = 0xb4ada2, RD = (x, z) => H(x, z) + R_LIFT;
+    const cone = (x, z) => {
+      const g = RD(x, z);
+      sm.c = 0x222226; sm.box(x, g, z, 0.5, 0.05, 0.5, 0, true, false);
+      sm.c = 0xf26a1b; sm.cyl(x, g + 0.05, z, 0.22, 0.04, 0.72, 8, 0, true);
+      sm.c = 0xf4f4f0; sm.cyl(x, g + 0.36, z, 0.14, 0.11, 0.12, 8, 0, false);
+    };
+    const krail = (x, z0, z1) => { // jersey barrier run along z
+      for (let z = z0; z < z1 - 0.1; z += 3.6) {
+        const za = z, zb = Math.min(z + 3.5, z1), zc = (za + zb) / 2, g = RD(x, zc);
+        sm.c = 0xcfcac1; sm.box(x, g, zc, 0.62, 0.32, zb - za, 0, true, false); sm.box(x, g + 0.32, zc, 0.3, 0.52, zb - za, 0, true, false);
+        sm.c = 0xf26a1b; sm.box(x, g + 0.62, zc, 0.32, 0.1, (zb - za) * 0.5, 0, true, false);
+      }
+    };
+    const post = (x, z, h, c = 0x8a8e94) => { sm.c = c; sm.cyl(x, H(x, z), z, 0.06, 0.06, h, 6, 0, true); };
+    for (const s of EE.stubs) {
+      const xb = s.x1 + 0.6, zc = s.z, half = (s.c1 - s.c0) / 2, W = -Math.PI / 2;
+      // DEAD END diamond at the mouth, facing traffic on Polk
+      { const x = EE.front + 1.2, z = s.r0 - 1.6; post(x, z, 2.6); signMesh('DEAD END', 1.2, 1.2, x - 0.08, H(x, z) + 2.9, z, W, { bg: '#f2c230', fg: '#1a1a1a' }); }
+      for (let i = 0; i < 5; i++) cone(s.x1 - 2.5 - (i % 2) * 1.6, s.r0 + 1.5 + (s.r1 - s.r0 - 3) * i / 4);
+      if (s.kind === 'jersey') {
+        krail(xb, s.c0 - 0.5, s.c1 + 0.5);
+        const x = s.x1 - 1.2, g = RD(x, zc);
+        sm.c = 0xf4f0e8; for (const dz of [-1.1, 1.1]) sm.box(x, g, zc + dz, 0.12, 1.1, 0.12, 0, true, false);
+        signMesh('ROAD CLOSED', 3, 1.1, x - 0.1, g + 1.6, zc, W, { bg: '#f4f0e8', fg: '#1a1a1a' });
+      } else if (s.kind === 'berm') {
+        krail(xb, s.c0 - 0.5, s.c1 + 0.5);
+        for (let i = 0; i < 3; i++) { const x = xb + 5 + i * 6, g = H(x, zc); sm.blob(x, g + 0.6, zc + (i - 1) * 2, 4.6, 2.8 - i * 0.4, half + 1, 0.1 * i, 0x6b5238, 0x8c6c44, 0.25, (x | 0) + i); }
+        signMesh('END OF ROADWAY', 2.6, 0.8, s.x1 - 0.9, RD(s.x1, zc) + 1.3, zc, W, { bg: '#f4f0e8', fg: '#1a1a1a' });
+        post(s.x1 - 0.8, zc - 1, 1.2); post(s.x1 - 0.8, zc + 1, 1.2);
+      } else if (s.kind === 'construction') {
+        // orange-mesh fence on posts across the corridor, an excavator, pipe stack and a site toilet behind it
+        for (let z = s.c0 - 0.5; z <= s.c1 + 0.5; z += 3) post(xb, z, 2.2, 0x9a9ea4);
+        sm.c = 0xf26a1b; sm.box(xb, H(xb, zc) + 0.15, zc, 0.06, 1.7, s.c1 - s.c0 + 1, 0, true, false);
+        signMesh('CONSTRUCTION · NO THRU TRAFFIC', 4.4, 0.9, xb - 0.1, H(xb, zc) + 1.1, zc, W, { bg: '#f26a1b', fg: '#1a1a1a' });
+        { const x = xb + 9, z = zc - half * 0.35, g = H(x, z);
+          sm.c = 0x2a2a2e; sm.box(x, g, z - 1.2, 3.8, 0.8, 0.8, 0, true, false); sm.box(x, g, z + 1.2, 3.8, 0.8, 0.8, 0, true, false);
+          sm.c = 0xf2b632; sm.box(x, g + 0.8, z, 3.2, 1.4, 2.8, 0, true, false); sm.box(x + 0.5, g + 2.2, z - 0.6, 1.6, 1.5, 1.4, 0, true, false);
+          sm.beam(x - 1, g + 2.0, z + 0.6, x - 4, g + 5.2, z + 0.6, 0.35); sm.beam(x - 4, g + 5.2, z + 0.6, x - 6.2, g + 1.6, z + 0.6, 0.3);
+          sm.c = 0x3a3a3e; sm.box(x - 6.4, g + 0.6, z + 0.6, 1.2, 1.0, 1.4, 0, true, false); }
+        sm.c = 0x7a7f86; for (let i = 0; i < 4; i++) { const x = xb + 4, z = zc + half * 0.4, g = H(x, z) + 0.5 + (i > 2 ? 0.85 : 0); sm.beam(x + (i % 3) * 0.95 - 1, g, z - 3, x + (i % 3) * 0.95 - 1, g, z + 3, 0.45); }
+        { const x = xb + 3, z = zc - half + 2, g = H(x, z); sm.c = 0x2f6ab0; sm.box(x, g, z, 1.2, 2.3, 1.2, 0, true, false); }
+      } else {
+        // sawhorse barricades with striped boards, a lit arrow board, and K-rail behind
+        for (let z = s.r0 + 1; z < s.r1 - 1; z += 2.6) {
+          const x = s.x1 - 0.8, g = RD(x, z + 1);
+          sm.c = 0x5a5a60; for (const dz of [0.1, 2.0]) sm.box(x, g, z + dz, 0.5, 1.0, 0.08, 0, true, false);
+          for (const [dy, c] of [[0.95, 0xf26a1b], [0.62, 0xf4f0e8]]) { sm.c = c; sm.box(x, g + dy, z + 1.05, 0.06, 0.22, 2.3, 0, true, false); }
+        }
+        krail(xb + 0.4, s.c0 - 0.5, s.c1 + 0.5);
+        const x = xb + 3, g = H(x, zc);
+        sm.c = 0x2a2a2e; sm.box(x, g, zc, 1.4, 0.7, 2.2, 0, true, false); sm.box(x, g + 0.7, zc, 0.2, 1.4, 0.2, 0, true, false);
+        sm.box(x - 0.1, g + 2.0, zc, 0.12, 1.3, 2.6, 0, true, false);
+        fm.c = 0xffb02a; for (let i = -3; i <= 3; i++) fm.box(x - 0.2, g + 2.55 + (Math.abs(i) < 2 ? 0 : (Math.abs(i) - 1) * 0.12 * (i < 0 ? 1 : -1)), zc + i * 0.32, 0.05, 0.16, 0.16, 0, true, false);
+      }
+    }
+    if (F) {
+      const { x0, x1 } = F, xm = (x0 + x1) / 2, TH = 1.6;
+      const parts = L.pierRects.filter(p => p.fwy);
+      const Yat = z => { for (const p of parts) if (z >= p.z0 - 1e-6 && z <= p.z1 + 1e-6) return deckY(p, xm, z); return null; };
+      for (const p of parts) {
+        const Y = z => deckY(p, xm, z), ramp = p.fwy === 'ramp';
+        sm.c = 0x4e4c54; dq(sm, [x0, Y(p.z0), p.z0], [x0, Y(p.z1), p.z1], [x1, Y(p.z1), p.z1], [x1, Y(p.z0), p.z0]);
+        const steps = Math.max(1, Math.ceil((p.z1 - p.z0) / 8));
+        for (let i = 0; i < steps; i++) {
+          const za = p.z0 + (p.z1 - p.z0) * i / steps, zb = p.z0 + (p.z1 - p.z0) * (i + 1) / steps;
+          for (const x of [x0, x1]) {
+            const ba = ramp ? H(x, za) - 0.3 : Y(za) - TH, bb = ramp ? H(x, zb) - 0.3 : Y(zb) - TH;
+            sm.c = CONC; dq(sm, [x, ba, za], [x, bb, zb], [x, Y(zb) - 0.02, zb], [x, Y(za) - 0.02, za]);
+          }
+          if (!ramp) { sm.c = 0x8a857c; dq(sm, [x0, Y(za) - TH, za], [x1, Y(za) - TH, za], [x1, Y(zb) - TH, zb], [x0, Y(zb) - TH, zb]); }
+          // jersey barriers both edges
+          for (const [xo, xi] of [[x0, x0 + 0.6], [x1, x1 - 0.6]]) {
+            sm.c = 0xc9c4bb;
+            dq(sm, [xi, Y(za), za], [xi, Y(zb), zb], [xi, Y(zb) + 0.85, zb], [xi, Y(za) + 0.85, za]);
+            dq(sm, [xo, Y(za) + 0.85, za], [xo, Y(zb) + 0.85, zb], [xi, Y(zb) + 0.85, zb], [xi, Y(za) + 0.85, za]);
+            dq(sm, [xo, Y(za) - 0.02, za], [xo, Y(zb) - 0.02, zb], [xo, Y(zb) + 0.85, zb], [xo, Y(za) + 0.85, za]);
+          }
+          // lane paint: edge lines, double-yellow median, dashed lane dividers
+          const stripe = (x, w, c, za2, zb2) => { dm.c = c; dm.flat(x - w, Y(za2) + 0.03, za2, x + w, Y(za2) + 0.03, za2, x + w, Y(zb2) + 0.03, zb2, x - w, Y(zb2) + 0.03, zb2); };
+          stripe(x0 + 1.5, 0.08, 0xf4f4f0, za, zb); stripe(x1 - 1.5, 0.08, 0xf4f4f0, za, zb);
+          stripe(xm - 0.22, 0.07, 0xf2c230, za, zb); stripe(xm + 0.22, 0.07, 0xf2c230, za, zb);
+          for (const x of [xm - 5.9, xm + 5.9]) stripe(x, 0.08, 0xf4f4f0, za, za + (zb - za) * 0.4);
+        }
+        if (ramp) { // retaining-wall end where the ramp meets the viaduct
+          const zj = Math.abs(p.z1 - F.foot) < 1 ? p.z0 : p.z1, y = Y(zj);
+          sm.c = CONC; dq(sm, [x0, H(x0, zj) - 0.3, zj], [x1, H(x1, zj) - 0.3, zj], [x1, y - TH + 0.02, zj], [x0, y - TH + 0.02, zj]);
+        }
+      }
+      // column bents + light poles along the elevated part
+      const [zS, zN] = F.deck;
+      for (let z = zS - 6; z > zN; z -= 30) {
+        const y = Yat(z) - TH;
+        sm.c = 0xa39d92;
+        for (const x of [x0 + 3.2, x1 - 3.2]) sm.cyl(x, H(x, z) - 0.3, z, 1.0, 0.9, y - H(x, z) + 0.3, 10, 0, false);
+        sm.box(xm, y - 1.3, z, x1 - x0 - 1, 1.3, 2.2, 0, false, false);
+      }
+      for (let z = F.foot - 20; z > F.end + 20; z -= 60) {
+        const y = Yat(z); if (y == null) continue;
+        sm.c = 0x7a7f86; sm.cyl(xm, y, z, 0.18, 0.14, 9, 6, 0, true);
+        sm.beam(xm, y + 8.8, z, xm - 2.6, y + 9.2, z, 0.12); sm.beam(xm, y + 8.8, z, xm + 2.6, y + 9.2, z, 0.12);
+        fm.c = 0xffe2a0; fm.box(xm - 2.8, y + 8.95, z, 0.7, 0.18, 0.35, 0, false, true); fm.box(xm + 2.8, y + 8.95, z, 0.7, 0.18, 0.35, 0, false, true);
+        sm.c = 0x2a2a30; sm.box(xm, y, z, 0.7, 0.85, 1.4, 0, true, false); col.addCircle(xm, z, 0.6, { landmark: true });
+      }
+      // ground under the viaduct: dark paving between the bents
+      for (let z = zN; z < zS; z += 10) {
+        const za = z, zb = Math.min(z + 10, zS); dm.c = 0x55535a;
+        dm.flat(x0, H(x0, za) + 0.06, za, x1, H(x1, za) + 0.06, za, x1, H(x1, zb) + 0.06, zb, x0, H(x0, zb) + 0.06, zb);
+      }
+      // overhead gantries: freeway name heading north, last exit before the deck ends
+      const gantry = (z, text, sub) => {
+        const y = Yat(z); if (y == null) return;
+        sm.c = 0x7a7f86; for (const x of [x0 + 0.9, x1 - 0.9]) { sm.box(x, y + 0.85, z, 0.4, 6.4, 0.4, 0, true, false); col.addCircle(x, z, 0.3, { landmark: true }); }
+        sm.box(xm, y + 6.8, z, x1 - x0 - 1.4, 0.5, 0.5, 0, true, false);
+        signMesh(text, 9, 1.8, xm + 5.5, y + 5.2, z + 0.32, 0, { bg: '#1e6b3a', fg: '#f6f6f0' });
+        if (sub) signMesh(sub, 7, 1.6, xm - 5.5, y + 5.2, z + 0.32, 0, { bg: '#1e6b3a', fg: '#f6f6f0' });
+      };
+      gantry(F.deck[0] - 20, (F.name || 'CENTRAL FWY') + ' · NORTH', 'NO EXIT TO EAST');
+      gantry(F.deck[1] + 60, 'BROADWAY · LAST EXIT', 'FREEWAY ENDS 1/4 MI');
+      { const x = x0 - 2.4, z = F.foot - 3; post(x, z, 3.2); col.addCircle(x, z, 0.2, { landmark: true }); signMesh((F.name || 'CENTRAL FWY') + ' ↑', 3.4, 1.1, x, H(x, z) + 3.6, z, 0, { bg: '#1e6b3a', fg: '#f6f6f0' }); }
+      lm.central_freeway = { x: xm, z: (F.foot + F.end) / 2, from: F.foot, to: F.end };
+    }
   }
   lm.sharon_meadow = { x: cfg.landmarks.sharon_meadow.x, z: cfg.landmarks.sharon_meadow.z };
 
