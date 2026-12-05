@@ -158,6 +158,35 @@ export function buildLandmarks(ctx) {
   windmill('windmill_n', cfg.landmarks.windmill_n.x, cfg.landmarks.windmill_n.z);
   windmill('windmill_s', cfg.landmarks.windmill_s.x, cfg.landmarks.windmill_s.z);
 
+  // ================================================================ windmill road parking garage
+  const garage = cfg.landmarks.windmill_garage;
+  if (garage) {
+    const { x, z, rot, w, d, h } = garage, s = Math.sin(rot), c = Math.cos(rot), gy = H(x, z);
+    lm.windmill_garage = { x, z };
+    const box = (u, v, y, bw, bh, bd, color) => {
+      sm.c = color; sm.box(x + c * u + s * v, gy + y, z - s * u + c * v, bw, bh, bd, rot, true, false);
+    };
+    box(0, -d / 2, -0.5, w, S_LIFT + 0.51, d, 0x484951);
+    box(-w / 2 + 0.5, -d / 2, -1, 1, h + 1, d, 0xada99f);
+    box(w / 2 - 0.5, -d / 2, -1, 1, h + 1, d, 0xada99f);
+    box(0, -d + 0.5, -1, w, h + 1, 1, 0x55565a);
+    box(0, -d / 2, 5.8, w, 0.6, d, 0x8f8d88);
+    box(0, -d / 2, h, w + 0.8, 0.6, d + 0.8, 0xbdb8aa);
+    for (const side of [-1, 1]) {
+      box(side * (w / 2 + 6) / 2, 0, -0.5, w / 2 - 6, 6.3, 1, 0xada99f);
+      box(side * 6, 0.55, 0.15, 0.3, 1.2, 0.3, 0xe4b637);
+    }
+    box(0, -5, S_LIFT + 0.025, 0.15, 0.025, 10, 0xd9ca8c);
+    box(0, -0.1, 6.4, w, h - 6.4, 0.7, 0x373b3d);
+    for (const y of [7, 8.2, 9.4, 10.6]) box(0, 0.3, y, w, 0.35, 0.5, 0xb8b2a5);
+    for (const u of [-9, -3, 3, 9]) box(u, 0.4, 6.4, 0.45, h - 6.4, 0.5, 0xada99f);
+    signMesh('WINDMILL PARKING', 10, 1.2, x + s * 0.8, gy + 6.8, z + c * 0.8, rot, { bg: '#28483c', fg: '#f3e9c9' });
+    for (const [u, text] of [[3, 'IN'], [-3, 'OUT']]) {
+      signMesh(text, 2, 0.65, x + c * u + s * 0.8, gy + 5.2, z - s * u + c * 0.8, rot, { bg: '#28483c', fg: '#f3e9c9' });
+      box(u, -2, S_LIFT + 0.025, 0.15, 0.025, 4, 0xd9ca8c);
+    }
+  }
+
   // ================================================================ polo field + grandstand
   {
     const pf = cfg.landmarks.polo_field, fx = pf.x, fz = pf.z, fw = pf.w, fd = pf.d, gy = H(fx, fz);

@@ -341,6 +341,7 @@ export async function buildWorld(G) {
   addPoi('Polo Field & Grandstand', lmP.polo_field.x, lmP.polo_field.z, 'landmark');
   addPoi('Dutch Windmill (North)', lmP.windmill_n.x, lmP.windmill_n.z, 'landmark');
   addPoi('Dutch Windmill (South)', lmP.windmill_s.x, lmP.windmill_s.z, 'landmark');
+  if (lmP.windmill_garage) addPoi(cfg.landmarks.windmill_garage.name, lmP.windmill_garage.x, lmP.windmill_garage.z, 'landmark');
   addPoi('Buffalo Paddock', lmP.buffalo_paddock.x, lmP.buffalo_paddock.z, 'landmark');
   addPoi('Parade Ground', lmP.presidio_parade.x, lmP.presidio_parade.z, 'landmark');
   addPoi('Marina Harbor', lmP.marina.x, lmP.marina.z, 'landmark');

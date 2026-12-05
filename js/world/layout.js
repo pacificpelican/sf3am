@@ -424,6 +424,19 @@ export function buildLayout(cfg, terrain) {
 
   const southEdge = buildSouthEdge(cfg, terrain, { colliders, raster, plazas, placeFree, eastEdge, buildings });
 
+  const garage = cfg.landmarks.windmill_garage;
+  if (garage) {
+    const { x, z, rot, w, d } = garage, s = Math.sin(rot), c = Math.cos(rot);
+    const wall = (u, v, hw, hd) => colliders.addOBB(x + c * u + s * v, z - s * u + c * v, hw, hd, rot, { landmark: true, garage: true });
+    wall(-w / 2 + 0.5, -d / 2, 0.5, d / 2);
+    wall(w / 2 - 0.5, -d / 2, 0.5, d / 2);
+    wall(0, -d + 0.5, w / 2, 0.5);
+    for (const side of [-1, 1]) wall(side * (w / 2 + 6) / 2, 0, (w / 2 - 6) / 2, 0.5);
+    const cx = x - s * d / 2, cz = z - c * d / 2, hw = (c * w + s * d) / 2 + 2, hd = (s * w + c * d) / 2 + 2;
+    plazas.push({ x0: cx - hw, z0: cz - hd, x1: cx + hw, z1: cz + hd, col: 0x66686b });
+    R.fillRect(cx - hw, cz - hd, cx + hw, cz + hd, SURF.plaza);
+  }
+
   // standalone murals: attach to whichever building footprint is closest to `near` (the building itself is unchanged)
   for (const m of cfg.murals || []) {
     const [px, pz] = m.near;
