@@ -12,14 +12,21 @@ export async function takeScreenshot(opts = {}) {
   const r = G.renderer;
   let src = opts.canvas;
   if (!src) { r.render(G.scene, G.camera); src = r.domElement; bus.emit('photo:taken', { camera: G.camera, title: opts.title || 'Screenshot' }); } // same task as the copy so the buffer is valid
-  const barH = Math.max(26, Math.round(src.height * 0.045));
-  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height + (opts.canvas ? barH : 0);
-  const x = c.getContext('2d');
+  const lineH = Math.max(26, Math.round(src.height * 0.045)), pad = Math.round(lineH * 0.4);
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  const mark = WATERMARK(), font = px => `600 ${px}px 'Trebuchet MS',system-ui,sans-serif`;
+  let px = Math.round(lineH * 0.5); x.font = font(px);
+  // Narrow captures (phone, bag) put the timestamp on its own line, shrinking the text if the credit still overflows.
+  const lines = x.measureText(mark).width > src.width - pad * 2 ? mark.split(' -- ') : [mark];
+  const widest = Math.max(...lines.map(s => x.measureText(s).width));
+  if (widest > src.width - pad * 2) px = Math.max(8, Math.floor(px * (src.width - pad * 2) / widest));
+  const barH = lines.length * lineH;
+  c.width = src.width; c.height = src.height + (opts.canvas ? barH : 0);
   if (opts.filter === 'bw') x.filter = 'grayscale(1) contrast(1.15) sepia(.25)';
   x.drawImage(src, 0, 0); x.filter = 'none';
   x.fillStyle = 'rgba(27,16,51,.82)'; x.fillRect(0, c.height - barH, c.width, barH);
-  x.fillStyle = '#ffb454'; x.font = `600 ${Math.round(barH * 0.5)}px 'Trebuchet MS',system-ui,sans-serif`; x.textBaseline = 'middle';
-  x.fillText(WATERMARK(), Math.round(barH * 0.4), c.height - barH / 2);
+  x.fillStyle = '#ffb454'; x.font = font(px); x.textBaseline = 'middle';
+  lines.forEach((s, i) => x.fillText(s, pad, c.height - barH + lineH * (i + 0.5)));
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   const name = `${GAME_NAME}_${fileStamp()}.png`;
   const file = new File([blob], name, { type: 'image/png' });
