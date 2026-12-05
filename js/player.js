@@ -37,14 +37,17 @@ export const player = G.player = {
     if (this.vehicle || !veh || !veh.obj) return false;
     const driver = o.driver !== false;
     const isHorse = o.kind === 'horse' || veh.kind === 'horse';
+    const isSkateboard = veh.kind === 'skateboard';
     const u = veh.obj.userData || {};
     const seat = isHorse ? (u.saddle || { x: 0, y: 1.4, z: 0 }) : ((u.seats && (u.seats[o.seat ?? (driver ? 0 : 1)] || u.seats[0])) || { x: 0, y: 0.6, z: 0 });
     veh.obj.add(this.obj); this.obj.position.set(seat.x, seat.y, seat.z); this.obj.rotation.set(0, 0, 0);
-    this.setPose(isHorse ? 'ride' : (driver ? (veh.kind === 'bike' ? 'cycle' : 'drive') : 'sit'));
+    this.setPose(isSkateboard ? 'skateboard' : isHorse ? 'ride' : (driver ? (veh.kind === 'bike' ? 'cycle' : 'drive') : 'sit'));
     this.vehicle = veh; this.state = isHorse ? 'ride' : (driver ? 'drive' : 'passenger');
+    if (isSkateboard) this.state = 'ride';
     if (driver) veh.driver = 'player'; veh.hasPlayer = true;
-    input.cam.dist = Math.max(input.cam.dist, isHorse ? 7 : 11);
+    input.cam.dist = Math.max(input.cam.dist, isSkateboard ? 8 : isHorse ? 7 : 11);
     veh.onBoard && veh.onBoard(driver);
+    if (isSkateboard) G.mods.skateboard?.onBoard?.(veh);
     bus.emit('player:board', veh);
     return true;
   },
@@ -64,6 +67,7 @@ export const player = G.player = {
     this.vehicle = null; this.state = G.mode === 'inside' ? 'inside' : 'walk'; this.speed = 0; this.vx = this.vz = 0;
     this.setPose('stand');
     v.onExit && v.onExit();
+    if (v.kind === 'skateboard') G.mods.skateboard?.onExit?.(v);
     bus.emit('player:dismount', v);
     return true;
   },
@@ -83,6 +87,7 @@ function onBtn(name) {
   const open = dialogueOpen();
   if (G.uiBusy() && !open) return;
   if (name === 'stop') {
+    if (G.mods.skateboard?.handleButton(name)) return;
     if (open) return closeDialogue();
     if (player.vehicle) return void player.dismount();
     if (G.mods.apps && G.mods.apps.arActive && G.mods.apps.arActive()) return void G.mods.apps.removeHeadset();
@@ -93,6 +98,7 @@ function onBtn(name) {
   if (player.locked) { bus.emit('locked:btn', name); return; }
   if (open) return;
   const m = G.mods;
+  if (m.skateboard?.handleButton(name)) return;
   if (name === 'bag') { return m.items && m.items.openBag ? m.items.openBag() : toast('Your bag is empty.'); }
   const driving = player.state === 'drive' || player.state === 'ride';
   if (name === 'talk') {
@@ -175,7 +181,10 @@ export function updatePlayer(dt) {
   } else if (P.vehicle) {
     P.dancing = false;
     const v = P.vehicle;
-    if (P.state === 'drive' || P.state === 'ride') driveVehicle(v, dt, ax, ay);
+    if (P.state === 'drive' || P.state === 'ride') {
+      if (v.kind === 'skateboard' && G.mods.skateboard?.drive) G.mods.skateboard.drive(v, dt, ax, ay);
+      else driveVehicle(v, dt, ax, ay);
+    }
     P.pos.copy(v.obj.position); P.heading = v.heading; P.speed = Math.abs(v.speed || 0);
     const u = P.obj.userData; if (u.animate) u.animate(dt, P.state === 'ride' ? P.speed : 0);
     if (P.state === 'ride' && v.obj.userData.animate) v.obj.userData.animate(dt, P.speed);

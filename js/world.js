@@ -466,6 +466,17 @@ export async function buildWorld(G) {
     campus: L.campus ? { name: L.campus.name, x: L.campus.x, z: L.campus.z, bounds: L.campus.bounds } : null,
     lights, sky, fog: sky.fog, trafficLights: signalBulbs, atlas, makeSignTexture,
     buildingAt(x, z) { const id = colliders.pointIn(x, z, true); return id >= 0 && colliders.tag[id] && colliders.tag[id].door ? colliders.tag[id] : null; },
+    nearestGrindRail(x, z, maxR = 5) {
+      let best = null, bd = maxR * maxR;
+      for (let id = 0; id < colliders.t.length; id++) {
+        const t = colliders.tag[id]; if (!t || !t.rail || t.x0 == null) continue;
+        const dx = t.x1 - t.x0, dz = t.z1 - t.z0, l2 = dx * dx + dz * dz || 1;
+        const q = clamp(((x - t.x0) * dx + (z - t.z0) * dz) / l2, 0, 1);
+        const px = t.x0 + dx * q, pz = t.z0 + dz * q, d2 = (px - x) ** 2 + (pz - z) ** 2;
+        if (d2 < bd) { bd = d2; best = { ...t, q, x: px, z: pz, heading: Math.atan2(dx, dz), length: Math.sqrt(l2) }; }
+      }
+      return best;
+    },
     nearestEnterable(x, z, maxR = 60) { let best = null, bd = maxR * maxR; for (const b of buildings) { if (!b.enterable) continue; const d = (b.door.x - x) ** 2 + (b.door.z - z) ** 2; if (d < bd) { bd = d; best = b; } } return best; },
     setSkyEnabled(on) { sky.enabled = !!on; if (on) { sky.wasInside = true; } },
     setLightsEnabled(on) { sky.sun.visible = !!on; sky.hemi.visible = !!on; },

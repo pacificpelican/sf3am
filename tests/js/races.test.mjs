@@ -5,6 +5,7 @@ globalThis.matchMedia = () => ({ matches: false });
 const { G } = await import('../../js/core.js');
 const { buildRoute, sampleRoute, speedProfile, wrapIdx } = await import('../../js/races/route.js');
 const { reconcileRaceUnlocks, raceReward } = await import('../../js/races/progress.js');
+const { HIGH_SPEED, canSteer, slopeAccel, stepBalance } = await import('../../js/skateboard/physics.js');
 
 G.world = {
   groundAt: (x, z) => x / 10 + z / 20,
@@ -98,4 +99,22 @@ test('older save files with only win records still unlock the polo horse', () =>
   reconcileRaceUnlocks(flags);
   assert.equal(flags.races_firstRaceDone, true);
   assert.equal(flags.races_firstHorseRaceDone, true);
+});
+
+test('skateboard downhill slope accelerates and uphill slope resists', () => {
+  assert.ok(slopeAccel(0, 2) > 0);
+  assert.ok(slopeAccel(2, 0) < 0);
+  assert.equal(slopeAccel(1, 1), 0);
+});
+
+test('skateboard steering locks at excessive speed and resumes after braking', () => {
+  assert.equal(canSteer(HIGH_SPEED - 0.1), true);
+  assert.equal(canSteer(HIGH_SPEED), false);
+  assert.equal(canSteer(HIGH_SPEED + 3), false);
+});
+
+test('skateboard balance follows corrective steering and remains bounded', () => {
+  assert.ok(stepBalance(0, 0.5, 0, 0.2) > 0);
+  assert.ok(stepBalance(0.1, -0.5, 0, 0.2) < 0.1);
+  assert.equal(stepBalance(1.3, 1, 1, 1), 1.35);
 });

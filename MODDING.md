@@ -45,8 +45,8 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | Jagged southern border and the Pinner warehouse pocket | `data/world.json` → `southEdge` | Layout and obstruction meshes in [`js/world/south.js`](js/world/south.js); approach roads in `specialRoads`. |
 | Named people, and the pool for random people | [`data/npcs.json`](data/npcs.json) | `named` = hand-written characters; the rest are name/job/trait pools for ambient NPCs. |
 | What NPCs say | [`data/dialogue.json`](data/dialogue.json) | Greetings, topics, job lines, text-message threads. |
-| Items, prices, shops' stock, drinks, fortunes | [`data/items.json`](data/items.json) | Item *effects* (`fn`) and *icons* (`shape`) are code. |
-| Races (cars and horses), rivals, rewards | [`data/races.json`](data/races.json) | Each race needs an NPC with a matching `raceId`. |
+| Items, prices, shops' stock, drinks, fortunes | [`data/items.json`](data/items.json) | Item *effects* (`fn`) and *icons* (`shape`) are code; `alwaysStocked` bypasses daily shop rotation. |
+| Races (cars, horses and skateboards), rivals, rewards | [`data/races.json`](data/races.json) | Each race needs an NPC with a matching `raceId`. |
 | Comedy club: comedians, hosts, reactions, cop | [`data/comedy.json`](data/comedy.json) | |
 | Comedy Decentralized's other channels | [`data/comedy_channels.json`](data/comedy_channels.json) | |
 | Bloopy Labs: its people, robots, sales desk, Bloopy/LENNY lines | [`data/startup.json`](data/startup.json) | See [Change Bloopy Labs](#change-bloopy-labs-the-startup). |
@@ -243,8 +243,9 @@ Items are in `data/items.json` → `items`:
 | `rarity` | `common`, `uncommon`, `rare`, `epic` (colours in `rarityColors`). |
 | `shape` | The inline-SVG icon, one of the shapes in [`js/items/svg.js`](js/items/svg.js) (`SHAPES`). Unknown names fall back to a gem. A new shape is a small drawing function added there. |
 | `palette` | Colours the shape uses. |
-| `fn` | What "use" does when held. Existing: `bubble`, `camera`, `drone`, `tent`, `eat`, `drink`, `umbrella`, `chime`, `bark`, `squeak`, `sparkle`, `play`, `flashlight`, `fortune`, `joint`, `edible`. A **new `fn` needs a `case` in the `use` switch in [`js/items.js`](js/items.js)**; items without `fn` are collectibles. |
+| `fn` | What "use" does when held. Existing: `bubble`, `camera`, `drone`, `tent`, `eat`, `drink`, `umbrella`, `chime`, `bark`, `squeak`, `sparkle`, `play`, `flashlight`, `fortune`, `joint`, `edible`, `skateboard`. A **new `fn` needs a `case` in the `use` switch in [`js/items.js`](js/items.js)**; items without `fn` are collectibles. |
 | `shops` | Shop kinds that stock it. Each shop shows a daily rotating selection. |
+| `alwaysStocked` | `true` keeps a staple in every matching shop even when the rest of that shop's stock rotates. |
 | `noSell` | `true` stops the pawn shop and data broker buying it. |
 | `useMsg` | Optional toast shown instead of the default message when the item is used (the Jungle Juice smoothies use it with `fn: "drink"`). |
 
@@ -254,7 +255,7 @@ Other keys in the file: `bagCapacity` (bag slots), `markup` per shop kind, `drin
 A race is an entry in `data/races.json` → `races`, plus an NPC who offers it. Copy an existing race and edit.
 
 1. Add the race. Key fields:
-   - `id`, `name`, `npcName` (the host's name), `district`, `vehicle` (a key from the top-level `vehicles` table: `racer`, `hotrod`, `horse`, `bike`, or add your own with `maxSpeed`, `boost`, `accel`, `brake`, `turn`, …), `laps`, `reward: { money, points }`.
+   - `id`, `name`, `npcName` (the host's name), `district`, `vehicle` (a key from the top-level `vehicles` table: `racer`, `hotrod`, `horse`, `bike`, `skateboard`, or add your own with `maxSpeed`, `boost`, `accel`, `brake`, `turn`, …), `laps`, `reward: { money, points }`.
    - `route`: `{ "mode": "road", "anchors": [[x, z], …] }` (snapped to road nodes; an optional `"tail": [[x, z], …]` adds free points after the last anchor so an open route can leave the road, e.g. the Lone Mountain Crit finishing through the campus quad), `{ "mode": "free", … }` (explicit waypoints with a spline, used by the steeplechase), or `{ "mode": "ellipse", cx, cz, rx, rz, startAngle, dir }` (the polo field). `closed: true` loops back to the start. See the `notes` string at the top of the file.
    - `rival` and `field`: `{ name, skill (0–1), color, vehicle }` for the opponents. Horses also take a `coat`; a rival can take a `look` (a `people.js` look object, e.g. `"outfit": "mascot"`) to ride as a specific character.
    - `intro`, `win`, `lose`, `newsWin`, `newsLose`: dialogue and the headline that goes to the News app.

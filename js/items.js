@@ -125,6 +125,7 @@ export function useHeld() {
   const P = G.player;
   if (P.vehicle) { toast("Can't use that while riding."); return false; }
   switch (it.fn) {
+    case 'skateboard': return G.mods.skateboard?.mount(it) || false;
     case 'bubble': return fireBubbles();
     case 'camera': return shoot('bw', 'Vintage Camera');
     case 'drone': return flyDrone();
@@ -502,6 +503,8 @@ export function stockFor(kind, b) {
       const gens = (flags().items_gen || []).filter(e => (e.kind === kind) && day - e.day < 14).slice(-3).map(e => ({ ...e.item, isNew: day - e.day < 3 }));
       list = r.shuffle(pool).slice(0, 8).map(d => ({ ...d }));
       list.push(...gens);
+      const staples = pool.filter(d => d.alwaysStocked && !list.some(it => it.id === d.id));
+      list.unshift(...staples.map(d => ({ ...d })));
       for (const it of list) it.price = Math.max(2, Math.round(it.value * markupOf(kind) * (0.92 + r.next() * 0.16)));
       if (list.length < 4) for (const d of r.shuffle(Object.values(defs).filter(d => d.value < 40 && !d.noSell)).slice(0, 4 - list.length)) list.push({ ...d, price: Math.round(d.value * markupOf(kind)) });
     }

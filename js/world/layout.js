@@ -417,7 +417,7 @@ export function buildLayout(cfg, terrain) {
     for (const a of P.art || []) { if (a.kind === 'arcs') colliders.addOBB(a.at[0], a.at[1], 3.2, 0.6, a.rot || 0, tag); else colliders.addCircle(a.at[0], a.at[1], 1.6, tag); }
     for (const [x0, z0, x1, z1, n] of P.bollards || []) for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0.5; colliders.addCircle(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 0.22, tag); }
     for (const [x, z, w, d, r] of P.planters || []) colliders.addOBB(x, z, w / 2, d / 2, r || 0, tag);
-    for (const [x0, z0, x1, z1] of P.rails || []) colliders.addOBB((x0 + x1) / 2, (z0 + z1) / 2, 0.08, Math.hypot(x1 - x0, z1 - z0) / 2, Math.atan2(x1 - x0, z1 - z0), tag);
+    for (const [x0, z0, x1, z1] of P.rails || []) colliders.addOBB((x0 + x1) / 2, (z0 + z1) / 2, 0.08, Math.hypot(x1 - x0, z1 - z0) / 2, Math.atan2(x1 - x0, z1 - z0), { landmark: true, campus: true, rail: true, x0, z0, x1, z1 });
     if (P.sign) colliders.addOBB(P.sign.at[0], P.sign.at[1], 2.6, 0.4, P.sign.rot || 0, tag);
     campus = { name: UC.name || 'University of the City', x: fx, z: fz, blk, park: ucPark, buildings: cb, paved, fountain: { x: fx, z: fz, r: fr }, props: P, spacing: UC.spacing || 7, bounds: { x0: blk.x0, z0: blk.z0, x1: blk.x1, z1: blk.z1 } };
   }

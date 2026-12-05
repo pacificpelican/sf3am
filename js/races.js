@@ -143,7 +143,7 @@ export function offer(npc) {
   const laps = def.laps > 1 ? ` ${def.laps} laps.` : '';
   const dist = r ? ` About ${(r.len * (def.laps || 1) / 1000).toFixed(1)} km.${laps}` : '';
   const txt = (won ? `Back for more? ${def.intro}` : def.intro) + dist + (best ? ` Your best: ${fmtT(best)}.` : '');
-  const veh = def.vehicle === 'horse' || def.vehicle === 'bike' ? 'ride' : 'drive';
+  const veh = ['horse', 'bike', 'skateboard'].includes(def.vehicle) ? 'ride' : 'drive';
   say(name, txt, {
     portrait: '🏁', tag: def.name,
     choices: [
@@ -158,7 +158,9 @@ function makeRaceVehicle(kind, x, z, heading, o = {}) {
   const T = G.mods.traffic, A = G.mods.animals;
   let v = null;
   try {
-    v = kind === 'horse'
+    v = kind === 'skateboard'
+      ? null
+      : kind === 'horse'
       ? A?.spawnHorse?.(x, z, { coat: o.coat || 'bay', rentable: false, race: true })
       : T?.makeRaceVehicle?.(kind, x, z, heading, { color: hexNum(o.color), race: true, ai: false, driver: null });
   } catch (e) { console.warn('[races] external vehicle failed', e); v = null; }
@@ -186,7 +188,7 @@ function addRider(v, kind, seed, color, look) {
     const p = G.models.makePerson({ female: seed % 2 === 0, seed, outfit: kind === 'horse' ? 'casual' : kind === 'bike' ? 'hoodie' : 'dj', top: hexNum(color), hat: kind === 'horse' ? 'cap' : null, hair: [0x2b1d16, 0x6b3b1e, 0xc9a35a, 0x111111][seed % 4], skin: [0xf0c8a0, 0xc68642, 0x8d5524, 0xe0ac69][seed % 4], ...(look || {}) });
     const u = v.obj.userData, seat = kind === 'horse' ? (u.saddle || { x: 0, y: 1.4, z: 0 }) : ((u.seats && u.seats[0]) || { x: 0, y: 0.6, z: 0 });
     p.position.set(seat.x, seat.y, seat.z); v.obj.add(p);
-    p.userData.setPose && p.userData.setPose(kind === 'horse' || kind === 'bike' ? 'ride' : 'drive');
+    p.userData.setPose && p.userData.setPose(kind === 'skateboard' ? 'skateboard' : kind === 'horse' || kind === 'bike' ? 'ride' : 'drive');
     v.rider = p;
   } catch { /* rider is optional */ }
 }
@@ -286,7 +288,7 @@ function setup(def, route, ret, opts) {
   w.addDynamic ? w.addDynamic(R.vis.group) : G.worldGroup.add(R.vis.group);
 
   // player vehicle
-  const LANE = kind === 'bike' ? 1.3 : 2.4;
+  const LANE = kind === 'skateboard' ? 0.8 : kind === 'bike' ? 1.3 : 2.4;
   const ps = slot(route, 0, -LANE);
   const veh = makeRaceVehicle(kind, ps.x, ps.z, ps.h, { color: '#7a2f8f', coat: 'bay', tag: 'player' });
   if (!veh) throw new Error('no vehicle');
@@ -296,7 +298,7 @@ function setup(def, route, ret, opts) {
   R.veh = veh; R.vBase = { boost: veh.def.boost };
   R.U = route.closed ? Math.round(ps.s / route.step) : 0;
   clearCorridor(R, 0);
-  input.cam.yaw = ps.h; input.cam.pitch = 0.3; input.cam.dist = Math.max(input.cam.dist, kind === 'horse' || kind === 'bike' ? 7 : 11);
+  input.cam.yaw = ps.h; input.cam.pitch = 0.3; input.cam.dist = Math.max(input.cam.dist, kind === 'skateboard' ? 8 : kind === 'horse' || kind === 'bike' ? 7 : 11);
 
   // rivals
   const rivalDefs = [def.rival, ...(def.field || [])].filter(Boolean);
@@ -320,7 +322,7 @@ function setup(def, route, ret, opts) {
   countdownText('', '');
   bus.emit('race:start', { id: def.id });
   G.mods.npcs?.reactTo?.(ps.x, ps.z, 60, 'race');
-  toast(`🏁 ${def.name}: ${kind === 'horse' ? 'mount up' : kind === 'bike' ? 'clip in' : 'start your engines'}!`);
+  toast(`🏁 ${def.name}: ${kind === 'horse' ? 'mount up' : kind === 'bike' ? 'clip in' : kind === 'skateboard' ? 'helmet on, wheels ready' : 'start your engines'}!`);
 }
 
 // ------------------------------------------------------------------ HUD

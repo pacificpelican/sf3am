@@ -7,7 +7,7 @@ import { Builder, mkRng, col, shade, mixCol, canvasTex, TAU } from './util.js';
 const PAINT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.32 });
 const GLASS = new THREE.MeshStandardMaterial({ color: 0x24323f, roughness: 0.08, metalness: 0.7, transparent: true, opacity: 0.58, depthWrite: false });
 const WHEEL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.25 });
-const DEF = { sedan: 0x7b3fd0, hatch: 0xff8a2a, suv: 0x2f5f6b, van: 0xd8d2c4, taxi: 0xf2b705, robotaxi: 0xf3f5f8, truck: 0xe6e0d2, bus: 0xf0eaf8, streetcar: 0xe9e0bb, bike: 0x2f9a58, scooter: 0xb9a3e3, cart: 0xf0e6d0, racer: 0x6b3fa0, hotrod: 0xff7a1c };
+const DEF = { sedan: 0x7b3fd0, hatch: 0xff8a2a, suv: 0x2f5f6b, van: 0xd8d2c4, taxi: 0xf2b705, robotaxi: 0xf3f5f8, truck: 0xe6e0d2, bus: 0xf0eaf8, streetcar: 0xe9e0bb, bike: 0x2f9a58, scooter: 0xb9a3e3, cart: 0xf0e6d0, racer: 0x6b3fa0, hotrod: 0xff7a1c, skateboard: 0x6b3fa0 };
 const DEF2 = { taxi: 0x1c1822, robotaxi: 0x7fd3ff, truck: 0xff8a2a, bus: 0x6b3fa0, streetcar: 0x2f6d4f, racer: 0xff8a2a, hotrod: 0x7b3fd0, cart: 0x2f7f86, scooter: 0x2c2c3a, van: 0x6b3fa0, sedan: 0xf5f0e6, hatch: 0x1c1822, suv: 0xd9d9de };
 const TRIM = 0x1b1a20, CHROME = 0xd5d8e2, SEAT = 0x2a2630;
 
@@ -436,6 +436,7 @@ const SPEC = {
   bus: { w: 2.55, l: 11, h: 3.3, wr: 0.5, seats: [[0.7, 1.0, 4.5], [0.8, 1.0, 2.0], [-0.8, 1.0, 2.0], [0.8, 1.0, 0.5], [-0.8, 1.0, 0.5], [0.8, 1.0, -1.0], [-0.8, 1.0, -1.0], [0.8, 1.0, -2.5], [-0.8, 1.0, -2.5]], plateY: 1.2, plateZ: -5.52 },
   streetcar: { w: 2.7, l: 14.4, h: 3.7, wr: 0.42, seats: [[0, 0.95, 6.1], [0.8, 1.15, -3.6], [-0.8, 1.15, -3.6], [0.8, 1.15, -1.8], [-0.8, 1.15, -1.8], [0.8, 1.15, 0], [-0.8, 1.15, 0], [0.8, 1.15, 1.8], [-0.8, 1.15, 1.8], [0.8, 1.15, 3.6], [-0.8, 1.15, 3.6]], wireY: 6.3 },
   bike: { w: 0.6, l: 1.8, h: 1.1, wr: 0.34, seats: [[0, 0.94, -0.28]] },
+  skateboard: { w: 0.32, l: 0.86, h: 0.24, wr: 0.055, seats: [[0, 0.2, -0.02]] },
   scooter: { w: 0.7, l: 1.8, h: 1.2, wr: 0.21, seats: [[0, 0.8, -0.2], [0, 0.8, -0.58]] },
   cart: { w: 1.25, l: 2.4, h: 2.0, wr: 0.26, seats: [[0.3, 0.72, -0.5], [-0.3, 0.72, -0.5], [0.3, 0.6, 0.45], [-0.3, 0.6, 0.45]], plateY: 0.45, plateZ: -1.22 },
   racer: { w: 2.1, l: 4.3, h: 1.1, wr: 0.34, seats: [[0, 0.38, -0.2]], plateY: 0.35, plateZ: -2.22 },
@@ -451,6 +452,7 @@ function cachedParts(kind, P, P2, builder) {
 }
 
 export function makeVehicle(kind, opts = {}) {
+  if (kind === 'skateboard') return buildSkateboard(opts);
   const S = SPEC[kind];
   if (!S) throw new Error('makeVehicle: unknown kind ' + kind);
   const state = { color: opts.color != null ? opts.color : DEF[kind], p2: opts.paint2 != null ? opts.paint2 : DEF2[kind] };
@@ -486,5 +488,37 @@ export function makeVehicle(kind, opts = {}) {
   };
   u.setLights(false);
   u.setPlate = txt => { /* plates are created at construction (opts.plate) */ };
+  return g;
+}
+
+function buildSkateboard(opts = {}) {
+  const g = new THREE.Group(); g.name = 'skateboard';
+  const color = opts.color != null ? opts.color : DEF.skateboard;
+  const deckMat = new THREE.MeshStandardMaterial({ color, roughness: 0.58, metalness: 0.08 });
+  const gripMat = new THREE.MeshStandardMaterial({ color: 0x25212b, roughness: 0.95 });
+  const truckMat = new THREE.MeshStandardMaterial({ color: 0xb8bec8, roughness: 0.32, metalness: 0.75 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0xf0a83a, roughness: 0.75 });
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.13, -0.42); shape.lineTo(-0.16, -0.33); shape.lineTo(-0.16, 0.33); shape.lineTo(-0.13, 0.42);
+  shape.lineTo(0.13, 0.42); shape.lineTo(0.16, 0.33); shape.lineTo(0.16, -0.33); shape.lineTo(0.13, -0.42); shape.closePath();
+  const deck = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.018, bevelThickness: 0.012 }), deckMat);
+  deck.rotation.x = Math.PI / 2; deck.position.y = 0.12; deck.castShadow = true; g.add(deck);
+  const grip = new THREE.Mesh(new THREE.ShapeGeometry(shape), gripMat);
+  grip.rotation.x = Math.PI / 2; grip.position.set(0, 0.169, 0); g.add(grip);
+  const u = g.userData; u.wheels = []; u.steerWheels = [];
+  for (const z of [-0.29, 0.29]) {
+    const truck = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.31, 8), truckMat);
+    truck.rotation.z = Math.PI / 2; truck.position.set(0, 0.085, z); truck.castShadow = true; g.add(truck);
+    const axle = new THREE.Group(); axle.position.set(0, 0.07, z); g.add(axle);
+    for (const x of [-0.17, 0.17]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.045, 10), wheelMat);
+      wheel.rotation.z = Math.PI / 2; wheel.position.x = x; wheel.castShadow = true; axle.add(wheel);
+    }
+    u.wheels.push(axle);
+  }
+  u.kind = 'skateboard'; u.dims = { w: 0.34, l: 0.86, h: 0.24 };
+  u.seats = [{ x: 0, y: 0.2, z: -0.03 }];
+  u.animate = (dt, speed = 0) => { for (const axle of u.wheels) axle.rotation.x += speed * dt / 0.055; };
+  u.setLights = () => {};
   return g;
 }
