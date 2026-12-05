@@ -30,7 +30,7 @@ export const ai = {
     try {
       let res = null;
       if (storage.php) {
-        const r = await fetch('api/ai.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ system, messages, json, max_tokens }) });
+        const r = await fetch('api/ai.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ system, messages, json, max_tokens, timeout: Math.ceil(timeout / 1000) }) });
         const j = await r.json();
         if (j && j.ok && j.text) res = { text: String(j.text).trim(), tier: j.tier, model: typeof j.model === 'string' ? j.model : null };
       } else if (storage.directOllama && storage.ollamaModel) {

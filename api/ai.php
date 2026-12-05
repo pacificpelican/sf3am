@@ -24,6 +24,10 @@ $in = read_json_body(65536);
 $system = ai_str($in['system'] ?? '', AI_MAX_SYSTEM);
 $wantJson = !empty($in['json']);
 $maxTokens = max(16, min(1024, (int)($in['max_tokens'] ?? 256)));
+// Slow background jobs (e.g. gallery drawings) may ask for more than the configured timeout, up to AI_MAX_TIMEOUT.
+const AI_MAX_TIMEOUT = 90;
+$wantTimeout = min(AI_MAX_TIMEOUT, max(0, (float)($in['timeout'] ?? 0)));
+@set_time_limit((int)ceil(max($wantTimeout, 30)) + 15);
 
 $messages = [];
 if ($system !== '') {
@@ -60,7 +64,7 @@ if (!empty($o['enabled']) && $o['url'] !== '') {
     if ($wantJson) {
         $payload['format'] = 'json';
     }
-    $r = http_request('POST', rtrim((string)$o['url'], '/') . '/api/chat', ['Content-Type: application/json'], json_encode($payload), (float)$o['timeout']);
+    $r = http_request('POST', rtrim((string)$o['url'], '/') . '/api/chat', ['Content-Type: application/json'], json_encode($payload), max((float)$o['timeout'], $wantTimeout));
     if ($r !== null && $r[0] >= 200 && $r[0] < 300) {
         $d = json_decode($r[1], true);
         $text = is_array($d) ? trim((string)($d['message']['content'] ?? '')) : '';
@@ -84,7 +88,7 @@ if (cloud_usable()) {
     $r = http_request('POST', (string)$c['url'], [
         'Content-Type: application/json',
         'Authorization: Bearer ' . $c['key'],
-    ], json_encode($payload), (float)$c['timeout']);
+    ], json_encode($payload), max((float)$c['timeout'], $wantTimeout));
     if ($r !== null && $r[0] >= 200 && $r[0] < 300) {
         $d = json_decode($r[1], true);
         $text = is_array($d) ? trim((string)($d['choices'][0]['message']['content'] ?? '')) : '';
