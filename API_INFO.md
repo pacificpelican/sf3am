@@ -168,4 +168,6 @@ npm run test:frontend
 npm run test:php
 ```
 
-The JavaScript suite covers deterministic helpers, route geometry, the page shell, relative module resolution, and JSON validity. The PHP suite exercises credential validation plus FileStore and SQLite/PDO behavior using temporary data. Tests should not call or mutate the configured production store.
+The JavaScript suite covers helpers, routes/rewards/unlocks, save snapshots and source selection, salary, app/gallery rotation, music/radio behavior, the page shell, relative module resolution and JSON validity. The PHP suite exercises credential validation and FileStore user/save behavior using temporary data; two additional SQLite/PDO checks run only when `pdo_sqlite` is installed. It does not test HTTP endpoints, MySQL or deployed session behavior. Tests should not call or mutate the configured production store.
+
+`npm test` does not include the separate Playwright suite. Browser tests route local game assets and block external services; they do not exercise PHP accounts or AI providers. See the [README test guide](README.md#automated-tests) for prerequisites, coverage, single-worker execution and focused commands.

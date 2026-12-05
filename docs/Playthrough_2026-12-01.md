@@ -68,15 +68,15 @@ Keep the game's recognizable on-screen controller; improve layout around it rath
 
 ### Navigation is better than the older audit suggests
 
-Map categories, named destinations, arrival notifications, and the objective waypoint make useful short loops. Dex and Marguerite were correctly targeted at their host positions in this pass. The current [race listing](js/races.js) resolves hosts rather than merely returning the route start.
+Map categories, named destinations, arrival notifications, and the objective waypoint make useful short loops. Dex and Marguerite were correctly targeted at their host positions in this pass. The current [race listing](../js/races.js) resolves hosts rather than merely returning the route start.
 
-The scanner also survived the tested exterior jumps and interior transitions without reproducing the old null-parent failure. Its [current implementation](js/apps/cracker.js) clears candidates at transitions and guards projected NPC objects. These observations are encouraging, not exhaustive regression coverage.
+The scanner also survived the tested exterior jumps and interior transitions without reproducing the old null-parent failure. Its [current implementation](../js/apps/cracker.js) clears candidates at transitions and guards projected NPC objects. These observations are encouraging, not exhaustive regression coverage.
 
 ### Conversation needs the same consistency as shopping
 
 At Bluebird, approaching the obvious counter selected **Browse wares** rather than a conversation with Bea. Pressing `/` there did not produce the expected social interaction. Speaking to the nearby Regular did open dialogue, but did not satisfy "Say hello to someone."
 
-This is more than ambiguous wording: [interior people](js/interiors/people.js) use a separate conversation path that does not report the same meeting event/statistics as [exterior NPC talk](js/npcs.js). Vic's interior conversation also left the tutorial waiting; Dex's exterior conversation completed it.
+This is more than ambiguous wording: [interior people](../js/interiors/people.js) use a separate conversation path that does not report the same meeting event/statistics as [exterior NPC talk](../js/npcs.js). Vic's interior conversation also left the tutorial waiting; Dex's exterior conversation completed it.
 
 **Recommendation:** give genuine interior conversations the same meeting/progress semantics, and let the targeting UI distinguish "talk to staff" from "browse counter." A player should not need to discover an implementation distinction between two kinds of people.
 
@@ -98,7 +98,7 @@ Reproduction:
 2. Submit answers for all five puzzles, using Next puzzle between them.
 3. Select **See results**.
 
-Observed: a blank phone content area and `ReferenceError: bus is not defined`, with the stack at [the summary function](js/apps/coder.js#L150). The module uses `bus.emit` there without importing `bus`. The phone Home button still recovered navigation; this did not freeze the whole city.
+Observed: a blank phone content area and `ReferenceError: bus is not defined`, with the stack at [the summary function](../js/apps/coder.js#L150). The module uses `bus.emit` there without importing `bus`. The phone Home button still recovered navigation; this did not freeze the whole city.
 
 Fix the missing dependency and test a mixed-answer round, an all-correct round, summary rendering, journal recording, and reopening the app. A successful answer is not sufficient coverage of an activity's completion path.
 
@@ -110,7 +110,7 @@ After quitting Marina Sprint through the two-click confirmation:
 - No completed car run or personal best was recorded.
 - Hot Rod rental remained locked.
 
-The [story event handler](js/story.js) treats any `race:end` as `raceDone`; the [race result](js/races.js) explicitly distinguishes `completed: false`.
+The [story event handler](../js/story.js) treats any `race:end` as `raceDone`; the [race result](../js/races.js) explicitly distinguishes `completed: false`.
 
 Only mark the finish objective complete for a completed run. Abandonment should leave a clear retry objective, without requiring the player to win. In this run, later completing Polo Derby set the shared first-race flag and unlocked both rentals, but that does not resolve the confusing earlier state.
 
@@ -165,17 +165,17 @@ After resuming at normal speed, Life Coach rendered Day 43, 8/8 goals, the retai
 
 ### Existing strengths to build on
 
-The current [Life Coach](js/apps/lifecoach.js) already consolidates goals, milestones, personal bests, friendships, and unlocks. Extend it; do not build a competing progression dashboard.
+The current [Life Coach](../js/apps/lifecoach.js) already consolidates goals, milestones, personal bests, friendships, and unlocks. Extend it; do not build a competing progression dashboard.
 
-There are already **six authored races: four motor races and two horse races**, with Park Steeplechase gated behind Polo Derby. [Race data](data/races.json) supports road, freeform, and elliptical routes. Recorded wins, completed runs, and best times provide a useful starting point.
+There are already **six authored races: four motor races and two horse races**, with Park Steeplechase gated behind Polo Derby. [Race data](../data/races.json) supports road, freeform, and elliptical routes. Recorded wins, completed runs, and best times provide a useful starting point.
 
-There is already daily shop turnover and generated merchandise, news, reactive gossip, comedy recordings, and social messaging. The [shop system](js/items.js) retains at most thirty generated products and uses age limits for stock; [News](js/apps/news.js) retains ninety alerts; [Data Broker](js/apps/databroker.js) retains four hundred journal entries. These are sensible bounds, but **bounded history is not the same thing as lasting progression**.
+There is already daily shop turnover and generated merchandise, news, reactive gossip, comedy recordings, and social messaging. The [shop system](../js/items.js) retains at most thirty generated products and uses age limits for stock; [News](../js/apps/news.js) retains ninety alerts; [Data Broker](../js/apps/databroker.js) retains four hundred journal entries. These are sensible bounds, but **bounded history is not the same thing as lasting progression**.
 
-Repeated race wins already drop to 40% of the first-win payout in [race rewards](js/races.js). Do not prescribe a repeat-reward reduction as if none existed. What remains unproven is whether repeated earnings have satisfying uses.
+Repeated race wins already drop to 40% of the first-win payout in [race rewards](../js/races.js). Do not prescribe a repeat-reward reduction as if none existed. What remains unproven is whether repeated earnings have satisfying uses.
 
 ### The missing long arc
 
-The [story](js/story.js) has eight onboarding steps. Its final exploration step can complete once three days have passed from the start, or after the appropriate exploration event. There is no authored weekly championship or multiweek objective chain in that sequence.
+The [story](../js/story.js) has eight onboarding steps. Its final exploration step can complete once three days have passed from the start, or after the appropriate exploration event. There is no authored weekly championship or multiweek objective chain in that sequence.
 
 **Forecast, not a fully played career:** after discovering the venues and unlocking transport, the player increasingly supplies their own goals. Changing headlines and products can refresh the city, but they do not automatically create a new decision or achievement. By week four, another random item matters less than a familiar person remembering last week's choice or a new competitive objective using a place the player now knows.
 

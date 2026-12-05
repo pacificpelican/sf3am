@@ -39,7 +39,7 @@ The game HUD itself reported no document overflow, but the Pause button is outsi
 
 This is consistent with the earlier observed Pause-button defect and is the clearest mobile layout bug in this pass.
 
-The likely cause is the topbar's fixed right inset and the Pause button's width in combination with the 390 px layout. [The topbar and icon button styles](css/style.css) need a clamp or smaller right inset at phone widths; the [Pause button markup](index.html) should then be checked in the minimum-width and notched-device cases.
+The likely cause is the topbar's fixed right inset and the Pause button's width in combination with the 390 px layout. [The topbar and icon button styles](../css/style.css) need a clamp or smaller right inset at phone widths; the [Pause button markup](../index.html) should then be checked in the minimum-width and notched-device cases.
 
 ### The core controls fit, but they leave little scene area
 
@@ -53,7 +53,7 @@ At 390 px:
 
 The D-pad and action pad remain fully on-screen and do not overlap each other in this snapshot. However, they occupy approximately 150 px of vertical scene height and 334 px of horizontal width at the bottom. Combined with the objective and prompt, they reduce the effective view while leaving useful overlap for different tasks.
 
-The [on-screen controller](js/input.js) has a strong implementation foundation: it captures pointer input, supports a 360-degree D-pad vector, exposes separate action states, and supports two-finger pinch plus drag orbit. The remaining UI work is prioritizing and shortening overlays, especially while walking and interacting.
+The [on-screen controller](../js/input.js) has a strong implementation foundation: it captures pointer input, supports a 360-degree D-pad vector, exposes separate action states, and supports two-finger pinch plus drag orbit. The remaining UI work is prioritizing and shortening overlays, especially while walking and interacting.
 
 ### The phone fits and scrolls inside
 
@@ -61,7 +61,7 @@ The in-game phone measured approximately 375 x 720 px at 390 px width, with no d
 
 This is a good fit for the phone screen. The 54 px app icons and 48 px phone navigation buttons are close to comfortable touch targets, while several text-only tabs and app-row controls need review for hit height and accidental taps.
 
-The phone already handles scrolling through `phone-screen` and its tab rail separately. [The phone styles](css/style.css) use `pan-y` and `pan-x` appropriately.
+The phone already handles scrolling through `phone-screen` and its tab rail separately. [The phone styles](../css/style.css) use `pan-y` and `pan-x` appropriately.
 
 ## Verified in 844 x 390 landscape
 
@@ -71,7 +71,7 @@ Landscape controls correctly shrink:
 - Action pad: 133 x 133 px.
 - Phone: approximately 380 x 336 px.
 
-The landscape phone remained a 380 px-wide centered panel and did not horizontally overflow. The controller size rule in [style.css](css/style.css) is visible and useful on short screens.
+The landscape phone remained a 380 px-wide centered panel and did not horizontally overflow. The controller size rule in [style.css](../css/style.css) is visible and useful on short screens.
 
 The action pad and D-pad both reach near y=370 px, but remain inside the 390 px viewport in this snapshot. Short landscape phones with browser chrome or safe-area insets can have less usable height, so 360 px and 320 px heights should be measured before considering this complete.
 
@@ -88,10 +88,10 @@ This is a sensible tablet fallback. The phone is proportionally smaller than the
 
 ## Source-backed touch and mobile behavior
 
-- [js/input.js](js/input.js) merges keyboard and D-pad movement, supports held action buttons, one-finger camera orbit, and two-finger pinch zoom.
-- [js/core.js](js/core.js) detects coarse-pointer mode and is used to suppress some desktop-only text-field focus behavior.
-- [css/style.css](css/style.css) includes safe-area variables for top, bottom, left, and right insets.
-- [js/main.js](js/main.js) caps the rendering pixel ratio at 1.75 and resizes the Three.js canvas to the window.
+- [js/input.js](../js/input.js) merges keyboard and D-pad movement, supports held action buttons, one-finger camera orbit, and two-finger pinch zoom.
+- [js/core.js](../js/core.js) detects coarse-pointer mode and is used to suppress some desktop-only text-field focus behavior.
+- [css/style.css](../css/style.css) includes safe-area variables for top, bottom, left, and right insets.
+- [js/main.js](../js/main.js) caps the rendering pixel ratio at 1.75 and resizes the Three.js canvas to the window.
 - The Helper phone variant switches to a compact translucent overlay at small widths/coarse pointers.
 - The comedy, DJ, Harbor, Map, and sales-desk interfaces include their own mobile layout or touch-action behavior.
 

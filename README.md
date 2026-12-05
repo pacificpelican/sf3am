@@ -4,7 +4,7 @@
   <img src="art/sf3am-logo.svg" alt="SF3AM logo" width="520">
 </p>
 
-**SF3AM** is a moody, low-poly, open-world browser game set in a simplified western San Francisco — Van Ness to Park Presidio, from Haight north: Pacific Heights, Fillmore, Japantown, Hayes Valley, Alamo Square, the Inner Richmond, the Presidio out to the Golden Gate Bridge, the Marina and the Wharf. It was built from [`prompt.md`](prompt.md), to the conventions in [`spec/`](spec/) (the Alta Redwood standards) and with the colour and mood of the artwork in [`art/`](art/).
+**SF3AM** is a moody, low-poly, open-world browser game set in a simplified San Francisco: Pacific Heights, Fillmore, Japantown, Hayes Valley, Alamo Square, the Inner Richmond, Golden Gate Park, the Presidio out to the Golden Gate Bridge, the Marina and Fisherman's Wharf, plus Lone Mountain's University of the City, Russian and Nob hills, and southern Market/SoMa warehouse streets. The geography is stylised, not a street-for-street recreation. It was built from [`prompt.md`](prompt.md), to the conventions in [`docs/spec/`](docs/spec/) (the Alta Redwood standards) and with the colour and mood of the artwork in [`art/`](art/).
 
 A game by [Daniel McKeown](https://danieljmckeown.com). Created in 2026 in Washington state.
 
@@ -60,6 +60,13 @@ WASD/arrows or the on-screen D-pad move (the number pad also works as an 8-way p
 
 **Southern edge / 111 Pinner:** Market's southern back streets now end in a jagged mix of high walls, steep rocky hills, fenced woods and granite rockfalls, with a seawall reaching into the ocean at the southwest corner. The southeast joins Polk's tower border with deep high-rises and closed construction corridors. An old-school SoMa warehouse pocket off Pinner Street contains **111 Pinner** (8 PM–4 AM): a dark, gritty club with a homebuilt bass-synced laser scanner, DJ Solder and seven dancing music geeks. Its crates mix Detroit Fire warehouse electronics with Newark Path sampler cuts; ask the DJ for either, or press **,** on the floor to dance. Border data is in [`data/world.json`](data/world.json), the club in [`js/club/pinner.js`](js/club/pinner.js).
 
+### Exploring the expanded map
+- **Fisherman's Wharf:** a rebuilt waterfront with a paved promenade, shops, the Magpie Museum, piers and sea-lion floats; Maya Tides hosts the Wharf Downhill Dash.
+- **Lone Mountain:** the University of the City campus, Wolfy's bike race, Cervantes Library and Mission Hall connect exploration with photography and contact goals.
+- **Golden Gate Park:** the Seattle Gallery on the eastern edge complements the park's riding, wildlife and hidden meadow activities; Windmill Road now has a garage turnaround for traffic.
+- **Eastern and southern borders:** towers, capped streets and Central Fwy frame the east; the jagged southern boundary opens additional SoMa pockets without regenerating the original city grid.
+- **Street art:** building murals and posters use original artwork from [`art/`](art/), including bird, longhorn and chicken sketches. Map and border definitions live in [`data/world.json`](data/world.json); placement recipes are in [MODDING.md](MODDING.md).
+
 ## Goals, milestones and races
 A plain-language guide to what the **Life Coach** app tracks and what each thing gives you. Numbers come from the data files, so a modded game may differ (the goal list is `STEPS` in [`js/story.js`](js/story.js); races are in [`data/races.json`](data/races.json); Bloopy Labs pay is in [`data/startup.json`](data/startup.json)).
 
@@ -95,7 +102,7 @@ The *Completed events*, *Apps and unlocks* and *Friendships* sections of Life Co
 - **Personal bests:** each race's best time, wins and finished runs, plus your best Foundation crowd and distance travelled.
 
 ### Races
-Each race has a host you talk to (the 🏁 option in their menu; they also show on the Map app). You borrow the vehicle for the race, race one rival plus one extra racer along light-blue flares and checkpoints, and can hold the **Stop** key for about two seconds to abandon (which doesn't count). There is no entry fee. Finishing first pays **cash and points**; finishing at all counts as a completed run and unlocks things. **Replaying a race you already won pays 40%** of the prize, and the host offers a rematch after every run.
+There are eight authored races: four motor races, two horse races, one bicycle race and one skateboard race. Each has a host you talk to (the 🏁 option in their menu; they also show on the Map app). You borrow the vehicle for the race, race one rival plus one extra racer along light-blue flares and checkpoints, and can hold the **Stop** key for about two seconds to abandon. There is no entry fee. Finishing first pays **cash and points**; finishing at all counts as a completed run and unlocks things. **Replaying a race you already won pays 40%** of the prize, and the host offers a rematch after every run. Abandonment does not earn a finish record or rental unlock, but currently can incorrectly advance the story's finish goal; see the [audit review](docs/Audit_Review_2026-12-04.md#highest-value-remaining-work).
 
 | Race | Host (where) | Vehicle · course | Win prize | Notes |
 |---|---|---|---|---|
@@ -105,6 +112,8 @@ Each race has a host you talk to (the 🏁 option in their menu; they also show 
 | **Twin Peaks Dash** | Juno Park (Twin Peaks) | Race car · Market Street up to the tower road, steep and twisty | $450 · 80 pts | The toughest road race: Juno is 0.88. |
 | **Polo Derby** | Marguerite Delacroix (Golden Gate Park Polo Field) | Horse (lent to you) · two laps of the polo field | $400 · 70 pts | Goal 8. **Finishing unlocks Horse rental and the Steeplechase.** |
 | **Park Steeplechase** | Sal Brunetti (Golden Gate Park) | Horse · eight hurdles from the windmills round the buffalo paddock and back | $550 · 90 pts | **Locked until you finish the Polo Derby.** The best prize. Sal is 0.87. |
+| **Lone Mountain Crit** | Wolfy (University of the City) | Bicycle · one route around the hills, finishing through the campus by the library | $300 · 60 pts | Goal 10. Event bike supplied; Wolfy is 0.74. |
+| **Wharf Downhill Dash** | Maya Tides (Fisherman's Wharf) | Skateboard · one loop through the Wharf's lower streets | $320 · 65 pts | Board and helmet supplied; finish position only, no trick scoring. Maya is 0.80. |
 
 Besides the prize, every finished race adds a News headline (a different one for a win or a loss), a log entry and your best time to Life Coach. Finishing *any* race unlocks the **Hot Rod** rental (the race car and horses use their own handling, set under `vehicles` in `races.json`). Race rewards stack with the weekly Bloopy paycheck, DJ tips and dog walks as the way to earn money.
 
@@ -113,7 +122,9 @@ Besides the prize, every finished race adds a News headline (a different one for
 - `js/` — `main.js` (loop/state), `world.js` + `world/` (map), `models.js` + `models/` (characters, animals, vehicles), feature modules (`npcs`, `traffic`, `animals`, `items`, `interiors`, `apps`, `races`, `club`, `dogs`, `story`, `herb`, `meadow`, `comedy`, `headlights`), `agent/` (the Helper and Bloopy apps' AI agent), `settings.js` (phone settings, screenshots, PDF export), `storage.js`, `ai.js`, `audio.js`
 - `api/` — optional PHP backend (auth, save/load, AI proxy)
 - `lib/` — vendored three.js (MIT license)
-- `art/`, `spec/`, `prompt.md` — art direction, design standards and the original brief
+- [`tests/`](tests/) — Node helper/smoke tests, PHP storage checks and Playwright browser regressions
+- [`art/`](art/), [`prompt.md`](prompt.md) — art direction and the original brief
+- [`docs/`](docs/) — audit review, historical playthroughs/audits, test ideas and archived `_c_...jpg` reference screenshots; [`docs/spec/`](docs/spec/) holds the design standards
 - [`API_INFO.md`](API_INFO.md) — PHP endpoint contracts, storage, AI tiers, configuration, and test details
 
 ## Modding and contributing
@@ -122,7 +133,7 @@ Besides the prize, every finished race adds a News headline (a different one for
 
 ## Automated tests
 
-The test suite uses Node's built-in test runner and a small dependency-free PHP runner:
+The suite has three layers. As checked on December 4, 2026: **45 Node tests in 11 files**, **18 PHP checks** on this machine (plus two SQLite checks when `pdo_sqlite` is available), and **10 Playwright tests in 8 files**. These are test/check counts, not a coverage percentage or proof of complete playability.
 
 ```
 npm test                 # front-end unit/smoke checks plus PHP tests
@@ -130,9 +141,15 @@ npm run test:frontend    # JavaScript helpers, routes, saves, and smoke checks
 npm run test:php         # credential and storage unit tests
 ```
 
-These fast checks require Node 18+ and PHP 8.1+. The PHP suite uses temporary storage and does not change the configured game database. The front-end smoke tests validate the module graph and JSON data without a browser or WebGL.
+`npm test` runs the Node and PHP suites, **not Playwright**. These fast checks require Node 18+ and PHP 8.1+. The PHP suite uses temporary storage and does not change the configured game database; its SQLite branch is conditional on the installed PDO driver.
 
-Run the browser playthrough separately with Node 20+:
+| Layer | Current coverage | Important boundary |
+|---|---|---|
+| [Node tests](tests/js/) | Core helpers/events; route sampling and braking profiles; rental unlock reconciliation and rewards; skateboard slope/balance; save selection, snapshots and truncated Unicode; weekly salary; generated-app rotation; gallery rotation/purchases; Newark/Detroit music and Pipeline feed/speech lifecycle; module graph, shell and JSON smoke checks | No real browser, WebGL, listening test or human handling assessment |
+| [PHP checks](tests/php/run.php) | Credential limits; flat-file user/save replacement, isolation and deletion; optional in-memory SQLite/PDO saves and lookup | Not an HTTP endpoint, MySQL, session-fallback or production deployment test |
+| [Playwright tests](tests/e2e/) | Robotaxi pickup/ride/fare/drop-off; Scaffold Newark/Detroit/Pipeline with mocked AI/voices; gallery art, purchases and persistence; point-and-shoot camera lifecycle; mural fit; bicycle rider pose; southern border/111 Pinner access; windmill garage traffic | Desktop Chromium with software WebGL support, not real-device performance or a complete race playthrough |
+
+Run browser regressions separately with Node 20+:
 
 ```
 npm ci
@@ -140,21 +157,35 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-On resource-constrained systems, use `npm run test:e2e-slow` to run tests one at a time with a single Playwright worker. The default `npm run test:e2e` keeps its normal parallelism.
+On resource-constrained systems, use `npm run test:e2e-slow` to run tests one at a time with a single Playwright worker. The default `npm run test:e2e` keeps its normal parallelism. To list tests without launching a browser, or run a focused case:
 
-The Playwright tests cover a robotaxi ride to Fisherman's Wharf (including the drop-off and fare), Newark Path / Detroit Fire playback in Scaffold (including mocked AI arrangements), and The Pipeline's feed reading, AI commentary and speech lifecycle (using mocked device voices). They use fresh browser contexts and only local game assets, so no running server, PHP account, or AI provider is needed. On Linux, use `npx playwright install --with-deps chromium` if browser system dependencies are missing.
+```
+npx playwright test --list
+npm run test:e2e-slow -- camera.spec.mjs
+node --test tests/js/storage.test.mjs
+```
+
+Browser tests use fresh contexts and route only checked-in game assets; external requests are blocked, so no running server, PHP account or AI provider is needed. Failure traces are retained by [`playwright.config.mjs`](playwright.config.mjs); local output goes in the git-ignored `test-results/`. On Linux, use `npx playwright install --with-deps chromium` if browser system dependencies are missing.
+
+The next gaps are completion regressions (race abandonment and interior conversation progress, plus full Coder rounds), real touch in Tokyo Harbor/AR and specialist apps, human race balance, and normal-clock endurance. See the [consolidated audit](docs/Audit_Review_2026-12-04.md) for priorities and the limits of earlier accelerated playthroughs.
 
 ## Playthroughs and Audits
-- [Observed Limitations and Test Gaps](observed_limitations.md) — a dated snapshot of gameplay limitations, untested paths, environment-specific findings, and known intentional tradeoffs.
-- [Mobile and Small-Screen Audit](Mobile_Audit.md) — portrait, landscape, and tablet browser checks covering the title screen, HUD, on-screen controller, and in-game phone.
-- [December 2026 Playthrough and Replayability Audit](Playthrough_2026-12-01.md) — presentation and gameplay findings, accelerated virtual-week testing, and cycling events and longer-term challenge proposals.
-- [Waypoint and Playability Audit](Waypoint_Audit.md) — fresh-playthrough findings, accelerated long-run observations, and prioritized improvements.
+- **[Audit review and consolidated priorities](docs/Audit_Review_2026-12-04.md)** — start here for what is implemented, partially addressed, still open, unverified or better deferred.
+- [Observed Limitations and Test Gaps](docs/observed_limitations.md) — dated observations and tradeoffs, not a current bug list.
+- [Mobile and Small-Screen Audit](docs/Mobile_Audit.md) — historical portrait, landscape and tablet browser checks.
+- [December 2026 Playthrough and Replayability Audit](docs/Playthrough_2026-12-01.md) — historical presentation/gameplay findings, accelerated calendar testing and longer-term proposals.
+- [Waypoint and Playability Audit](docs/Waypoint_Audit.md) — historical navigation, race, taxi and progression findings.
+- [Test ideas](docs/TestIdeas.md) — the short touch-testing note.
+
+Historical reports retain their original findings and build references; only relative links changed when they moved. Current statuses live in the audit review.
 
 ## To-do / ideas not yet done
 - Human playtest and tuning pass: race difficulty, economy (prices, tips, rewards), NPC density per district, night-time spookiness, shop stock rotation.
 - Mobile/touch testing on real devices (D-pad feel, DJ panel layout, pinch zoom, Web Share save flow for screenshots).
-- More variety: additional interior types and decor, more named NPC story arcs and quests, more races/horse tracks, more NPC–NPC text threads for the Cracker app.
-- Audio: music beyond the club (ambient radio, streetcar and shop sounds) and positional audio.
+- Continuity rather than just more content: optional recurring events, venue/volunteer relationships and persistent keepsakes built on the existing apps and activities.
+- Audio: evaluate the existing Scaffold stations and positional ambience by listening; consider streetcar/shop sound polish rather than treating radio as missing.
 - Accessibility: keyboard-only menu navigation audit, reduced-motion option, colour-contrast review.
-- Optional AI polish: richer NPC memory across sessions, AI-written news, and server-side rate limiting/caching for `api/ai.php`.
+- Optional AI polish: richer NPC memory across sessions and source-grounded news; evaluate caching beyond the existing IP rate limit in [`api/ai.php`](api/ai.php).
 - Visual polish: more Victorian facade variety and trim detail, rain splashes and puddle reflections, hand-painted textures echoing the art in `art/`.
+
+These are candidate directions, not commitments; the [audit review](docs/Audit_Review_2026-12-04.md) separates likely fixes from optional expansion.
