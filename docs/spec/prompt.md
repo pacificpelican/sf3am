@@ -1,3 +1,7 @@
+SF3AM Game Prompt from [28d0dd0](https://github.com/pacificpelican/sf3m10/commit/28d0dd005f0100b57358c21ce46e310277c5854f) on 2026-11-12 by [Daniel McKeown](https://danieljmckeown.com)
+
+---
+
 *SF3AM* an open-world game
 -modern casual 3D game with immersive world and movable camera; open world game with interactions with NPCs and animals; set of races available when talking to the right NPC; many vehicles and NPCs and animals in game including named individuals
 - please consult the file(s) in "./docs/spec" in the current working directory for the expected conventions and patterns to be used in this game--it is not an absolute rule but stay as close to the guidelines while still maintaining some technical flexibility and sophistication

@@ -64,7 +64,7 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | Your vehicle's headlight beam (brightness, reach, bike/scooter dimming) | [`js/headlights.js`](js/headlights.js) | See [Settings and constants](#settings-and-constants). |
 | Backend, AI engine, database | [`config.php`](config.php) + `config.local.php` | See [Settings and constants](#settings-and-constants). |
 | Colours, HUD, phone styling | [`css/style.css`](css/style.css) | |
-| Original brief and design standards | [`prompt.md`](prompt.md), [`docs/spec/`](docs/spec/) | |
+| Original brief and design standards | [`docs/spec/prompt.md`](docs/spec/prompt.md), [`docs/spec/`](docs/spec/) | |
 
 World units are metres. `x` is east–west, `z` is north–south, and a heading of `h` radians faces `(sin h, cos h)`. `world.json` → `bounds` sizes the generated grid; `eastEdge.limitX` and `southEdge.limitZ` extend the movement limits without regenerating that grid. The phone map includes the southern extension.
 

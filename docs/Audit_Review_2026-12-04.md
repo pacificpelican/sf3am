@@ -23,7 +23,7 @@ Do the small correctness and usability work first. Then try one optional recurri
 | T | [Test ideas](TestIdeas.md) | Tokyo Harbor and AR touch follow-up |
 | R | [README](../README.md) to-do list at this review | Human tuning, mobile, variety, audio, accessibility, AI and visual-polish directions |
 
-The [design standards](spec/alta-redwood-standards-for-game-design-v2.md) and [original brief](../prompt.md) supply context, not additional witnessed defects. The five `_c_...jpg` files in this folder are preserved reference images without reliable build/platform provenance; they are not new test results.
+The [design standards](spec/alta-redwood-standards-for-game-design-v2.md) and [original brief](spec/prompt.md) supply context, not additional witnessed defects. The five `_c_...jpg` files in this folder are preserved reference images without reliable build/platform provenance; they are not new test results.
 
 - **Implemented:** current source contains the requested mechanism; this does not imply exhaustive verification.
 - **Partly addressed:** some requested behavior exists, but remaining UX or coverage is substantial.

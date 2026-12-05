@@ -1,12 +1,29 @@
 # SF3AM — an open-world game
 
 <p align="center">
-  <img src="art/sf3am-logo.svg" alt="SF3AM logo" width="520">
+  <img src="art/sf3am-logo-readme.svg" alt="SF3AM logo with San Francisco scenery and code devices" width="520">
 </p>
 
-**SF3AM** is a moody, low-poly, open-world browser game set in a simplified San Francisco: Pacific Heights, Fillmore, Japantown, Hayes Valley, Alamo Square, the Inner Richmond, Golden Gate Park, the Presidio out to the Golden Gate Bridge, the Marina and Fisherman's Wharf, plus Lone Mountain's University of the City, Russian and Nob hills, and southern Market/SoMa warehouse streets. The geography is stylised, not a street-for-street recreation. It was built from [`prompt.md`](prompt.md), to the conventions in [`docs/spec/`](docs/spec/) (the Alta Redwood standards) and with the colour and mood of the artwork in [`art/`](art/).
+**SF3AM** is a moody, low-poly, open-world browser game set in a simplified San Francisco: Pacific Heights, Fillmore, Japantown, Hayes Valley, Alamo Square, the Inner Richmond, Golden Gate Park, the Presidio out to the Golden Gate Bridge, the Marina and Fisherman's Wharf, plus Lone Mountain's University of the City, Russian and Nob hills, and southern Market/SoMa warehouse streets. The geography is stylised, not a street-for-street recreation. It was built from [`prompt.md`](docs/spec/prompt.md), to the conventions in [`docs/spec/`](docs/spec/) (the Alta Redwood standards) and with the colour and mood of the artwork in [`art/`](art/).
 
 A game by [Daniel McKeown](https://danieljmckeown.com). Created in 2026 in Washington state.
+
+## Contents
+
+- [Run it](#run-it)
+  - [Configuration](#configuration)
+  - [Local Ollama setup](#local-ollama-setup)
+- [Controls](#controls)
+  - [Exploring the expanded map](#exploring-the-expanded-map)
+- [Goals, milestones and races](#goals-milestones-and-races)
+  - [Story goals](#story-goals)
+  - [Milestones and unlocks](#milestones-and-unlocks)
+  - [Races](#races)
+- [Project layout](#project-layout)
+- [Modding and contributing](#modding-and-contributing)
+- [Automated tests](#automated-tests)
+- [Playthroughs and Audits](#playthroughs-and-audits)
+- [To-do / ideas not yet done](#to-do--ideas-not-yet-done)
 
 ## Run it
 
@@ -26,6 +43,46 @@ Open `http://localhost:8000/`. At startup the game probes `api/probe.php`; if PH
 - `config.php` holds defaults; put overrides in `config.local.php` (git-ignored; see `config.local.example.php`) — database (`sqlite` default, `mysql`/MariaDB supported, flat-file fallback when `pdo_sqlite` is missing) and the AI tiers.
 - AI NPC engine tiers: local **Ollama** → cloud LLM (OpenAI-compatible) → deterministic fallback dialogue. With no AI configured everything still works.
 - Data (map, NPCs, items, races, news) lives in modular JSON under [`data/`](data/). To add buildings, NPCs, items, races or comedians, or to change settings, see **[MODDING.md](MODDING.md)**.
+
+### Local Ollama setup
+
+[Ollama](https://ollama.com/) runs local language models and exposes an API at `http://localhost:11434`. Install it using the option for your platform:
+
+- [Official downloads](https://ollama.com/download) — macOS and Windows desktop apps.
+- [Homebrew](https://formulae.brew.sh/formula/ollama): `brew install ollama`
+- [Chocolatey](https://community.chocolatey.org/packages/ollama): `choco install ollama`
+- **Linux:** use Ollama's [official Linux installer](https://docs.ollama.com/linux): `curl -fsSL https://ollama.com/install.sh | sh`. Linux doesn't have one desktop package manager shared across distributions; the official installer is the simplest cross-distro option.
+
+The macOS and Windows desktop apps start the local server when launched. For a Homebrew installation, start its background service with:
+
+```
+brew services start ollama
+```
+
+On Linux, start the server in a terminal (leave it running):
+
+```
+ollama serve
+```
+
+In another terminal, download a model and check that the API is responding:
+
+```
+ollama pull llama3.1:8b
+curl http://localhost:11434/api/tags
+```
+
+In PowerShell, use `curl.exe http://localhost:11434/api/tags` for the same check. SF3AM's default Ollama model is `llama3.2`; to use the recommended `llama3.1:8b` model instead, set it in the git-ignored `config.local.php`:
+
+```php
+return [
+    'ai' => [
+        'ollama' => ['enabled' => true, 'model' => 'llama3.1:8b'],
+    ],
+];
+```
+
+In static (no-PHP) mode, the browser connects to Ollama directly; allow the game's local origin in Ollama's [`OLLAMA_ORIGINS` setting](https://docs.ollama.com/faq#how-do-i-configure-ollama-server) if the browser blocks that request. Model speed and memory use depend on your hardware; see Ollama's [GPU compatibility notes](https://docs.ollama.com/gpu).
 
 ## Controls
 WASD/arrows or the on-screen D-pad move (the number pad also works as an 8-way pad: 7/9/1/3 move diagonally); **/** talk (💡 headlights while driving: automatic by default, flips the lamps, back to automatic each time you get in) · **.** interact/use (talk or honk while driving) · **,** stop/exit (dance on Foundation's dance floor; take off the AR headset) · **'** bag; drag/Q/Shift+E orbit the camera, wheel/pinch zoom (the on-screen controller never changes size); **P** phone; **M** mute; **Esc** pause (screenshot, settings). While skateboarding, **Up/.** paddles, **Down** brakes, **Left/Right** steer until speed-wobble speed, **/** jumps (or jumps off a rail), **'** ollies on the ground or grabs in the air, and **,** gets off.
@@ -123,7 +180,7 @@ Besides the prize, every finished race adds a News headline (a different one for
 - `api/` — optional PHP backend (auth, save/load, AI proxy)
 - `lib/` — vendored three.js (MIT license)
 - [`tests/`](tests/) — Node helper/smoke tests, PHP storage checks and Playwright browser regressions
-- [`art/`](art/), [`prompt.md`](prompt.md) — art direction and the original brief
+- [`art/`](art/), [`docs/spec/prompt.md`](docs/spec/prompt.md) — art direction and the original brief
 - [`docs/`](docs/) — audit review, historical playthroughs/audits, test ideas and archived `_c_...jpg` reference screenshots; [`docs/spec/`](docs/spec/) holds the design standards
 - [`API_INFO.md`](API_INFO.md) — PHP endpoint contracts, storage, AI tiers, configuration, and test details
 
