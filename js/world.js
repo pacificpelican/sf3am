@@ -120,7 +120,7 @@ export async function buildWorld(G) {
         }
         if (!best) { console.warn('[world] no exposed base for mural', spec.image); continue; }
         width = best.w; height = best.h;
-        bottom = best.low + (top - best.low - height) / 2;
+        bottom = best.low + (spec.baseAlign === 'bottom' ? (spec.bottomGap ?? 0.12) : (top - best.low - height) / 2);
         along = start + dir * width / 2;
       } else if (spec.fitImage) {
         const aspect = texture.image.width / texture.image.height;

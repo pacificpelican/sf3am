@@ -252,7 +252,8 @@
   },
 
   "murals": [
-    { "near": [-652, 951], "wall": "left", "fit": "base", "image": "art/Australia_galah_cockatoos_2026_mural.avif", "fitImage": true, "name": "australia_galahs" }
+    { "near": [-652, 951], "wall": "left", "fit": "base", "image": "art/Australia_galah_cockatoos_2026_mural.avif", "fitImage": true, "name": "australia_galahs" },
+    { "near": [427, 795], "wall": "right", "fit": "base", "baseAlign": "bottom", "bottomGap": 0.12, "image": "art/IMG_4223--compressed.jpg", "maxWidth": 12, "maxHeight": 3, "fitImage": true, "name": "texas_longhorn" }
   ],
 
   "eastEdge": {
