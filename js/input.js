@@ -14,6 +14,9 @@ export const input = {
 };
 
 const KEYMAP = { '/': 'talk', '.': 'act', ',': 'stop', "'": 'bag' };
+// Number pad as an 8-way pad, matched by physical key so it works with NumLock on or off.
+const NUMPAD = { Numpad7: [-1, 1], Numpad8: [0, 1], Numpad9: [1, 1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad1: [-1, -1], Numpad2: [0, -1], Numpad3: [1, -1] };
+const numpadHeld = new Set();
 const touchAxis = { x: 0, y: 0 };
 let runToggle = false;
 
@@ -23,6 +26,7 @@ function press(name) { bus.emit('btn', name); }
 addEventListener('keydown', e => {
   if (typing(e)) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (NUMPAD[e.code]) { e.preventDefault(); numpadHeld.add(e.code); return; }
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', '/', "'", 'Tab'].includes(k)) e.preventDefault();
   if (e.repeat) return;
@@ -38,12 +42,13 @@ addEventListener('keydown', e => {
   bus.emit('key', k);
 });
 addEventListener('keyup', e => {
+  numpadHeld.delete(e.code);
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   input.keys.delete(k);
   if (k === ',' || k === ' ') input.held.stop = false;
   if (k === '.') input.held.act = false;
 });
-addEventListener('blur', () => { input.keys.clear(); input.held.stop = false; touchAxis.x = touchAxis.y = 0; });
+addEventListener('blur', () => { input.keys.clear(); numpadHeld.clear(); input.held.stop = false; touchAxis.x = touchAxis.y = 0; });
 
 // Poll once per frame: merges keyboard + touch axis, handles camera keys.
 export function pollInput(dt) {
@@ -53,6 +58,7 @@ export function pollInput(dt) {
   if (k.has('s') || k.has('ArrowDown')) y -= 1;
   if (k.has('d') || k.has('ArrowRight')) x += 1;
   if (k.has('a') || k.has('ArrowLeft')) x -= 1;
+  for (const c of numpadHeld) { x += NUMPAD[c][0]; y += NUMPAD[c][1]; }
   x += touchAxis.x; y += touchAxis.y;
   input.manual = Math.hypot(x, y);
   const c = input.cam;

@@ -28,7 +28,7 @@ Open `http://localhost:8000/`. At startup the game probes `api/probe.php`; if PH
 - Data (map, NPCs, items, races, news) lives in modular JSON under [`data/`](data/). To add buildings, NPCs, items, races or comedians, or to change settings, see **[MODDING.md](MODDING.md)**.
 
 ## Controls
-WASD/arrows or the on-screen D-pad move; **/** talk (💡 headlights while driving: automatic by default, flips the lamps, back to automatic each time you get in) · **.** interact/use (talk or honk while driving) · **,** stop/exit (dance on Foundation's dance floor; take off the AR headset) · **'** bag; drag/Q/Shift+E orbit the camera, wheel/pinch zoom (the on-screen controller never changes size); **P** phone; **M** mute; **Esc** pause (screenshot, settings).
+WASD/arrows or the on-screen D-pad move (the number pad also works as an 8-way pad: 7/9/1/3 move diagonally); **/** talk (💡 headlights while driving: automatic by default, flips the lamps, back to automatic each time you get in) · **.** interact/use (talk or honk while driving) · **,** stop/exit (dance on Foundation's dance floor; take off the AR headset) · **'** bag; drag/Q/Shift+E orbit the camera, wheel/pinch zoom (the on-screen controller never changes size); **P** phone; **M** mute; **Esc** pause (screenshot, settings).
 
 **Messages app:** after a longer chat some locals offer to swap numbers; they then appear in Messages, where you can text them (newest message at the top, under the input), they sometimes text you first, and each contact can be muted, deleted or blocked. Messages written by the AI carry a tiny gray `AI` label.
 
