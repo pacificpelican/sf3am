@@ -66,8 +66,18 @@ test('Seattle Gallery occupies the vacant plot, displays real art, sells prints 
     const items = window.SF3AM.mods.items;
     items.hold('print_space_needle'); items.useHeld();
   });
-  await expect(page.locator('#modal-body img')).toHaveAttribute('src', 'art/IMG_4652--compressed.jpg');
-  await page.locator('#modal-foot').getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('.lightbox img')).toHaveAttribute('src', 'art/IMG_4652--compressed.jpg');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.lightbox')).toHaveCount(0);
+
+  await page.evaluate(() => window.SF3AM.mods.items.openBag());
+  await page.locator('#modal-body').getByRole('button', { name: '🖼 View', exact: true }).click();
+  await expect(page.locator('.lightbox img')).toHaveAttribute('src', 'art/IMG_4652--compressed.jpg');
+  await expect(page.locator('.lightbox-cap')).toHaveText('Space Needle - print');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.lightbox')).toHaveCount(0);
+  await expect(page.locator('#modal-root')).not.toHaveClass(/hidden/);
+  await page.evaluate(() => window.SF3AM.mods.items.closeBag());
   const rejected = await page.evaluate(() => {
     const G = window.SF3AM, work = G.mods.gallery.SPACE_NEEDLE, balance = G.state.player.money;
     G.state.player.money = 0;

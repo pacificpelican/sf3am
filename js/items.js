@@ -2,7 +2,7 @@
 // shop + pawn UIs, selling to NPCs, and generated products (procedural SVG icons + names, AI-assisted when available).
 import * as THREE from 'three';
 import { G, bus, el, esc, money, rng, RNG, hashStr, clamp, angDiff } from './core.js';
-import { toast, say, openModal, closeModal, modalOpen, captureElement } from './ui.js';
+import { toast, say, openModal, closeModal, modalOpen, captureElement, lightbox } from './ui.js';
 import { ai } from './ai.js';
 import { input } from './input.js';
 import { svg as svgOf, shapeNames } from './items/svg.js';
@@ -465,6 +465,7 @@ function renderBag(root) {
     const row = el('div', { class: 'row', style: 'flex-wrap:wrap;margin-top:8px' });
     row.append(el('button', { class: 'btn small primary', onclick: () => { if (isHeld) hold(null); else hold(it.uid); renderBag(root); } }, isHeld ? 'Put away' : '✋ Hold'));
     if (it.fn) row.append(el('button', { class: 'btn small', onclick: () => { hold(it.uid, true); closeModal(); setTimeout(() => useHeld(), 250); } }, '▶ Use'));
+    if (it.image) row.append(el('button', { class: 'btn small', onclick: () => lightbox(it.image, it.name) }, '🖼 View'));
     row.append(el('button', { class: 'btn small', onclick: () => { if (G.mode === 'inside') { toast('Better not litter in here.'); return; } drop(it.uid); bagSel = null; renderBag(root); } }, 'Drop'));
     row.append(el('button', { class: 'btn small', onclick: () => sellFromBag(it) }, `💰 Sell`));
     card.append(row);

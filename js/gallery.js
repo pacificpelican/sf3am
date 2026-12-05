@@ -1,6 +1,6 @@
 // Seattle Gallery's saved, six-work collection and its three-game-day hanging schedule.
 import { G, bus, el, money, WATERMARK } from './core.js';
-import { openModal, say, toast } from './ui.js';
+import { openModal, say, toast, lightbox } from './ui.js';
 
 export const SPACE_NEEDLE = { id: 'space_needle', title: 'Space Needle', image: 'art/IMG_4652--compressed.jpg', medium: 'Ink drawing by Daniel McKeown', price: 24 };
 export const SASQUATCH = { id: 'seattle_sasquatch', title: 'Coffee with Sasquatch', image: 'art/SeattleSasquatch.jpg', medium: 'AI-created Seattle mural artwork', price: 24 };
@@ -68,10 +68,7 @@ export function buy(work) {
 }
 
 export function openPrint(item) {
-  openModal(item.title || item.name, el('div', {},
-    el('img', { src: item.image, alt: item.title || item.name, style: 'display:block;max-width:100%;max-height:55vh;margin:auto;object-fit:contain' }),
-    el('p', { class: 'fine' }, item.medium),
-  ), { buttons: [{ label: 'Close' }] });
+  lightbox(item.image, item.title || item.name);
 }
 
 export function inspect(work) {

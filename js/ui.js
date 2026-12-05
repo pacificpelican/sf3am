@@ -140,6 +140,23 @@ export function closeModal() {
   const f = modalOnClose; modalOnClose = null; f && f();
   bus.emit('modal:close');
 }
+// Full-screen image viewer that sits above any open modal; any click or key closes it.
+export function lightbox(src, caption = '', onClose = null) {
+  const box = el('div', { class: 'lightbox', role: 'dialog', 'aria-label': caption || 'Image' },
+    el('img', { src, alt: caption }),
+    caption ? el('div', { class: 'lightbox-cap' }, caption) : null,
+    el('div', { class: 'lightbox-hint fine' }, 'Tap or press any key to close'));
+  const close = () => {
+    removeEventListener('keydown', onKey, true);
+    box.remove(); bus.emit('lightbox:close'); onClose && onClose();
+  };
+  // Capture phase so the key doesn't also close the bag or reach the game.
+  const onKey = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
+  box.addEventListener('click', close);
+  addEventListener('keydown', onKey, true);
+  document.body.append(box);
+  return close;
+}
 export function confirmModal(title, text, onYes, yesLabel = 'Confirm', danger = false) {
   openModal(title, el('p', {}, text), { buttons: [{ label: 'Cancel' }, { label: yesLabel, cls: danger ? 'danger' : 'primary', fn: onYes }] });
 }

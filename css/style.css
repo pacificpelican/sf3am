@@ -92,6 +92,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* modal */
 #modal-root{position:fixed;inset:0;background:rgba(10,4,20,.6);display:grid;place-items:center;z-index:60;backdrop-filter:blur(3px);touch-action:manipulation}
+.lightbox{position:fixed;inset:0;z-index:80;background:rgba(4,2,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:3vh 3vw;cursor:zoom-out;touch-action:manipulation}
+.lightbox img{max-width:94vw;max-height:84vh;object-fit:contain;box-shadow:0 8px 40px rgba(0,0,0,.7);border:6px solid #f3efe4}
+.lightbox-cap{color:#f3efe4;font-weight:700;text-align:center}
+.lightbox-hint{opacity:.55}
 #modal{width:min(94vw,560px);max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#2b1559,#1b1033);border:1px solid rgba(255,255,255,.2);border-radius:18px;overflow:hidden;box-shadow:0 12px 50px rgba(0,0,0,.6)}
 #modal-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
 #modal-head h2{margin:0;font-size:18px;color:var(--amber)}
