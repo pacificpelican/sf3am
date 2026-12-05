@@ -11,24 +11,26 @@ let heroBoard = null;
 const DEF = { maxSpeed: 12, boost: 21, accel: 4.2, brake: 15, turn: 2.35, reverse: 1.5, len: 1.0, radius: 0.38, wheelR: 0.055, lift: 0 };
 const ST = v => (v.skate ||= { owned: false, fallT: 0, jumpT: 0, jumpDur: 0, jumpH: 0, air: false, grind: null, grindDir: 1, balance: 0, drift: 0.32, paddle: 0, trick: '', trickT: 0, baseY: 0 });
 
-function makeHelmet() {
+function makeHelmet(faceY = 0.17) {
   const g = new THREE.Group(); g.name = 'skate-helmet';
   const shell = new THREE.Mesh(
-    new THREE.SphereGeometry(0.13, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    new THREE.SphereGeometry(0.145, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.58),
     new THREE.MeshStandardMaterial({ color: 0x7fd3ff, roughness: 0.5, metalness: 0.08 }),
   );
-  shell.position.y = 1.78; shell.scale.set(1.03, 0.92, 1.04); shell.castShadow = true; g.add(shell);
+  shell.position.set(0, faceY + 0.105, -0.025);
+  shell.scale.set(0.86, 0.78, 0.92); shell.castShadow = true; g.add(shell);
   const strapMat = new THREE.MeshStandardMaterial({ color: 0x282333, roughness: 0.8 });
   for (const x of [-0.075, 0.075]) {
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.2, 0.012), strapMat);
-    strap.position.set(x, 1.66, 0.015); strap.rotation.z = x < 0 ? -0.28 : 0.28; g.add(strap);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.14, 0.01), strapMat);
+    strap.position.set(x, faceY + 0.01, 0.03); strap.rotation.z = x < 0 ? -0.22 : 0.22; g.add(strap);
   }
   return g;
 }
 
 function showHelmet(v) {
-  if (helmet || !G.player?.obj) return;
-  helmet = makeHelmet(); G.player.obj.add(helmet);
+  const person = G.player?.obj?.userData;
+  if (helmet || !person?.head) return;
+  helmet = makeHelmet(person.faceY); person.head.add(helmet);
   helmet.visible = v?.kind === 'skateboard';
 }
 
