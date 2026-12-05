@@ -40,7 +40,7 @@ export const player = G.player = {
     const u = veh.obj.userData || {};
     const seat = isHorse ? (u.saddle || { x: 0, y: 1.4, z: 0 }) : ((u.seats && (u.seats[o.seat ?? (driver ? 0 : 1)] || u.seats[0])) || { x: 0, y: 0.6, z: 0 });
     veh.obj.add(this.obj); this.obj.position.set(seat.x, seat.y, seat.z); this.obj.rotation.set(0, 0, 0);
-    this.setPose(isHorse ? 'ride' : (driver ? 'drive' : 'sit'));
+    this.setPose(isHorse ? 'ride' : (driver ? (veh.kind === 'bike' ? 'cycle' : 'drive') : 'sit'));
     this.vehicle = veh; this.state = isHorse ? 'ride' : (driver ? 'drive' : 'passenger');
     if (driver) veh.driver = 'player'; veh.hasPlayer = true;
     input.cam.dist = Math.max(input.cam.dist, isHorse ? 7 : 11);

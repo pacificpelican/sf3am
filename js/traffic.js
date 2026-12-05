@@ -301,7 +301,7 @@ function ensureDriver(v) {
   const sd = Math.floor(rnd() * 8);
   const p = G.models.makePerson({ seed: 300 + sd, female: sd % 2 === 0, outfit: ['casual', 'hoodie', 'suit', 'coat'][sd % 4] });
   const two = v.kind === 'bike' || v.kind === 'scooter';
-  p.userData.setPose(two ? 'ride' : 'drive');
+  p.userData.setPose(v.kind === 'bike' ? 'cycle' : (two ? 'ride' : 'drive'));
   for (let i = 0; i < 18; i++) p.userData.animate(0.06, 0);
   p.position.set(seats[0].x, seats[0].y, seats[0].z); p.traverse(o => { o.castShadow = false; });
   v.obj.add(p); v.driverObj = p;
