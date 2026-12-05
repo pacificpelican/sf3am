@@ -60,6 +60,11 @@ export function buildLandmarks(ctx) {
       const x = bx + sx * 15.5;
       fm.c = shadeHex(ORANGE, 0.9);
       let pz = zS - 70, py = cableY(pz);
+      // run the main cable back to a concrete anchorage on the bluff
+      const az = zS + 35, ay = H(x, az) + 2.5;
+      fm.beam(x, ay, az, x, py, pz, 0.85);
+      sm.c = 0x8f8b84; sm.box(x + sx, ay - 4, az + 2, 5, 6, 9, 0, true, false);
+      addOBB(x + sx, az + 2, 2.5, 4.5, 0, { landmark: true });
       for (let z = pz - 22; z > zE + 20; z -= 22) { const zz = Math.max(z, zE + 20), yy = cableY(zz); fm.beam(x, py, pz, x, yy, zz, 0.85); pz = zz; py = yy; }
       fm.c = 0xd9531f;
       for (let z = zT1 - 24; z > zT2 + 10; z -= 24) fm.beam(x, cableY(z), z, x, y + 1, z, 0.22);
