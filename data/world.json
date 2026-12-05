@@ -228,6 +228,9 @@
     { "key": "seattle_gallery", "free": true, "at": [-655, 746], "w": 9, "d": 16, "rot": 0, "style": "gallery", "interior": "gallery", "type": "gallery", "name": "Seattle Gallery", "sign": "SEATTLE GALLERY", "floors": 3, "enterable": true, "colors": { "body": 1184535, "trim": 2961203, "roof": 1645087 }, "murals": [
       { "image": "art/IMG_4652--compressed.jpg", "wall": "left", "maxWidth": 13, "maxHeight": 8.6, "fitImage": true },
       { "image": "art/SeattleSasquatch.jpg", "wall": "right", "maxWidth": 13, "maxHeight": 8.6, "fitImage": true }
+    ] },
+    { "key": "oregon_coffee", "free": true, "at": [-583, 368.5], "w": 8, "d": 13, "rot": 3.1416, "style": "oregon", "interior": "oregon_coffee", "type": "cafe", "name": "Oregon Coffee", "sign": "OREGON COFFEE", "floors": 4, "enterable": true, "colors": { "body": 11052444, "trim": 9407621, "roof": 5592666 }, "murals": [
+      { "image": "art/OregonCoffee_mural.jpg", "wall": "front", "bottom": 3.75, "maxWidth": 6.4, "maxHeight": 8.5, "fitImage": true }
     ] }
   ],
 

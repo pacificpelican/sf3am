@@ -78,13 +78,13 @@ function addBuilding(mb, sb, b, atlas) {
   };
   let upTile = sp.u, upMw = sp.um;
   if (isShopLike) { const u = UP[b.upper] || UP.apartment; upTile = u[0]; upMw = u[1]; }
-  if (style === 'gallery') {
+  if (style === 'gallery' || style === 'oregon') {
     solid(body);
     faceAt(0, hd, 0, 1, b.w, y0, top, 1, 1);
     faceAt(hw, 0, 1, 0, b.d, y0, top, 1, 1);
     faceAt(-hw, 0, -1, 0, b.d, y0, top, 1, 1);
-    tiled(TILE.apt);
-    faceAt(0, -hd, 0, -1, b.w, y0, top, Math.max(1, Math.round(b.w / 3.5)), nF);
+    if (style === 'oregon') faceAt(0, -hd, 0, -1, b.w, y0, top, 1, 1);
+    else { tiled(TILE.apt); faceAt(0, -hd, 0, -1, b.w, y0, top, Math.max(1, Math.round(b.w / 3.5)), nF); }
   } else if (isShopLike || style === 'hotel' || style === 'club' || style === 'garage') {
     const lit0 = mb.lit;
     mb.lit = style === 'club' ? 0.1 : 1; walls(y0, y0 + fh, sp.g, sp.gm, 1);
@@ -195,6 +195,35 @@ function addBuilding(mb, sb, b, atlas) {
   const hipRoof = (hgt, ov, rf) => { solid(roofC); mb.hip(b.x, top, b.z, b.w, b.d, hgt, b.rot, ov, rf); };
   const rooftopBox = (a, fw, sx, sz, h) => { solid(mixHex(body, 0x777777, 0.5)); box(a, fw, top, sx, h, sz); };
   const tier = (ya, wExtra, hgt, c, ridgeFrac = 0) => { solid(c); mb.hip(b.x, ya, b.z, b.w + wExtra, b.d + wExtra, hgt, b.rot, 0.2, ridgeFrac); };
+  // old-school C-band satellite dish on a roof post; bowl faces `yaw` (world) at elevation `el`
+  const dish = (a, fw, r, post, yaw, el) => {
+    const c = P(a, fw), cy = top + post;
+    solid(0x6e6e6a); box(a, fw, top, 0.3, post, 0.3);
+    const ax = Math.sin(yaw) * Math.cos(el), ay = Math.sin(el), az = Math.cos(yaw) * Math.cos(el);
+    const ul = Math.hypot(az, ax), ux = az / ul, uz = -ax / ul;
+    const vx = -uz * ay, vy = uz * ax - ux * az, vz = ux * ay;
+    const depth = r * 0.3, n = 16;
+    const pt = (t, th) => {
+      const rr = r * t, dz = depth * t * t, cs = Math.cos(th), sn = Math.sin(th);
+      return [c[0] + ax * dz + (ux * cs + vx * sn) * rr, cy + ay * dz + vy * sn * rr, c[1] + az * dz + (uz * cs + vz * sn) * rr];
+    };
+    solid(0xd8d3c4);
+    for (const s of [1, -1]) {
+      mb.setRef(c[0] - ax * 6 * s, cy - ay * 6 * s, c[1] - az * 6 * s);
+      for (let i = 0; i < n; i++) {
+        const t0 = (i / n) * Math.PI * 2, t1 = ((i + 1) / n) * Math.PI * 2;
+        const o = pt(0, 0), a0 = pt(0.5, t0), a1 = pt(0.5, t1), b0 = pt(1, t0), b1 = pt(1, t1);
+        mb.tri(...o, ...a0, ...a1);
+        mb.quad(...a0, ...b0, ...b1, ...a1);
+      }
+    }
+    mb.clearRef();
+    const fx = c[0] + ax * r * 0.95, fy = cy + ay * r * 0.95, fz = c[1] + az * r * 0.95;
+    mb.c = 0x8a8a86;
+    for (let k = 0; k < 3; k++) { const p = pt(0.96, k * Math.PI * 2 / 3 + Math.PI / 2); mb.beam(p[0], p[1], p[2], fx, fy, fz, 0.06); }
+    solid(0x55524c); mb.box(fx, fy - 0.16, fz, 0.32, 0.32, 0.32, yaw, false);
+    mb.c = 0x6e6e6a; mb.beam(c[0], top + post * 0.4, c[1], c[0] + ax * 0.2, cy - 0.05, c[1] + az * 0.2, 0.12);
+  };
   const turret = (a, fw, r, ya, yb, vr) => {
     const n = 8, cx = P(a, fw)[0], cz = P(a, fw)[1];
     const w = 2 * r * Math.sin(Math.PI / n), ap = r * Math.cos(Math.PI / n);
@@ -215,6 +244,20 @@ function addBuilding(mb, sb, b, atlas) {
       signBoard(Math.min(7.5, b.w - 0.8), 0.9, y0 + 2.9, 0.12, 'museum');
       cornice(0.25, 0.2, trim);
       parapet(0.35, trim);
+      stoop();
+      break;
+    }
+    case 'oregon': {
+      // bare poured concrete: formwork seams per floor, a slit window per upper floor on each side, door + small sign
+      solid(shadeHex(body, 0.86));
+      for (let i = 1; i < nF; i++) box(0, 0, y0 + i * fh - 0.05, b.w + 0.04, 0.1, b.d + 0.04);
+      solid(0x2a3238, ent ? 0.25 : 0);
+      for (let i = 1; i < nF; i++) for (const s of [1, -1]) faceAt(s * hw, -hd * 0.25, s, 0, 0.7, y0 + i * fh + 0.7, y0 + i * fh + 2.4, 1, 1, 0.03);
+      door(1.5, 2.45, 0x2f3a3f, 0.6);
+      solid(shadeHex(body, 0.92)); box(doorLat, hd + 0.55, y0 + 2.6, 2.8, 0.14, 1.1);
+      signBoard(Math.min(4.4, b.w - 1), 0.62, y0 + 2.82, 0.12, 'cafe');
+      parapet(0.4, shadeHex(body, 0.95));
+      dish(-hw * 0.3, -hd * 0.3, 1.6, 1.9, b.rot + 0.45, 0.7);
       stoop();
       break;
     }

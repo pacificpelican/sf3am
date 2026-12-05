@@ -102,9 +102,10 @@ export async function buildWorld(G) {
       const side = wall === 'left' || wall === 'right';
       const angle = b.rot + (wall === 'left' ? -Math.PI / 2 : wall === 'right' ? Math.PI / 2 : wall === 'back' ? Math.PI : 0);
       const nx = Math.sin(angle), nz = Math.cos(angle), depth = (side ? b.w : b.d) / 2 + 0.09;
-      let height = Math.min(spec.maxHeight || 6, maxHeight);
+      const lift = typeof spec.bottom === 'number' ? spec.bottom : null;
+      let height = Math.min(spec.maxHeight || 6, lift == null ? maxHeight : Math.max(1, maxHeight - lift));
       let width = Math.min(spec.maxWidth || 12, (side ? b.d : b.w) - 1.6, height * 2);
-      let bottom = b.y + Math.min(0.25, maxHeight - height), along = 0;
+      let bottom = b.y + (lift ?? Math.min(0.25, maxHeight - height)), along = 0;
       if (spec.fit === 'base') {
         // fit inside the windowless foundation that a slope exposes below the ground floor, from the downhill corner
         const aspect = texture.image.width / texture.image.height, len = side ? b.d : b.w;
