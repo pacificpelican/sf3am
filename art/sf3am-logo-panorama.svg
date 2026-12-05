@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img" aria-labelledby="t d">
+  <title id="t">SF3AM</title>
+  <desc id="d">A postcard panorama from Lone Mountain: the word SF3AM in the sky above Golden Gate Park cypress, pastel Richmond blocks, a green streetcar, Sutro Tower and the Golden Gate Bridge towers against the Marin hills, with a green parrot perched on a red tile roof in the foreground.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f98d6"/><stop offset=".6" stop-color="#a9c2ec"/><stop offset="1" stop-color="#c9d6ee"/></linearGradient>
+    <pattern id="win" width="12" height="10" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="6" height="4" fill="#4a4f66"/></pattern>
+    <pattern id="tiles" width="16" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-19)"><rect width="16" height="10" fill="#d8643c"/><path d="M0 10 Q8 -1 16 10" fill="#e47a4e" stroke="#9e3f26" stroke-width="1.4"/></pattern>
+    <clipPath id="card"><rect x="0" y="0" width="640" height="260" rx="30"/></clipPath>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="640" height="260" fill="url(#sky)"/>
+    <g fill="#fff" opacity=".35"><ellipse cx="380" cy="62" rx="60" ry="9"/><ellipse cx="420" cy="74" rx="44" ry="6"/><ellipse cx="560" cy="44" rx="40" ry="6"/></g>
+    <path d="M0 150 C60 140 120 146 180 138 C240 128 290 112 340 116 C380 118 400 132 430 128 C470 122 520 110 570 118 C600 124 620 130 640 128 V190 H0Z" fill="#8f97b8"/>
+    <g stroke="#c8432b" fill="none">
+      <path d="M433 160 V96 M513 160 V96 M429 108 H437 M429 128 H437 M509 108 H517 M509 128 H517" stroke-width="6"/>
+      <path d="M370 152 Q404 134 433 98 Q473 150 513 98 Q548 136 610 148" stroke-width="1.8"/>
+      <path d="M370 152 H610" stroke-width="4"/>
+    </g>
+    <path d="M300 160 C360 146 400 156 450 152 C500 148 540 140 600 146 C620 148 632 152 640 152 V200 H300Z" fill="#8c8f6e"/>
+    <g stroke="#c8432b" stroke-width="2.6" fill="none" stroke-linecap="round">
+      <path d="M582 150 L590 78 L598 150 M590 78 V150 M584 118 H596 M586 98 H594"/>
+      <path d="M580 98 H600 M578 80 H602"/>
+    </g>
+    <g stroke="#fbf3e6" stroke-width="2.6" stroke-linecap="round"><path d="M584 108 H596 M585 128 H595 M588 140 H592"/></g>
+    <path d="M0 176 C20 162 40 158 60 162 C80 154 100 156 120 160 C140 154 170 154 190 160 C220 156 250 158 270 162 C300 158 340 160 360 166 C380 162 400 164 420 168 V210 H0Z" fill="#2f5a3a"/>
+    <g fill="#2f5a3a"><circle cx="40" cy="166" r="10"/><circle cx="96" cy="160" r="11"/><circle cx="150" cy="160" r="10"/><circle cx="226" cy="162" r="10"/><circle cx="306" cy="164" r="9"/><circle cx="378" cy="168" r="8"/></g>
+    <g fill="#24482e"><circle cx="96" cy="164" r="6"/><circle cx="226" cy="166" r="6"/></g>
+    <path d="M6 200 C24 180 56 172 82 176 C72 186 52 196 36 208Z" fill="#6fa84a"/>
+    <g>
+      <rect x="0" y="176" width="46" height="40" fill="#d8c9b0"/>
+      <rect x="46" y="170" width="60" height="46" fill="#e3b8ae"/>
+      <rect x="106" y="180" width="40" height="36" fill="#c9d3df"/>
+      <rect x="146" y="160" width="74" height="56" fill="#e6c7b8"/>
+      <rect x="220" y="168" width="56" height="48" fill="#d9a99c"/>
+      <rect x="276" y="178" width="48" height="38" fill="#e8e0c8"/>
+      <rect x="324" y="166" width="70" height="50" fill="#dfc0b4"/>
+      <rect x="394" y="176" width="44" height="40" fill="#b9c6d6"/>
+      <rect x="438" y="170" width="62" height="46" fill="#e9d6bf"/>
+      <rect x="500" y="180" width="50" height="36" fill="#cfd8c4"/>
+      <rect x="550" y="172" width="90" height="44" fill="#d6b49f"/>
+    </g>
+    <g fill="url(#win)" opacity=".55">
+      <rect x="2" y="182" width="42" height="30"/><rect x="48" y="176" width="56" height="36"/><rect x="108" y="186" width="36" height="26"/>
+      <rect x="148" y="166" width="70" height="46"/><rect x="222" y="174" width="52" height="38"/><rect x="278" y="184" width="44" height="28"/>
+      <rect x="326" y="172" width="66" height="40"/><rect x="396" y="182" width="40" height="30"/><rect x="440" y="176" width="58" height="36"/>
+      <rect x="502" y="186" width="46" height="26"/><rect x="552" y="178" width="86" height="34"/>
+    </g>
+    <path d="M410 214 L420 150 L430 214Z M413 196 L420 160 L427 196Z" fill="#2c4a30"/>
+    <rect x="0" y="214" width="640" height="14" fill="#7d7f86"/>
+    <path d="M0 221 H640" stroke="#fbf3e6" stroke-width="1" stroke-dasharray="10 8" opacity=".6"/>
+    <path d="M0 188 H640" stroke="#2a2a33" stroke-width="1" opacity=".7"/>
+    <g>
+      <path d="M200 188 L214 200" stroke="#2a2a33" stroke-width="1.6"/>
+      <rect x="150" y="199" width="90" height="20" rx="5" fill="#2e7d52"/>
+      <rect x="150" y="199" width="90" height="7" rx="3" fill="#efe6c8"/>
+      <g fill="#1d2a2a"><rect x="156" y="207" width="11" height="7" rx="1"/><rect x="171" y="207" width="11" height="7" rx="1"/><rect x="186" y="207" width="11" height="7" rx="1"/><rect x="201" y="207" width="11" height="7" rx="1"/><rect x="216" y="207" width="11" height="7" rx="1"/></g>
+      <circle cx="164" cy="221" r="4" fill="#1b1033"/><circle cx="226" cy="221" r="4" fill="#1b1033"/>
+    </g>
+    <rect x="0" y="228" width="640" height="32" fill="#3e6b3e"/>
+    <rect x="0" y="228" width="640" height="4" fill="#2f5a3a"/>
+    <path d="M0 226 L130 260 H0Z" fill="url(#tiles)"/>
+    <path d="M0 226 L130 260" stroke="#b5532f" stroke-width="5"/>
+    <path d="M300 260 L540 176 L640 204 V260Z" fill="url(#tiles)"/>
+    <path d="M300 260 L540 176 L640 204" stroke="#b5532f" stroke-width="6" stroke-linejoin="round" fill="none"/>
+    <path d="M540 176 L640 204" stroke="#8a3a22" stroke-width="2" opacity=".6"/>
+    <g transform="translate(472 200) scale(1.45) translate(-472 -200)">
+      <path d="M478 192 C482 198 485 204 487 211 L482 212 C480 205 477 200 474 196Z" fill="#8a1f2b"/>
+      <ellipse cx="474" cy="184" rx="9" ry="14" transform="rotate(18 474 184)" fill="#4caf50"/>
+      <ellipse cx="478" cy="186" rx="6" ry="11" transform="rotate(22 478 186)" fill="#2f8f3e"/>
+      <path d="M480 192 C483 196 484 200 484 204 C480 200 478 196 477 192Z" fill="#3f6fd0"/>
+      <circle cx="466" cy="170" r="8.5" fill="#7d6a5a"/>
+      <circle cx="463" cy="174" r="3.6" fill="#5cc35a"/>
+      <circle cx="466" cy="168.5" r="2.6" fill="#fff"/><circle cx="465.6" cy="168.5" r="1.3" fill="#1b1033"/>
+      <path d="M459 166 C452 168 452 174 456 177 L460 173Z" fill="#3a3a3a"/>
+      <path d="M468 199 L466 203 M474 199 L474 203" stroke="#6a6a6a" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+  </g>
+  <rect x="5" y="5" width="630" height="250" rx="26" fill="none" stroke="#fbf3e6" stroke-width="8"/>
+  <g font-family="'Trebuchet MS','Segoe UI',system-ui,sans-serif" font-weight="800">
+    <text x="34" y="92" font-size="92" fill="#fbf3e6" stroke="#1b2a55" stroke-width="8" stroke-linejoin="round" paint-order="stroke" letter-spacing="2">SF<tspan fill="#ff8a2b">3</tspan>AM</text>
+    <text x="38" y="119" font-size="17" fill="#1b2a55" letter-spacing="5" font-weight="700">AN OPEN-WORLD GAME</text>
+    <text x="38" y="138" font-size="13" fill="#1b2a55" letter-spacing="2" font-weight="600">by Daniel McKeown</text>
+  </g>
+</svg>
