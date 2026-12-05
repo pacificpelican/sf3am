@@ -437,7 +437,7 @@ function updateCat(a, dt, near, d2, pp) {
   if (a.state === 'walk') { const dd = stepToward(a, a.tx, a.tz, 0.9, dt, 5); spd = 0.9; if (dd < 0.4 || a.timer <= 0) { a.state = 'sit'; a.timer = 5 + rnd() * 12; setPose(a, 'sit'); } }
   else if (a.state === 'flee') { const dd = stepToward(a, a.tx, a.tz, 5.5, dt, 10); spd = 5.5; if (dd < 1 || a.timer <= 0) { a.state = 'sit'; a.timer = 5; setPose(a, 'sit'); } }
   else {
-    if (dp < 1.2 && G.player.speed > 3.5) { a.state = 'flee'; a.timer = 2; const ang = Math.atan2(a.pos.x - pp.x, a.pos.z - pp.z); a.tx = a.pos.x + Math.sin(ang) * 8; a.tz = a.pos.z + Math.cos(ang) * 8; setPose(a, 'run'); }
+    if (dp < 1.2 && G.player.speed > 5) { a.state = 'flee'; a.timer = 2; const ang = Math.atan2(a.pos.x - pp.x, a.pos.z - pp.z); a.tx = a.pos.x + Math.sin(ang) * 8; a.tz = a.pos.z + Math.cos(ang) * 8; setPose(a, 'run'); }
     else if (a.timer <= 0) {
       const r = rnd();
       if (r < 0.35) { a.state = 'sleep'; a.timer = 12 + rnd() * 25; setPose(a, 'sleep'); }

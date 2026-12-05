@@ -5,7 +5,7 @@ import { input } from './input.js';
 import { setPrompt, closeDialogue, dialogueOpen, toast } from './ui.js';
 import { updatePointAndShoot } from './apps/camera.js';
 
-const WALK = 3.4, RUN = 7.2;
+const WALK = 4, RUN = 7.2;
 const _col = { x: 0, z: 0 };
 const _tmp = new THREE.Vector3(), _fpos = new THREE.Vector3(), _flook = new THREE.Vector3();
 let scanT = 0, cand = null, camPos = null, camTarget = null, camInit = false, focusOn = false;

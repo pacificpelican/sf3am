@@ -457,7 +457,7 @@ function followFrame(w, dt) {
     if (w.t2 <= 0 || dp > LEASH * 0.95) { w.state = 'heel'; w.lunge = null; w.lungeT = 12 + Math.random() * 14; }
   } else { // heel
     if (w.sitT > 1.8 && dp < 3) { w.state = 'sitcmd'; w.t2 = 2; pose = 'sit'; maxSp = 0; }
-    else if (w.sniffT <= 0 && speedP < 3.8) { w.sniffT = 12 + Math.random() * 15; if (dp < 2.8) { w.state = 'sniff'; w.t2 = 2 + Math.random() * 1.5; pose = 'eat'; maxSp = 0; } }
+    else if (w.sniffT <= 0 && speedP < 5) { w.sniffT = 12 + Math.random() * 15; if (dp < 2.8) { w.state = 'sniff'; w.t2 = 2 + Math.random() * 1.5; pose = 'eat'; maxSp = 0; } }
     else if (w.lungeT <= 0 && speedP < 4) { // a pigeon! lunge toward it (leash permitting)
       w.lungeT = 10;
       const list = G.mods.animals?.list;
