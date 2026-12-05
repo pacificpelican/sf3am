@@ -26,7 +26,19 @@ test('standalone murals attach to generated buildings and fit inside the exposed
       bottom: p.y - height / 2, top: p.y + height / 2, buildingY: floridaBuilding.y,
       height, ground: Math.max(...ground),
       aspect: width / height, imageAspect: floridaMesh.material.map.image.width / floridaMesh.material.map.image.height, width };
-    return { australia, florida };
+    const chickenMesh = G.worldGroup.getObjectByName('chicken');
+    const chickenBuilding = w.buildings.find(b => b.murals?.some(m => m.name === 'chicken'));
+    const chicken = {
+      id: chickenBuilding.id,
+      x: chickenBuilding.x,
+      angle: chickenMesh.rotation.y,
+      width: chickenMesh.geometry.parameters.width,
+      height: chickenMesh.geometry.parameters.height,
+      bottom: chickenMesh.position.y - chickenMesh.geometry.parameters.height / 2,
+      top: chickenMesh.position.y + chickenMesh.geometry.parameters.height / 2,
+      buildingY: chickenBuilding.y,
+    };
+    return { australia, florida, chicken };
   });
   const m = murals.australia;
   expect(m.name).toBe('');
@@ -44,4 +56,12 @@ test('standalone murals attach to generated buildings and fit inside the exposed
   expect(murals.florida.height).toBeLessThanOrEqual(3);
   expect(murals.florida.aspect).toBeCloseTo(murals.florida.imageAspect);
   expect(murals.florida.width).toBeGreaterThan(2);
+
+  expect(murals.chicken.id).toBe('b2994');
+  expect(murals.chicken.x).toBeCloseTo(123.559058);
+  expect(murals.chicken.angle).toBeCloseTo(Math.PI / 2);
+  expect(murals.chicken.width).toBeLessThanOrEqual(8);
+  expect(murals.chicken.height).toBeLessThanOrEqual(3);
+  expect(murals.chicken.top).toBeLessThan(murals.chicken.buildingY);
+  expect(murals.chicken.bottom).toBeLessThan(murals.chicken.top);
 });
