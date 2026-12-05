@@ -326,7 +326,13 @@ function sleepInTent() {
     after: () => { if (P.obj) P.obj.visible = true; if (tent && rng.next() < tent.risk * 0.7) setTimeout(() => encounter(), 800); else if (tent) toast('Slept like a log. Nobody bothered you. It is SF, after all.'); },
   });
 }
-// annoyed Karen / cop
+// annoyed neighbor (a Karen or her male counterpart, the block-captain jamoke) / cop
+const NEIGHBORS = [
+  { name: 'Neighbor (Karen)', pron: 'She', look: { female: true, outfit: 'coat', top: 0xf1e3c8, bottom: 0x2c2c3a, hair: 0xd4ae6a, hairStyle: 'bob', accessories: ['bag', 'glasses'], seed: 44 },
+    open: 'Excuse me!! You cannot just camp here. This is a NEIGHBORHOOD. I am going to call someone!', storm: 'I will be speaking to the HOA!' },
+  { name: 'Neighbor (Gary)', pron: 'He', look: { female: false, outfit: 'coat', top: 0x3a6c6a, bottom: 0x333333, hair: 0x6a5a48, hairStyle: 'short', hat: 'cap', seed: 45 },
+    open: 'Whoa whoa whoa. Chief. Buddy. You can\'t just plop a tent down here. I\'ve got a doorbell camera and I am NOT afraid to use it!', storm: 'You\'re going in the neighborhood forum, pal. With photos!' },
+];
 let visitor = null;
 function encounter(force) {
   if (!tent || visitor || G.mode === 'inside') return;
@@ -337,10 +343,11 @@ function encounter(force) {
     const s = w.surfaceAt(sx, sz); ok = s !== 'water' && s !== 'building' && s !== 'bridge';
   }
   if (!ok) return;
-  const look = kind === 'cop' ? { female: rng.next() < 0.4, outfit: 'cop', seed: 31 } : { female: true, outfit: 'coat', top: 0xf1e3c8, bottom: 0x2c2c3a, hair: 0xd4ae6a, hairStyle: 'bob', accessories: ['bag', 'glasses'], seed: 44 };
+  const nb = kind === 'cop' ? null : NEIGHBORS[Math.floor(rng.next() * NEIGHBORS.length)];
+  const look = nb ? nb.look : { female: rng.next() < 0.4, outfit: 'cop', seed: 31 };
   const obj = G.models.makePerson(look); obj.position.set(sx, w.groundAt(sx, sz), sz); G.worldGroup.add(obj);
   obj.userData.setPose && obj.userData.setPose('walk');
-  visitor = { kind, obj, state: 'come', t: 0, x: sx, z: sz, ax: 0, az: 0 };
+  visitor = { kind, nb, obj, state: 'come', t: 0, x: sx, z: sz, ax: 0, az: 0 };
   toast(kind === 'cop' ? '🚓 Someone in uniform is heading your way…' : '😠 An annoyed neighbor is marching toward your tent…');
 }
 function visitorTalk() {
@@ -350,12 +357,13 @@ function visitorTalk() {
   const leave = () => { v.state = 'leave'; v.obj.userData.setPose && v.obj.userData.setPose('walk'); const a = rng.next() * 6.283; v.ax = v.obj.position.x + Math.cos(a) * 40; v.az = v.obj.position.z + Math.sin(a) * 40; v.t = 0; };
   const P = G.player;
   if (v.kind === 'karen') {
-    say('Neighbor (Karen)', 'Excuse me!! You cannot just camp here. This is a NEIGHBORHOOD. I am going to call someone!', {
+    const nb = v.nb || NEIGHBORS[0];
+    say(nb.name, nb.open, {
       portrait: '😠', tag: 'Annoyed', onClose: () => { if (v.state === 'talk') leave(); },
       choices: [
-        { label: 'Sorry, I\'ll move on', fn: () => { packTent(true); toast('You pack up. She nods, deeply unsatisfied.'); leave(); } },
-        { label: "It's SF. Relax.", fn: () => { if (rng.next() < 0.4) { say('Neighbor (Karen)', 'I will be speaking to the HOA!', { portrait: '😤', tag: 'Annoyed' }); toast('She storms off. The tent stays.'); leave(); } else { toast('She phones someone. A patrol car is coming…'); leave(); setTimeout(() => { if (tent) encounter('cop'); }, 6000); } } },
-        { label: 'Offer $20 for peace', fn: () => { if (G.state.player.money >= 20) { G.addMoney(-20); toast('She pockets it. "Fine. Keep it down."'); } else toast("You don't have $20."); leave(); } },
+        { label: 'Sorry, I\'ll move on', fn: () => { packTent(true); toast(`You pack up. ${nb.pron} nods, deeply unsatisfied.`); leave(); } },
+        { label: "It's SF. Relax.", fn: () => { if (rng.next() < 0.4) { say(nb.name, nb.storm, { portrait: '😤', tag: 'Annoyed' }); toast(`${nb.pron} storms off. The tent stays.`); leave(); } else { toast(`${nb.pron} phones someone. A patrol car is coming…`); leave(); setTimeout(() => { if (tent) encounter('cop'); }, 6000); } } },
+        { label: 'Offer $20 for peace', fn: () => { if (G.state.player.money >= 20) { G.addMoney(-20); toast(`${nb.pron} pockets it. "Fine. Keep it down."`); } else toast("You don't have $20."); leave(); } },
       ],
     });
   } else {

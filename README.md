@@ -232,6 +232,7 @@ The next gaps are completion regressions (race abandonment and interior conversa
 - [Mobile and Small-Screen Audit](docs/Mobile_Audit.md) — historical portrait, landscape and tablet browser checks.
 - [December 2026 Playthrough and Replayability Audit](docs/Playthrough_2026-12-01.md) — historical presentation/gameplay findings, accelerated calendar testing and longer-term proposals.
 - [Waypoint and Playability Audit](docs/Waypoint_Audit.md) — historical navigation, race, taxi and progression findings.
+- [Cultural Sensitivity and Tone Audit](docs/Cultural_Sensitivity_Audit.md) — checks characters, dialogue, satire targets and AI tone guardrails for content that punches down.
 - [Test ideas](docs/TestIdeas.md) — the short touch-testing note.
 
 Historical reports retain their original findings and build references; only relative links changed when they moved. Current statuses live in the audit review.

@@ -187,7 +187,7 @@ Named people are entries in `data/npcs.json` → `named`. They have a fixed plac
 |---|---|
 | `raceId` | Adds a "🏁 Race challenge" choice. Must match a `races.json` race `id`. |
 | `friend` | Another named NPC's `id`; used when swapping numbers and for text threads. |
-| `role` | `cop` (patrols, uses cop dialogue) or `karen` (complains about tents). |
+| `role` | `cop` (patrols, uses cop dialogue) or `karen` (busybody neighbor of either gender who complains about tents; see Gary Brisco). |
 | `pet` | `{ "kind": "dog", "breed": "golden|poodle|dalmatian|pitbull", "name": "…" }`: a dog-walker. |
 | `jogger` | `true` for a jogger. |
 | `special` | `"cracker"` (the Cracker app seller; Vinh Tran on the sidewalk outside Fillmore Circuits uses it, while his brother Vic at the counter inside is built in [`js/interiors/shops.js`](js/interiors/shops.js)), `"herb"` (dealer menu; with `sells: "joint"\|"edible"` and a `herb: { pitch, sold, more, no, broke, out }` block), `"mascot"` (Wolfy's "📉 Any market tips?" choice, `wolfyTip()` in `js/apps/adverse.js`). |

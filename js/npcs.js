@@ -870,11 +870,12 @@ export function spawnAt(x, z, o = {}) {
   if (o.outfit) { L.outfit = o.outfit; L.outfitKey = o.outfit; }
   if (o.hat !== undefined) L.hat = o.hat;
   if (o.role === 'cop') { L.outfit = 'cop'; L.hat = 'copcap'; }
-  if (o.role === 'karen') { L.outfit = 'coat'; L.female = true; }
+  // 'karen' is the busybody-neighbor role (either gender; generated women are named Karen)
+  if (o.role === 'karen') L.outfit = 'coat';
   if (o.role === 'cop' || o.role === 'karen' || o.outfit) { delete L.top; delete L.bottom; if (o.look && o.look.top != null) L.top = o.look.top; }
-  L.female = o.role === 'karen' ? true : female;
+  L.female = female;
   const job = o.job ? { title: o.job, employer: [o.employer || 'self-employed'] } : pickJob(L, s);
-  const nm = o.name || (o.role === 'karen' ? `Karen ${s.pick(D.lastNames)}` : `${s.pick(L.female ? D.firstNamesF : D.firstNamesM)} ${s.pick(D.lastNames)}`);
+  const nm = o.name || (o.role === 'karen' && L.female ? `Karen ${s.pick(D.lastNames)}` : `${s.pick(L.female ? D.firstNamesF : D.firstNamesM)} ${s.pick(D.lastNames)}`);
   n = newRecord(id, { name: nm, title: o.title || o.job || (o.role === 'cop' ? 'SFPD patrol officer' : o.role === 'karen' ? 'Concerned neighbor' : job.title), female: L.female, look: L, job, role: o.role, raceId: o.raceId, kind: o.wander ? 'walker' : 'post', personality: { traits: [s.pick(D.traits)], style: s.pick(D.styles) }, lines: o.lines, fixed: interiorMode || !!o.fixed });
   n.rs = s; n.temp = true; n.profile = makeProfile(n, s);
   n.district = W.district(x, z) || '';
