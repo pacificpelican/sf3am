@@ -1,8 +1,8 @@
 // Adverse Incentives: a prediction-markets phone app. Each game day lists five markets: a race card at the Polo Grounds, Lake Shasta's
-// midnight level, the HorseCoin (a made-up crypto) close, how many streetcar runs are late, and whether it rains (the real in-game
+// midnight level, the SlewCoin (a made-up crypto named for Seattle Slew) close, how many streetcar runs are late, and whether it rains (the real in-game
 // weather decides that one). Bets are whole dollars at the odds shown when you place them; payouts are floor(stake x odds).
 // Everything settles on the game clock, even while the app is closed or the player sleeps (skipped hours are simulated).
-// State: G.state.flags.adverse = { markets, bets, hist, seq, last, coin: {p, hist}, shasta: {level, hist}, wrap, net }.
+// State: G.state.flags.adverse = { markets, bets, hist, seq, last, coin: {p, hist}, shasta: {level, hist}, wrap, net, slew }.
 import { G, el, bus, RNG, clamp, money, clockStr } from '../core.js';
 import { ai } from '../ai.js';
 import { toast } from '../ui.js';
@@ -13,7 +13,17 @@ const LOCK = 20, SERVICE_FROM = 6, RAIN_FROM = 6, SIGMA = 0.04, RAIN_HAZARD = 0.
 const HORSES = ['Fog Machine', 'Sourdough Starter', 'Cable Car Cassie', 'Seagull Tax', 'Lombard Lightning', 'Nob Hill Money', 'Outer Sunset', 'Burrito Bandit', 'Twin Peaks Pete', 'Marina Mirage', 'Foggy Bottom', 'Karl\u2019s Revenge', 'Tenderloin Tulip', 'Valencia Vapor'];
 const WRAP_BLAME = ['vibes', 'the fog', 'a seagull', 'sourdough prices', 'the Muni gods', 'a podcast', 'someone\u2019s group chat'];
 
-const S = () => (G.state.flags.adverse ||= { markets: [], bets: [], hist: [], seq: 0, last: null, coin: { p: 0.42, hist: [] }, shasta: { level: 1021.3, hist: [] }, wrap: null, net: 0 });
+const S = () => renameCoin(G.state.flags.adverse ||= { markets: [], bets: [], hist: [], seq: 0, last: null, coin: { p: 0.42, hist: [] }, shasta: { level: 1021.3, hist: [] }, wrap: null, net: 0, slew: 1 });
+// Older saves stored text that says HorseCoin (HRSE); the coin is now SlewCoin (SLEW).
+function renameCoin(s) {
+  if (s.slew) return s;
+  const fix = o => { for (const k of ['title', 'text']) if (o && typeof o[k] === 'string') o[k] = o[k].replace(/HRSE/g, 'SLEW').replace(/HorseCoin/g, 'SlewCoin'); };
+  for (const m of s.markets || []) { fix(m); fix(m.res); }
+  for (const b of [...(s.bets || []), ...(s.hist || [])]) fix(b);
+  fix(s.wrap);
+  s.slew = 1;
+  return s;
+}
 const abs = () => G.clock.day * 24 + G.clock.hour;
 const sfx = n => G.audio?.sfx?.(n);
 
@@ -51,7 +61,7 @@ function makeDay(day, at) {
   const service = Math.max(1, 24 - Math.max(at - base, SERVICE_FROM)); // a game that starts mid-day only sees the rest of the service day
   const mk = (kind, icon, title, lock, close, extra) => s.markets.push({ id: `${kind}:${day}`, kind, day, icon, title, lock: base + lock, close: base + close, state: 'open', res: null, ...extra });
   mk('horse', '\ud83c\udfc7', 'Race 5 \u00b7 Polo Grounds', 16, 17, { horses: hs });
-  mk('coin', '\ud83e\ude99', 'HorseCoin (HRSE) \u00b7 up or down by midnight', LOCK, 24, { open: s.coin.p });
+  mk('coin', '\ud83e\ude99', 'SlewCoin (SLEW) \u00b7 up or down by midnight', LOCK, 24, { open: s.coin.p });
   mk('shasta', '\ud83c\udfde\ufe0f', 'Lake Shasta \u00b7 level at midnight', LOCK, 24, { open: level, line: Math.floor(level + muF / 2) + 0.5, mu, muF });
   mk('streetcar', '\ud83d\ude8b', 'Streetcar \u00b7 late runs today', LOCK, 24, { b, count: 0, line: Math.round(b * service) + 0.5 });
   mk('rain', '\ud83c\udf27\ufe0f', 'Rain \u00b7 will it rain today?', LOCK, 24, {});
@@ -89,7 +99,7 @@ const WOLFY_RECORD = ['My record this month is, uh, four and nineteen. But that 
 const WOLFY_PICK = {
   horse: m => { const h = m.horses.reduce((a, b) => (b.odds > a.odds ? b : a)); return `${m.title}: ${h.name} at ${fmtOdds(h.odds)}. Nobody believes in that horse. I see myself in that horse.`; },
   shasta: m => `Lake Shasta: always the over. ${m.line.toFixed(1)} feet? That lake is full of potential. Like a wolf. Like me.`,
-  coin: m => `HorseCoin: up. It\u2019s at ${fmtCoin(S().coin.p)} and it only goes up. Except when it goes down. Which is often.`,
+  coin: m => `SlewCoin: up. It\u2019s at ${fmtCoin(S().coin.p)} and it only goes up. Except when it goes down. Which is often.`,
   streetcar: m => `Streetcar: under ${m.line.toFixed(1)} late runs. I believe in Muni. Somebody has to.`,
   rain: () => `Rain: take "Rain". I can feel it in the fur. Although the fur also itches when it\u2019s sunny, so.`,
 };
@@ -144,7 +154,7 @@ function settleDue(m) {
     }
     case 'coin': {
       const p = s.coin.p;
-      return settle(m, p > m.open ? 'up' : p < m.open ? 'down' : 'push', `HorseCoin closed ${fmtCoin(p)}, ${p >= m.open ? 'up' : 'down'} from ${fmtCoin(m.open)}`, { close: p });
+      return settle(m, p > m.open ? 'up' : p < m.open ? 'down' : 'push', `SlewCoin closed ${fmtCoin(p)}, ${p >= m.open ? 'up' : 'down'} from ${fmtCoin(m.open)}`, { close: p });
     }
     case 'streetcar': return settle(m, m.count > m.line ? 'over' : 'under', `The streetcar ran late ${m.count} time${m.count === 1 ? '' : 's'}`);
     default: return settle(m, 'no', 'It stayed dry');
@@ -160,7 +170,7 @@ function coinStep(k, skipped) {
   c.hist.push([k, c.p]); if (c.hist.length > 96) c.hist.shift();
   if (!skipped && Math.abs(Math.log(c.p / old)) >= 0.1) {
     const up = c.p > old, pct = Math.round(Math.abs(c.p / old - 1) * 100);
-    bus.emit('news', { title: `HorseCoin ${up ? 'surges' : 'tumbles'} ${pct}%`, body: up ? 'Traders cite "a feeling" and a horse emoji.' : 'Traders cite "a feeling" and, separately, a different horse emoji.', silent: true });
+    bus.emit('news', { title: `SlewCoin ${up ? 'surges' : 'tumbles'} ${pct}%`, body: up ? 'Traders cite "a feeling" and a horse emoji.' : 'Traders cite "a feeling" and, separately, a different horse emoji.', silent: true });
   }
 }
 
