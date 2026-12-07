@@ -15,6 +15,7 @@
     { "id": "comedy", "category": "Entertainment", "desc": "Livestreamed stand-up from around the world." },
     { "id": "databroker", "category": "Business", "desc": "Everything the system knows about you." },
     { "id": "gossip", "category": "Social", "desc": "What the neighborhood saw, heard and made up." },
+    { "id": "parties", "category": "Social", "desc": "Plus One: tonight's parties you've heard about, and what happened at the last ones." },
     { "id": "scaffold", "category": "Music", "desc": "The Foundation nightclub's streaming service." },
     { "id": "blackhorse", "category": "Games", "desc": "Blackjack, dressed as a day at the races." },
     { "id": "harbor", "category": "Games", "start": "available", "desc": "Steer a cargo ship into the Port of Tokyo without hitting a thing." },

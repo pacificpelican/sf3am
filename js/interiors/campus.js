@@ -200,6 +200,7 @@ export function labStart() {
   const a = G.audio; if (!a) return false;
   a.init(); a.resume();
   if (!a.ready) { toast('Tap anywhere to enable sound, then try again.'); return false; }
+  G.mods.parties?.stopMusic?.(0.3, true);
   labStop(0.3, true);
   const e = LAB.kind === 'newark' ? new NewarkEngine(a) : new PortlandJazzEngine(a);
   e.setOutsideMix(22000, 0.55);

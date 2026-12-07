@@ -445,7 +445,7 @@ function frame(dt) {
     o.userData.setPose(S.pose); o.userData.animate(dt, S.speed);
   }
   // closing time
-  if (!S.open && !W.closing) W.closing = 4;
+  if (!S.open && !W.closing && !G.mods.parties?.activeAt?.('giggles_comedy_club')) W.closing = 4;
   if (W.closing > 0) { W.closing -= dt; if (W.closing <= 0) { W.closing = -1; G.mods.interiors.exit(); return; } }
   if (W.strikes > 0 && G.time - W.strikeT > 80) { W.strikes--; W.strikeT = G.time; }
   updateCop(dt);

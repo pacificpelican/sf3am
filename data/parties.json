@@ -1,0 +1,80 @@
+{
+  "_notes": "Parties (js/parties.js + js/parties/plan.js). Day 1 is a Monday. odds[i] = chance of a party on weekday i (0 = Monday), second[i] = chance of a second one. window = [start, end] hours; the end is on the next day. venues: key = a world building key (specials / wharf / campus buildings); kind is matched against theme.venues; private venues are homes: you only get in if you know about the party; host = a named NPC id (else one of promoters). themes: music = engine names (newark, portland, detroit) or null for none; art = chance of easels with paintings; dance = share of guests dancing when music plays; props = furniture kinds (props.js makeFurniture); lines = guest small talk; incidents = what can happen ({a}, {b} guests, {host}, {venue}, {theme}, {n} headcount). AI can invent extra themes at runtime (saved in flags.parties.themes).",
+  "window": [19, 3],
+  "odds": [0.05, 0.08, 0.15, 0.25, 0.5, 0.85, 0.25],
+  "second": [0, 0, 0, 0, 0.1, 0.3, 0],
+  "sizes": { "cozy": [4, 6], "lively": [7, 10], "packed": [11, 15] },
+  "sizeLabel": { "cozy": "a cozy handful", "lively": "a lively crowd", "packed": "absolutely packed" },
+  "discovery": { "flyer": 0.35, "privateFlyer": 0.15, "tip": 0.85 },
+  "promoters": ["kiki_tanaka"],
+  "venues": [
+    { "key": "penny_arcade", "kind": "arcade", "weight": 3, "cap": 14 },
+    { "key": "seattle_gallery", "kind": "gallery", "weight": 2, "cap": 12 },
+    { "key": "giggles_comedy_club", "kind": "comedy", "weight": 1, "cap": 12 },
+    { "key": "uni_music", "kind": "music_school", "weight": 1.5, "cap": 14 },
+    { "key": "railroad_flat", "kind": "home", "weight": 3, "cap": 10, "host": "rosa_delgado", "private": true },
+    { "key": "haight_victorian", "kind": "home", "weight": 3, "cap": 14, "host": "theo_marchetti", "private": true }
+  ],
+  "themes": [
+    { "id": "game_watch", "name": "Game Watch Hangout", "sign": "GAME NIGHT", "blurb": "Big game on the TV, chips in a mixing bowl, strong opinions about the ref.", "venues": ["home", "arcade"], "music": [null], "art": 0, "dance": 0, "props": ["tv", "cooler"],
+      "lines": ["That was NOT a foul. Rewind it. Rewind it!", "I don't even follow this sport. I'm here for the seven-layer dip.", "If they score now I'm buying everyone a burrito. Hold me to nothing."],
+      "incidents": ["{a} called the final score at halftime and has not stopped talking about it.", "{a} and {b} argued about a replay for twenty minutes at {venue}. Nobody remembers who won the game.", "Someone's cousin fell asleep on the couch at {venue} with a full bowl of chips balanced on their chest. Not one chip fell."] },
+    { "id": "karaoke_rager", "name": "Karaoke Rager", "sign": "KARAOKE!!", "blurb": "A borrowed karaoke machine, a sign-up sheet on a napkin, and no shame at all.", "venues": ["home", "comedy", "arcade"], "music": ["newark"], "art": 0, "dance": 0.35, "props": [],
+      "lines": ["I'm on after the guy doing the nine-minute ballad. Pray for me.", "The trick is to pick a song everyone knows the chorus to.", "My vocal coach would cry. In a good way. Probably."],
+      "incidents": ["{a} and {b} sang a power ballad duet at {venue} and somehow got a standing ovation from the neighbors.", "The karaoke machine at {venue} died mid-chorus and {n} people finished the song a cappella.", "{a} picked a song with a four-minute instrumental intro and committed to every second of it."] },
+    { "id": "art_opening", "name": "Pop-Up Art Opening", "sign": "OPENING NIGHT", "blurb": "Easels in the corners, a clipboard price list, and plenty of wine in tiny plastic cups.", "venues": ["gallery", "home", "arcade"], "music": ["portland"], "art": 1, "dance": 0, "props": [],
+      "lines": ["I think it's about loneliness. Or fog. Possibly both.", "The artist is over there pretending not to listen.", "Is it rude to ask if the cheese is part of the installation?"],
+      "incidents": ["{a} tried to buy the fire extinguisher at {venue}, thinking it was part of the show.", "Every piece at the {theme} sold except the one {b} said was their favorite.", "{a} gave a ten-minute critique of a painting at {venue} and then realized they were holding it upside down."] },
+    { "id": "indie_night", "name": "2000s Indie Dance Night", "sign": "INDIE NIGHT", "blurb": "Skinny jeans optional, angular guitars mandatory, everyone pretending they're still 24.", "venues": ["arcade", "home", "music_school"], "music": ["detroit", "newark"], "art": 0.15, "dance": 0.6, "props": [],
+      "lines": ["I saw this band in 2006 in a basement on Valencia. Changed my life.", "My knees say it's not 2007. My heart disagrees.", "Somebody put on the song with the handclaps. You know the one."],
+      "incidents": ["{a} brought a flip phone to {venue} 'for authenticity' and spent the night texting {b} in T9.", "The {theme} at {venue} ran until the downstairs neighbor came up and joined in.", "{a} claimed to have dated a bassist from a band nobody could name. {b} fact-checked it. Unresolved."] },
+    { "id": "board_games", "name": "Board Game Night", "sign": "GAME ON", "blurb": "Card tables, a stack of board games with missing pieces, and one rules lawyer.", "venues": ["home", "arcade"], "music": ["portland", null], "art": 0.2, "dance": 0, "props": ["card_table"],
+      "lines": ["I'm not saying I'm winning. I'm saying the board is saying it.", "Who has the rule book? No, the actual rule book.", "Trading two sheep for one wood is robbery and you know it."],
+      "incidents": ["{a} won three games in a row at {venue}, then 'retired' and became the rules referee.", "A game of {theme} at {venue} lasted four hours and ended in a friendship-ending tie.", "{b} found a missing game piece from 2011 inside the couch at {venue}."] },
+    { "id": "jazz_salon", "name": "Jazz & Records Salon", "sign": "JAZZ SALON", "blurb": "Records passed hand to hand, somebody at the piano, low lamps and big opinions.", "venues": ["music_school", "home", "gallery"], "music": ["portland"], "art": 0.4, "dance": 0.15, "props": ["piano"],
+      "lines": ["Listen to the drummer. Not the soloist. The drummer.", "This pressing is from 1962. Please don't breathe on it.", "I came for the records and stayed for the arguments about the records."],
+      "incidents": ["{a} sat down at the piano at {venue} and played until two in the morning. Nobody asked them to stop.", "{a} and {b} spent an hour debating whether a record was a first pressing. It was not.", "Someone's record collection at {venue} turned out to be organized by mood. Nobody could find anything. Everyone loved it."] },
+    { "id": "birthday", "name": "Surprise Birthday", "sign": "HAPPY BIRTHDAY!", "blurb": "Balloons, a lopsided cake and a guest of honor who absolutely knew.", "venues": ["home", "comedy", "arcade"], "music": ["newark", null], "art": 0, "dance": 0.3, "props": [],
+      "lines": ["Shh! No wait, they already know. Never mind.", "The cake leans to the left. It has character.", "Who's on candle duty? Somebody needs to be on candle duty."],
+      "incidents": ["The surprise at {venue} was ruined when {a} texted the birthday guest 'see you at the surprise!!'", "{a} made the cake for the party at {venue}. It leaned so far the candles touched the table.", "{n} people sang happy birthday at {venue} in at least four different keys."] },
+    { "id": "roast_afterparty", "name": "Roast Night Afterparty", "sign": "ROASTED", "blurb": "The comics stay late, the jokes get meaner and everyone hugs at the end.", "venues": ["comedy"], "music": [null, "newark"], "art": 0, "dance": 0, "props": [],
+      "lines": ["Did you see her bomb? Beautiful. Brave.", "I've been workshopping a bit about parking for three years.", "Comedians at a party are just open mics with snacks."],
+      "incidents": ["{a} roasted {b} so hard at {venue} that {b} asked for the jokes in writing.", "A heckler at the {theme} turned out to be {a}'s mom. She killed.", "{a} did twenty minutes about fog at {venue}. It got laughs."] },
+    { "id": "costume_swap", "name": "Thrift Costume Party", "sign": "COSTUMES!", "blurb": "Ten-dollar thrift-store costumes, judged by a jury of nobody in particular.", "venues": ["home", "arcade"], "music": ["detroit", "newark"], "art": 0, "dance": 0.45, "props": [],
+      "lines": ["I'm a sourdough starter. Obviously.", "This outfit cost four dollars and has a mysterious stain. Perfect.", "Best costume gets a pinball token. Very high stakes."],
+      "incidents": ["{a} came to {venue} dressed as the fog and spent the night standing in doorways.", "Best costume at {venue} went to {b}, dressed as a confused cable car tourist.", "{a} and {b} wore the same thrifted sequin jacket to {venue}. They are best friends now."] },
+    { "id": "pinball_league", "name": "Midnight Pinball League", "sign": "TILT", "blurb": "Bracket on a whiteboard, quarters in a jar, flippers until the lights go out.", "venues": ["arcade"], "music": ["detroit"], "art": 0, "dance": 0.1, "props": [],
+      "lines": ["Nudge, don't shove. Shove and you tilt.", "I've been on the same machine since 1998. It knows me.", "Quarters are the only currency that matters after midnight."],
+      "incidents": ["{a} set a new high score at {venue} and entered their initials as 'LOL'.", "The {theme} final at {venue} came down to a single silver ball and {n} people holding their breath.", "{a} tilted a machine in the semifinal and was escorted to the snack table in disgrace."] }
+  ],
+  "incidents": [
+    "Someone ordered twelve pizzas to {venue} at midnight. Nobody admits to it.",
+    "{a} and {b} met at the snack table at {venue} and have not stopped texting since.",
+    "{host}'s party at {venue} had {n} guests and only one bottle opener. Diplomacy ensued.",
+    "{a} left {venue} with someone else's jacket. The jacket's owner left with {a}'s.",
+    "A dog showed up at {venue} uninvited, was given a name, and stayed until close.",
+    "{a} gave a toast at {venue} that started as a joke and ended with real tears."
+  ],
+  "news": [
+    { "title": "Neighbors report 'delightful noise' near {venue}", "body": "A {theme} at {venue} drew {n} guests and one polite noise complaint, which was withdrawn after the complainant was handed a slice of cake." },
+    { "title": "Late-night {theme} keeps a corner of {district} awake", "body": "Witnesses describe the event as 'loud but wholesome.' Police stopped by, ate a cookie and left." }
+  ],
+  "invites": [
+    "{theme} tonight at {venue}! {weekday}, 7 till late. you should come",
+    "hey, {host} is throwing a {theme} at {venue} tonight. come thru after 7?",
+    "you free tonight? {theme} at {venue}, starts around 7. bring nothing, just you"
+  ],
+  "word": [
+    "Heads up: {theme} at {venue} tonight. {weekday}, 7 PM until late. Spread the word (quietly).",
+    "Heard {host} is hosting a {theme} at {venue} tonight. I'm going if my shift ends on time."
+  ],
+  "flyers": [
+    { "title": "🎉 Flyer: {theme} at {venue}", "body": "{weekday} night, 7 PM – 3 AM. {blurb} All welcome." },
+    { "title": "🎉 Tonight: {theme}", "body": "Spotted on a telephone pole near {venue}: {blurb} {weekday}, doors at 7." }
+  ],
+  "guests": {
+    "first": ["Ana", "Bo", "Cyrus", "Dee", "Eli", "Fen", "Gabi", "Hal", "Ines", "Jules", "Kai", "Lou", "Mika", "Nadia", "Omar", "Pia", "Quin", "Rhea", "Sol", "Tess", "Uma", "Vic", "Wren", "Xochi", "Yuri", "Zed"],
+    "titles": ["Sound engineer", "Line cook", "UX designer", "Bike messenger", "Grad student", "Off-duty bartender", "Tattoo artist", "Paralegal", "Record store clerk", "Night nurse", "Muni operator", "Barista", "Florist", "Data scientist", "Bookbinder", "Sous chef"],
+    "lines": ["Do you know the host? I know the host's roommate's coworker.", "Great party. I've been here ten minutes and already have three new podcast recommendations.", "I'm only staying for one drink. That was three drinks ago.", "Love your look. Very 'just got off a cable car.'", "Somebody put a bowl of fog-themed snacks out. They're just regular chips.", "Have you tried the punch? Don't try the punch."]
+  }
+}

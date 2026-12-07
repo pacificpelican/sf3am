@@ -161,10 +161,13 @@ export async function enter(b, o = {}) {
   const P = G.player;
   if (P.vehicle) { toast('Get out of the vehicle first.'); return false; }
   const type = b.interior || 'home';
-  if (!external.has(type) && !isOpen(b)) { G.audio?.sfx?.('beep'); toast(`${b.name || 'It'} is closed right now (open ${hoursText(b)}).`); return false; }
-  const barred = G.mods.comedy?.entryBlocked?.(b);
+  // parties can open a venue after hours (true) or keep a private home shut (a refusal message)
+  const gate = G.mods.parties?.doorGate?.(b);
+  if (typeof gate === 'string') { G.audio?.sfx?.('beep'); toast(gate); return false; }
+  if (gate !== true && !external.has(type) && !isOpen(b)) { G.audio?.sfx?.('beep'); toast(`${b.name || 'It'} is closed right now (open ${hoursText(b)}).`); return false; }
+  const barred = gate !== true && G.mods.comedy?.entryBlocked?.(b);
   if (barred) { G.audio?.sfx?.('beep'); toast(barred); return false; }
-  if (b.interior === 'home' && b.key !== 'player_apartment') { toast('Nobody answers the door.'); return false; }
+  if (gate !== true && b.interior === 'home' && b.key !== 'player_apartment') { toast('Nobody answers the door.'); return false; }
   transitioning = true; P.lock && P.lock('door');
   G.audio?.sfx?.('door');
   try { await fade(() => doEnter(b), 280); } catch (e) { console.error(e); }
@@ -280,7 +283,7 @@ function makeDoor(b) {
   const label = b.name || b.signText || 'Door';
   return {
     id: 'door_' + b.id, pos: { x: b.door.x, z: b.door.z }, r: 2.5, label,
-    get actLabel() { return isOpen(b) || external.has(b.interior || '') ? 'Enter' : 'Closed'; },
+    get actLabel() { const p = G.mods.parties?.doorLabel?.(b); if (p) return p; return isOpen(b) || external.has(b.interior || '') ? 'Enter' : 'Closed'; },
     act() { enter(b); },
     active() { return G.mode === 'outside' && !G.player.vehicle && !transitioning; },
   };

@@ -16,6 +16,7 @@ This is for anyone forking the project, adding content, or working on the game l
    - [Add a race](#add-a-race)
    - [Add or change a music station](#add-or-change-a-music-station)
    - [Add a comedian or a comedy channel](#add-a-comedian-or-channel)
+   - [Add a party venue or theme](#add-a-party-venue-or-theme)
    - [Change Bloopy Labs (the startup)](#change-bloopy-labs-the-startup)
    - [Add news](#add-news)
    - [Add a landmark, park or point of interest](#add-a-landmark-park-or-map-point)
@@ -33,7 +34,7 @@ This is for anyone forking the project, adding content, or working on the game l
 3. Open the browser console. A bad JSON file or a missing reference usually shows up as a `[world]`/`[sf3am]` warning. `JSON.parse` errors on a data file silently give the game an empty object for that file, so always validate (see [Checking your changes](#checking-your-changes)).
 4. Start a **New Game** for most world changes. See [Saves and compatibility](#saves-and-compatibility).
 
-Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialogue`, `news`, `comedy`, `comedy_channels`, `startup` and `appstore` into `G.data.<name>` at boot (the `DATA` list). [`data/races.json`](data/races.json) is read by [`js/races.js`](js/races.js) itself. A new JSON file needs its name added to `DATA` before the game will load it.
+Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialogue`, `news`, `comedy`, `comedy_channels`, `startup`, `appstore` and `parties` into `G.data.<name>` at boot (the `DATA` list). [`data/races.json`](data/races.json) is read by [`js/races.js`](js/races.js) itself. A new JSON file needs its name added to `DATA` before the game will load it.
 
 ## Where things live
 
@@ -48,6 +49,7 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | Items, prices, shops' stock, drinks, fortunes | [`data/items.json`](data/items.json) | Item *effects* (`fn`) and *icons* (`shape`) are code; `alwaysStocked` bypasses daily shop rotation. |
 | Races (cars, horses and skateboards), rivals, rewards | [`data/races.json`](data/races.json) | Each race needs an NPC with a matching `raceId`. |
 | Comedy club: comedians, hosts, reactions, cop | [`data/comedy.json`](data/comedy.json) | |
+| Evening parties: odds per weekday, venues, hosts, themes, gossip incidents | [`data/parties.json`](data/parties.json) | See [Add a party venue or theme](#add-a-party-venue-or-theme). |
 | Comedy Decentralized's other channels | [`data/comedy_channels.json`](data/comedy_channels.json) | |
 | Bloopy Labs: its people, robots, sales desk, Bloopy/LENNY lines | [`data/startup.json`](data/startup.json) | See [Change Bloopy Labs](#change-bloopy-labs-the-startup). |
 | News headlines and daily events | [`data/news.json`](data/news.json) | |
@@ -362,6 +364,14 @@ When testing a music change, start a local HTTP server, open the phone's Scaffol
 - Club comedians: [`data/comedy.json`](data/comedy.json) → `comedians`. Each has `id`, `name`, `tier` (`open` mic 10 AM–5 PM or `pro`), `style`, `portrait` (emoji), `skill` (0–1; higher = bigger laughs), `patience` (how long before they call the cops on a heckler), `persona` (used to prompt the AI), `look` (same fields as an NPC but colours are integers), and `bits` (the written jokes; the first is the opener and the last the closer), plus `crowd`, `friendly`, `roast`, `ignore`, `cops` lines for heckling. Venue hours are in `venue` (and `HOURS.comedy` in `js/interiors.js`); how many bits per set are in `tiers`.
 - Other channels in the Comedy Decentralized phone app: [`data/comedy_channels.json`](data/comedy_channels.json) → `channels`: `id`, `name`, `place`, `flag`, `tz` (hours added to the game clock to get that city's local time, which decides LIVE vs RERUN), `subs`, a stage `theme` (`wall`, `base`, `neon`, `neonColor`, `curtain`, `floor`) and `comedians` (`id`, `name`, `style`, `skill`, `look`, `bits`).
 - With the AI engine, sets and heckle reactions are written live (tagged `AI`); the JSON material is the fallback and the "Giggles Classics" reruns.
+
+### Add a party venue or theme
+Evening parties (7 PM–3 AM by default) are planned from [`data/parties.json`](data/parties.json). Planning in [`js/parties/plan.js`](js/parties/plan.js) is pure and seeded per save and day, so a day's parties are fixed once planned (cached in `flags.parties.plans`). Day 1 is a Monday.
+- Frequency: `odds[i]` is the chance of a party on weekday `i` (0 = Monday) and `second[i]` the chance of a second one. The defaults average about 2–3 a week and most Saturdays have one. `window` is `[start, end]` hours, with the end on the next day. `sizes` gives the guest ranges for `cozy`/`lively`/`packed`.
+- Venues: `venues[]` entries have `key` (a world building key: a `specials` entry, a wharf building with a `key`, or a campus building), `kind` (matched against `theme.venues`), `weight`, `cap` (max guests) and an optional `host` (a named NPC id; otherwise one of `promoters`). `private: true` venues only let you in if you know about the party. With no party, they answer the door with "Nobody answers…". A venue whose key isn't in the world is skipped. The two homes are interiors `party_flat` and `party_victorian` ([`js/interiors/residences.js`](js/interiors/residences.js), registered by `js/parties.js`). Their buildings are `railroad_flat` and `haight_victorian` in `specials`, and their hosts are named NPCs in `data/npcs.json`.
+- Themes: `themes[]` entries have `id`, `name`, `sign` (the banner), `blurb`, `venues` (kinds), `music` (pick list of `newark`, `portland`, `detroit` or `null`), `art` (chance of easels with paintings), `dance` (share of guests dancing when music plays), `props` (`makeFurniture` kinds), `lines` (guest small talk) and `incidents` (`{a}`, `{b}` guests, `{host}`, `{venue}`, `{theme}`, `{n}` headcount).
+- Discovery (`discover` in `plan.js`), checked when the parties are announced from 10 AM: if the host or a named guest is in your phone contacts, they text you an invite. If you've talked to one of them before, `discovery.tip` is the chance they pass the word through NextGossip. Otherwise `discovery.flyer`/`privateFlyer` is the chance a flyer notification goes up. Chatting with a guest or host that day also tells you about their party. Known parties are listed in the **Plus One** phone app ([`js/apps/plusone.js`](js/apps/plusone.js)).
+- Simulation: parties are only built when you walk in ([`js/parties/decor.js`](js/parties/decor.js) adds the banner, lights, bar, guests, art and music). Each party is resolved after it ends whether or not you went: 1–2 incidents are posted to NextGossip by guests who were there, and packed parties sometimes make the News. With AI available, one new theme may be invented per afternoon (validated by `validTheme`, at most 12, saved in `flags.parties.themes`).
 
 ### Change Bloopy Labs (the startup)
 The startup building (`bloopy_labs` in `world.json` → `specials`, interior `startup`, open 8 AM–11 PM in `HOURS`) is built by [`js/interiors/startup.js`](js/interiors/startup.js) and almost all of its words and numbers are in [`data/startup.json`](data/startup.json):

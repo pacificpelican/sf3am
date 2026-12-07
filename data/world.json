@@ -231,7 +231,9 @@
     ] },
     { "key": "oregon_coffee", "free": true, "at": [-583, 368.5], "w": 8, "d": 13, "rot": 3.1416, "style": "oregon", "interior": "oregon_coffee", "type": "cafe", "name": "Oregon Coffee", "sign": "OREGON COFFEE", "floors": 4, "enterable": true, "colors": { "body": 11052444, "trim": 9407621, "roof": 5592666 }, "murals": [
       { "image": "art/OregonCoffee_mural.jpg", "wall": "front", "bottom": 3.75, "maxWidth": 6.4, "maxHeight": 8.5, "fitImage": true }
-    ] }
+    ] },
+    { "key": "railroad_flat", "near": [300, 900], "style": "victorian", "interior": "party_flat", "type": "apartment", "name": "Rosa's Railroad Flat", "sign": "", "floors": 3, "colors": { "body": 13208170, "trim": 16119280, "roof": 4864364 }, "enterable": true },
+    { "key": "haight_victorian", "near": [-540, 1060], "style": "victorian", "interior": "party_victorian", "type": "apartment", "name": "Theo's Victorian", "sign": "", "floors": 3, "colors": { "body": 6976138, "trim": 15258840, "roof": 3816510 }, "enterable": true }
   ],
 
   "wharf": {
@@ -244,7 +246,7 @@
       { "name": "Old Pier Cannery", "sign": "OLD PIER CANNERY", "style": "industrial", "at": [549, -1148], "w": 34, "d": 20, "floors": 2, "type": "landmark", "colors": { "body": 9321262, "trim": 15260864, "roof": 4868690, "accent": 14842412, "awning": 3042138 } },
       { "name": "Lucky Gull Crab Stand", "sign": "LUCKY GULL CRAB", "style": "cafe", "at": [601, -1154], "w": 12, "d": 10, "floors": 1, "interior": "cafe", "type": "cafe", "shopKind": "cafe", "colors": { "body": 15918792, "trim": 16183782, "roof": 3824250, "accent": 14174778, "awning": 14174778 } },
       { "name": "Wharf Curio & Tees", "sign": "WHARF CURIO & TEES", "style": "shop", "at": [641, -1151], "w": 18, "d": 16, "floors": 2, "interior": "shop", "type": "shop", "shopKind": "curio" },
-      { "name": "Sixpence Penny Arcade", "sign": "SIXPENCE PENNY ARCADE", "style": "industrial", "at": [718, -1150], "w": 30, "d": 20, "floors": 1, "interior": "museum", "type": "museum", "colors": { "body": 3042138, "trim": 15918792, "roof": 4868690, "accent": 14842412, "awning": 14174778 } },
+      { "key": "penny_arcade", "name": "Sixpence Penny Arcade", "sign": "SIXPENCE PENNY ARCADE", "style": "industrial", "at": [718, -1150], "w": 30, "d": 20, "floors": 1, "interior": "museum", "type": "museum", "colors": { "body": 3042138, "trim": 15918792, "roof": 4868690, "accent": 14842412, "awning": 14174778 } },
       { "name": "Sourdough Bowl Bakery", "sign": "SOURDOUGH BOWLS", "style": "shop", "at": [757, -1153], "w": 12, "d": 14, "floors": 2, "interior": "bakery", "type": "bakery", "shopKind": "bakery" },
       { "name": "Foghorn Fish Grotto", "sign": "FOGHORN FISH GROTTO", "style": "bar", "at": [918, -1150], "w": 20, "d": 18, "floors": 2, "interior": "bar", "type": "bar", "colors": { "body": 13216138, "trim": 16183782, "roof": 4868690, "accent": 3824250, "awning": 3824250 } },
       { "name": "Pier 45 Fish Shed", "sign": "PIER 45 FISH SHED", "style": "industrial", "at": [1046, -1146], "w": 40, "d": 18, "floors": 1, "type": "landmark", "colors": { "body": 8030862, "trim": 15260864, "roof": 4868690, "accent": 14842412, "awning": 14842412 } },

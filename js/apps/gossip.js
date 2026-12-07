@@ -89,6 +89,14 @@ async function compose({ a, kind, text, proof, about = false, instruction }) {
   publish({ a: { id: a.id, name: a.name, title: a.title }, district: a.district, text: out, kind, proof, ai: used, about });
 }
 
+/** Lets other systems (parties) post as a specific named NPC. o: {author: npc id, text, kind, proof, instruction, delay}. Returns false without a matching NPC. */
+export function postAs(o) {
+  const n = named().find(x => x.id === o.author);
+  const a = n ? authorRec(n) : pickAuthor(false); if (!a || !o.text) return false;
+  setTimeout(() => compose({ a, kind: o.kind || 'seen', text: o.text, proof: o.proof, about: false, instruction: o.instruction }), o.delay ?? 0);
+  return true;
+}
+
 function rateOk(key, ms, chance = 1) {
   const now = performance.now();
   if (gate[key] && now - gate[key] < ms) return false;

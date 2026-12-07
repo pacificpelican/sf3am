@@ -18,6 +18,7 @@ import { renderBlackHorse } from './apps/blackhorse.js';
 import { renderScaffold, closeScaffold } from './apps/scaffold.js';
 import { init as initScaffold, update as updateScaffold } from './music/scaffold.js';
 import { renderGossip, closeGossip, initGossip, updateGossip, unread as unreadGossip } from './apps/gossip.js';
+import { renderPlusOne } from './apps/plusone.js';
 import { renderSendro, initSendro, updateSendro, pendingRequests } from './apps/sendro.js';
 import { renderAR, initAR, updateAR, isWearing, removeHeadset } from './apps/ar.js';
 import { renderBroker, closeBroker, initBroker, unread as unreadBroker } from './apps/databroker.js';
@@ -43,7 +44,8 @@ export const notify = pushNews;
 /** Robotaxi to a destination {x,z,name}: calls one (or re-routes the one you are riding). */
 export const taxiTo = dest => callRobotaxi(dest);
 
-export { pushMessage, addContact, isContact, isBlocked, canOfferContact } from './apps/messages.js';
+export { pushMessage, addContact, isContact, isBlocked, canOfferContact, postToContact } from './apps/messages.js';
+export { postAs as gossipPost } from './apps/gossip.js';
 export { wolfyTip } from './apps/adverse.js';
 
 let mapStop = null, hookedStart = false;
@@ -74,6 +76,7 @@ export async function init() {
   registerApp({ id: 'adverse', name: 'Adverse Incentives', icon: '📉', color: '#8a1f3d', render: renderAdverse, onClose: closeAdverse });
   registerApp({ id: 'sendro', name: 'Sendro', icon: '💸', color: '#1f8f5a', badge: pendingRequests, render: renderSendro });
   registerApp({ id: 'gossip', name: 'NextGossip', icon: '🗣️', color: '#d9622b', badge: unreadGossip, render: renderGossip, onClose: closeGossip });
+  registerApp({ id: 'parties', name: 'Plus One', icon: '🎉', color: '#c2337a', badge: () => G.mods.parties?.badge?.() || 0, render: renderPlusOne });
   registerApp({ id: 'scaffold', name: 'Scaffold', icon: '🎧', color: '#3b1f8f', render: renderScaffold, onClose: closeScaffold });
   registerApp({ id: 'blackhorse', name: 'BlackHorse', icon: '🐴', color: '#14503a', render: renderBlackHorse });
   registerApp({ id: 'bag', name: 'Bag', icon: '🎒', color: '#7a2f8f', render(root) { root.append(el('p', { class: 'fine', style: 'text-align:center;margin-top:40px' }, 'Opening your bag…')); setTimeout(() => { closePhone(); if (G.mods.items?.openBag) G.mods.items.openBag(); else toast('Your bag is empty.'); }, 60); } });
