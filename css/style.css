@@ -112,6 +112,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn.small{display:inline-block;width:auto;padding:6px 12px;font-size:13px;margin:2px}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 input,select,textarea{font:inherit;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);border-radius:10px;color:var(--cream);padding:8px 10px;min-width:0;user-select:text;-webkit-user-select:text}
+select{color-scheme:dark}
+select option,select optgroup{background:#241536;color:var(--cream)}
 input::placeholder{color:rgba(255,255,255,.4)}
 .fld{display:block;text-align:left;font-size:12px;margin:6px 0;opacity:.95}.fld input,.fld select{display:block;width:100%;margin-top:3px;font-size:15px}
 .fine{font-size:12px;opacity:.65;margin:8px 0 0}
