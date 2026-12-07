@@ -186,11 +186,7 @@ export class Pipeline {
     const voices = this.speech.getVoices().filter(v => /^en(?:-|_|$)/i.test(v.lang));
     const local = voices.filter(v => v.localService);
     const pool = local.length ? local : voices;
-    u.voice = pool[line.host % (pool.length || 1)] || null;
-    u.lang = u.voice?.lang || 'en-US';
-    u.pitch = line.host ? 0.85 : 1.12;
-    u.rate = line.host ? 0.96 : 1.04;
-    u.volume = this.volume * 0.8;
+    this.configureUtterance(u, line, pool);
     u.onend = () => {
       if (this.utterance !== u) return;
       this.utterance = null;
@@ -204,6 +200,14 @@ export class Pipeline {
     this.spokenAt = performance.now();
     try { this.speech.speak(u); }
     catch (error) { this.fail(`Speech playback failed: ${error.message}. Use Next to retry.`); }
+  }
+
+  configureUtterance(u, line, pool) {
+    u.voice = pool[line.host % (pool.length || 1)] || null;
+    u.lang = u.voice?.lang || 'en-US';
+    u.pitch = line.host ? 0.85 : 1.12;
+    u.rate = line.host ? 0.96 : 1.04;
+    u.volume = this.volume * 0.8;
   }
 
   fail(message) {

@@ -18,6 +18,7 @@ test('Scaffold channels appear in the requested order with updated names', () =>
       'New Orleans Depot',
       'Detroit Fire',
       'The Pipeline',
+      'Classic Literature',
     ],
   );
   assert.equal(CHANNELS.find(c => c.id === 'detroit').engine, 'detroit');

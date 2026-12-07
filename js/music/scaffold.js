@@ -9,6 +9,7 @@ import { PortlandJazzEngine, GROOVES, LEADS, PROGRESSIONS, parseProgression } fr
 import { NewarkEngine, NEWARK_BARS, BEAT_CHOICES, makeBeat } from './newark.js';
 import { DetroitEngine, DETROIT_STYLES, DETROIT_CHOICES, makeTrackSpec } from './detroit.js';
 import { Pipeline } from './pipeline.js';
+import { Literature } from './literature.js';
 
 export const DEFAULT_CHANNEL = 'sfo';
 export const CHANNELS = [
@@ -65,6 +66,7 @@ export const CHANNELS = [
     artists: ['Kendra Cole', 'Motor City Unit', 'Devon Hayes', '313 Telemetry', 'Tasha Bell', 'Foundry Works', 'Lamar & Vex'],
   },
   { id: 'pipeline', name: 'The Pipeline', genre: 'Local talk radio', icon: '🎙️', color: '#287f83', blurb: 'Maya & Jules talk News, NextGossip and neighborhood sponsors. Device voices; factual updates when AI is offline.' },
+  { id: 'literature', name: 'Classic Literature', genre: 'Dramatic readings', icon: '📚', color: '#80603b', blurb: 'Fifty classic excerpts, device-voice performances, optional literary host chatter and short New Orleans Depot jazz interludes.' },
 ];
 export const byId = id => CHANNELS.find(c => c.id === id) || CHANNELS[0];
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -86,6 +88,8 @@ const PORTLAND_MOTIFS = [
 
 const S = { channel: DEFAULT_CHANNEL, volume: 0.8, engine: null, engineChannel: null, track: null, queue: [], startBar: 0, dropped: new Set(), level: -1, fetching: false, coolUntil: 0, clubActive: false };
 const pipeline = new Pipeline();
+const literature = new Literature();
+const spokenStation = () => S.channel === 'pipeline' ? pipeline : S.channel === 'literature' ? literature : null;
 
 const flagsOf = () => (G.state && G.state.flags ? (G.state.flags.scaffold ||= { channel: DEFAULT_CHANNEL, volume: 0.8 }) : null);
 
@@ -217,7 +221,7 @@ function dropEngine(fade = 1.2) {
 }
 
 export function init() {
-  const sync = () => { pipeline.stop(); dropEngine(); const f = flagsOf(); if (f) { S.channel = byId(f.channel).id; S.volume = typeof f.volume === 'number' ? f.volume : 0.8; } S.queue = []; if (G.audio) G.audio.setDrone(S.channel === DEFAULT_CHANNEL ? 1 : 0, 1.2); };
+  const sync = () => { pipeline.stop(); literature.stop(); dropEngine(); const f = flagsOf(); if (f) { S.channel = byId(f.channel).id; S.volume = typeof f.volume === 'number' ? f.volume : 0.8; } S.queue = []; if (G.audio) G.audio.setDrone(S.channel === DEFAULT_CHANNEL ? 1 : 0, 1.2); };
   bus.on('state:loaded', sync);
   bus.on('game:start', sync);
 }
@@ -225,16 +229,19 @@ export function init() {
 export function setChannel(id) {
   const ch = byId(id); S.channel = ch.id;
   pipeline.stop();
+  literature.stop();
   const f = flagsOf(); if (f) f.channel = ch.id;
   if (G.audio && G.audio.sfx) G.audio.sfx('ui');
   G.log({ icon: '🎧', cat: 'tech', text: `Tuned Scaffold to ${ch.name}`, key: 'scaffold', gap: 0.05 });
   if (ch.id === DEFAULT_CHANNEL) { dropEngine(1.2); if (G.audio && G.audio.setDrone) G.audio.setDrone(1, 1.5); }
   else if (S.engineChannel !== ch.id) { dropEngine(0.8); if (G.audio) { G.audio.init(); G.audio.resume(); } }
-  if (ch.id === 'pipeline') { if (G.audio) G.audio.setDrone(0, 0.8); pipeline.volume = S.volume; pipeline.start(); }
+  const spoken = spokenStation();
+  if (spoken) { if (G.audio) G.audio.setDrone(0, 0.8); spoken.volume = S.volume; spoken.start(); }
 }
-export function setVolume(v) { S.volume = Math.max(0, Math.min(1, v)); const f = flagsOf(); if (f) f.volume = S.volume; if (S.channel === 'pipeline') pipeline.update(S.volume); }
+export function setVolume(v) { S.volume = Math.max(0, Math.min(1, v)); const f = flagsOf(); if (f) f.volume = S.volume; spokenStation()?.update(S.volume); }
 export function skip() {
-  if (S.channel === 'pipeline') { pipeline.skip(); return; }
+  const spoken = spokenStation();
+  if (spoken) { spoken.skip(); return; }
   const ch = byId(S.channel), e = S.engine; if (!e || !ch.engine) return;
   applyTrack(e, ch, nextTrackFor(ch), false);
 }
@@ -242,9 +249,10 @@ export function skip() {
 /** Snapshot for the UI. */
 export function nowPlaying() {
   const ch = byId(S.channel), e = S.engine;
-  if (ch.id === 'pipeline') {
-    const talk = pipeline.snapshot();
-    return { channel: ch, ...talk, volume: S.volume, clubActive: !!G.mods?.club?.api?.engine, held: !!G.musicHold, level: null };
+  const spoken = spokenStation();
+  if (spoken) {
+    const talk = spoken.snapshot();
+    return { channel: ch, level: null, ...talk, volume: S.volume, clubActive: !!G.mods?.club?.api?.engine, held: !!G.musicHold };
   }
   const rb = e && S.track ? Math.max(0, e.bar - S.startBar) : 0;
   return { channel: ch, track: e ? S.track : null, progress: S.track && S.track.len ? Math.min(1, rb / S.track.len) : 0, volume: S.volume, clubActive: S.clubActive, held: !!S.held, level: e ? e.level() : null };
@@ -253,7 +261,8 @@ export function nowPlaying() {
 export function update() {
   const a = G.audio; if (!a || !a.ready || !G.started || !G.state) return;
   const ch = byId(S.channel);
-  if (ch.id === 'pipeline') { if (S.engine) dropEngine(); pipeline.volume = S.volume; pipeline.start(); pipeline.update(S.volume); return; }
+  const spoken = spokenStation();
+  if (spoken) { if (S.engine) dropEngine(); spoken.start(); spoken.update(S.volume); return; }
   if (ch.id === DEFAULT_CHANNEL) { if (S.engine) dropEngine(); return; }
   if (S.engine && (S.engine.ctx !== a.ctx || S.engineChannel !== ch.id)) dropEngine(0.5);
   S.clubActive = !!(G.mods.club && G.mods.club.api && G.mods.club.api.engine);

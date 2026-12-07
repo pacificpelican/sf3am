@@ -18,7 +18,7 @@ function trackMeta(ch, t) {
 
 export function renderScaffold(root, api) {
   injectCss(); closeScaffold();
-  const now = nowPlaying(), ch = now.channel, isDefault = ch.id === DEFAULT_CHANNEL, isTalk = ch.id === 'pipeline';
+  const now = nowPlaying(), ch = now.channel, isDefault = ch.id === DEFAULT_CHANNEL, isLiterature = ch.id === 'literature', isTalk = ch.id === 'pipeline' || isLiterature;
 
   const art = el('div', { class: 'sc-art' }, ch.icon);
   const title = el('div', { class: 'sc-title' }), artist = el('div', { class: 'sc-artist' }), meta = el('div', { class: 'sc-meta' });
@@ -33,13 +33,17 @@ export function renderScaffold(root, api) {
     el('div', { class: 'row sp' }, el('h3', { style: 'margin:4px 0;color:#c9b3ff' }, '🎧 Scaffold'), el('span', { class: 'tag', style: 'background:#2b1a63' }, 'from Foundation')),
     card);
   const transcript = el('div', { class: 'card', role: 'status', style: 'font-size:13px;line-height:1.5' });
-  if (isTalk) root.append(transcript, el('p', { class: 'fine' }, 'Device speech voices, not AI-generated audio. Distinct voices depend on your device; otherwise pitch and pace distinguish the hosts. Next retries speech if blocked.'));
+  if (isTalk) root.append(transcript, el('p', { class: 'fine' }, isLiterature
+    ? 'Original excerpts, about five minutes each; 50 episodes repeat. Narration and dialogue use device voices with varied pitch and pace. Optional AI hosts follow the reading, then 45 seconds of New Orleans Depot jazz. Next skips an episode or interlude and retries blocked speech.'
+    : 'Device speech voices, not AI-generated audio. Distinct voices depend on your device; otherwise pitch and pace distinguish the hosts. Next retries speech if blocked.'));
 
+  const read = el('a', { class: 'btn small', target: '_blank', rel: 'noopener noreferrer', hidden: true }, 'Read');
   const controls = el('div', { class: 'row', style: 'gap:10px;margin:8px 0 4px' });
   const vol = el('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(now.volume * 100), 'aria-label': 'Channel volume', style: 'flex:1' });
   vol.addEventListener('input', () => setVolume(vol.value / 100));
   if (!isDefault) {
     controls.append(el('span', { class: 'fine', style: 'margin:0' }, '🔈'), vol, el('button', { class: 'btn small', onclick: () => { skip(); tick(); } }, '⏭ Next'));
+    if (isLiterature) controls.append(read);
     root.append(controls);
   }
 
@@ -52,24 +56,34 @@ export function renderScaffold(root, api) {
       on ? el('span', { class: 'tag' }, '▶ On') : null));
   }
   root.append(el('p', { class: 'fine' }, ai.available
-    ? '✨ AI writes music arrangements and The Pipeline\'s commentary.'
-    : 'Offline mode: music generates locally; The Pipeline reads feed updates without AI commentary.'));
+    ? '✨ AI writes music arrangements and optional Pipeline and Classic Literature host commentary.'
+    : 'Offline mode: music generates locally; talk stations read their sources without AI commentary.'));
 
   let n = 0;
   function tick() {
     const s = nowPlaying(), t = s.track;
     n++;
     if (isDefault) { title.textContent = ch.name; artist.textContent = ch.genre; meta.textContent = 'The city\u2019s own bed. Nothing else is playing.'; }
-    else if (t) { title.textContent = t.title; artist.textContent = t.artist; meta.textContent = isTalk ? `${t.ai ? 'AI commentary' : 'Factual bulletin'} · Device voices` : `${trackMeta(ch, t)} · ${t.ai ? '✨ AI-written' : 'generated live'}`; prog.style.width = `${Math.round(s.progress * 100)}%`; }
+    else if (t) { title.textContent = t.title; artist.textContent = t.artist; meta.textContent = isLiterature
+      ? `Episode ${t.episode}/${t.total} · ${s.phase === 'interlude' ? '45-second jazz interlude' : s.phase === 'discussion' ? 'AI literary discussion · Device voices' : 'Dramatic reading · Device voices'}`
+      : isTalk ? `${t.ai ? 'AI commentary' : 'Factual bulletin'} · Device voices` : `${trackMeta(ch, t)} · ${t.ai ? '✨ AI-written' : 'generated live'}`; prog.style.width = `${Math.round(s.progress * 100)}%`; }
     else { title.textContent = 'Tuning in…'; artist.textContent = ch.name; meta.textContent = ''; }
     const a = G.audio;
     status.textContent = s.clubActive && !isDefault ? '🎶 Foundation is live nearby, so Scaffold is paused.' : s.held && !isDefault ? '🎹 Studio session in progress, so Scaffold is paused.' : a && a.muted ? '🔇 Game sound is muted.' : a && !a.ready ? 'Tap anywhere to enable sound.' : '';
     if (isTalk) {
-      transcript.textContent = s.line ? `${s.host} - ${s.line.source}: ${s.line.text}` : 'Preparing the next local bulletin…';
+      transcript.textContent = s.line ? `${s.host} - ${s.line.source}: ${s.line.text}` : isLiterature
+        ? s.phase === 'interlude' ? `Music from New Orleans Depot. ${s.discussionStatus || 'The next classic follows shortly.'}` : 'Preparing the next classic…'
+        : 'Preparing the next local bulletin…';
+      if (isLiterature) {
+        read.hidden = !t?.source;
+        if (t?.source) { read.href = t.source; read.title = `Read ${t.artist} on Project Gutenberg`; }
+        else read.removeAttribute('href');
+      }
       if (s.error) status.textContent = s.error;
       else if (!status.textContent && G.paused) status.textContent = 'Broadcast paused with the game.';
       else if (!status.textContent && s.volume === 0) status.textContent = 'Channel volume is zero.';
-      else if (!status.textContent && s.preparing) status.textContent = 'Checking the local feeds…';
+      else if (!status.textContent && s.preparing) status.textContent = isLiterature ? 'Preparing literary host discussion…' : 'Checking the local feeds…';
+      else if (!status.textContent && isLiterature && s.discussionStatus) status.textContent = s.discussionStatus;
       bars.forEach((e, i) => { e.style.height = `${s.speaking ? 25 + 65 * Math.abs(Math.sin(n * 0.5 + i)) : 14}%`; });
     }
     if (!isDefault && s.level) {

@@ -281,6 +281,12 @@ All generated engines use Web Audio oscillators, filters, envelopes and look-ahe
 
 Add an object to `CHANNELS` in `js/music/scaffold.js`. The app lists that array in order, and the station id is saved in `G.state.flags.scaffold.channel`, so keep ids stable.
 
+**Classic Literature** is a spoken station, implemented in [`js/music/literature.js`](js/music/literature.js) using The Pipeline's device-speech lifecycle. It lazily loads [`data/literature.json`](data/literature.json), not the boot-time `DATA` list. `books` entries have `id`, `title`, `author`, `source` (a Project Gutenberg ebook URL), `poetry`, optional `translator`/`editor`, and ten `passages` with `id`, `title`, `text` and `words`. Only the selected passages are bundled. Keep original wording and attribution; remove formatting/line-number/editorial apparatus, not the author's text. Check the edition's copyright status in your jurisdiction (these editions are public-domain in the USA).
+
+The rotation interleaves the five books, then advances to each book's next selection: ten selections per book make 50 episodes before repeating. `flags.scaffold.literatureEpisode` saves the current episode; resuming restarts that excerpt, not a sentence offset. Excerpts are roughly 500-750 words, with slower poetry delivery, rather than a hard five-minute cutoff. Original prose paragraphs distinguish narrator and alternating dramatic readers; short speech chunks avoid browser long-utterance stalls. Maya and Jules may discuss the excerpt afterward (target 160-240 words; shorter valid replies accepted), using supplied fictional News updates and museum/library context without inventing current real-world events. Offline/error status is explicit and never substitutes AI text for the original reading.
+
+Each episode ends with 45 seconds of the existing New Orleans Depot `JazzEngine`. The interlude timer counts unblocked audio time; mute, volume zero, game pause, hidden tab, Foundation and studio holds silence playback without consuming the interlude. **Next** skips the episode/interlude; **Read** opens the original ebook during readings and discussion, and is hidden during jazz. No AI voice/audio service is required.
+
 ```js
 {
   id: 'rocksalt',
