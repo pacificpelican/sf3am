@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 globalThis.matchMedia = () => ({ matches: false });
 globalThis.document = { querySelector: () => ({ addEventListener() {} }), hidden: false };
 const { G } = await import('../../js/core.js');
-const { Literature, literatureEpisodes, readingLines, makeDiscussion, literatureContext } = await import('../../js/music/literature.js');
+const { Literature, literatureEpisodes, readingLines, makeDiscussion, literatureContext, discussionPrompt, discussionLines, salvageLines } = await import('../../js/music/literature.js');
 const data = JSON.parse(readFileSync(new URL('../../data/literature.json', import.meta.url), 'utf8'));
 const episodes = literatureEpisodes(data);
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -189,4 +189,59 @@ test('cultural context labels the real sites separately and includes only curren
   assert.deepEqual(context.gameEvents, [{ title: 'Game exhibition', body: '' }]);
   assert.ok(context.realSites.includes('San Francisco Public Library'));
   assert.equal(G.state.flags.news.log[0].read, false);
+});
+
+test('discussion prompts fit the AI proxy message limit with a sentence-trimmed excerpt and busy context', () => {
+  const context = {
+    realSites: ['San Francisco Public Library', 'de Young museum', 'Legion of Honor museum'],
+    gameSites: Array.from({ length: 12 }, (_, i) => `Fog Library Annex ${i}`),
+    gameEvents: Array.from({ length: 6 }, (_, i) => ({ title: `Event ${i}`, body: 'A long fictional news body. '.repeat(40) })),
+  };
+  for (const episode of episodes) {
+    const prompt = discussionPrompt(episode, context);
+    assert.ok(new TextEncoder().encode(prompt).length <= 3800, episode.passage.id);
+    const sent = JSON.parse(prompt.slice(prompt.indexOf('\n') + 1));
+    assert.equal(sent.selection, episode.passage.title);
+    assert.ok(sent.excerpt.length > 1000, episode.passage.id);
+    if (sent.excerpt !== episode.passage.text) {
+      assert.ok(sent.excerpt.endsWith(' [\u2026]'), episode.passage.id);
+      assert.ok(normalize(episode.passage.text).startsWith(sent.excerpt.slice(0, -4)));
+    }
+  }
+});
+
+test('small-model discussion replies are normalized rather than discarded', () => {
+  const long = 'Shelley piles image upon image until the landscape itself seems to be breathing. '.repeat(8);
+  const lines = discussionLines({ lines: ['**Maya:** What a gorgeous opening, all that hushed light and heavy perfume in the room.', { speaker: 'Jules', text: long }, 'ok', ...Array(9).fill('Jules: A library reading group would argue about this passage for a delightful hour.')] });
+  assert.equal(lines.length, 8);
+  assert.match(lines[0], /^What a gorgeous/);
+  assert.ok(lines[1].length <= 450 && lines[1].endsWith('breathing.'));
+  assert.ok(lines.every(l => !/^(Maya|Jules)/.test(l)));
+  assert.equal(discussionLines({ lines: 'Maya: The roses arrive before any of the people do here, and the whole room seems to hold its breath around them.\nJules: Which tells you exactly what this household values most, darling: surfaces first, and the people standing on them a distant second.' }).length, 2);
+  assert.deepEqual(discussionLines({ lines: ['too short'] }), []);
+  const cut = `{"lines":["Maya: ${comments[0]}", "Jules: ${comments[1]}", "Maya: And then the cassette ran o`;
+  assert.deepEqual(discussionLines(salvageLines(cut)), comments.slice(0, 2));
+});
+
+test('busy AI is retried while the passage is still being read, but never after it ends', async t => {
+  let calls = 0;
+  const client = { available: true, tone: '', parseJSON: JSON.parse, chat: async () => (++calls < 3 ? null : { text: JSON.stringify({ lines: comments }) }) };
+  const { p } = player(client);
+  t.after(() => p.stop());
+  p.wait = async () => {};
+  p.start(); for (let i = 0; i < 10; i++) await flush();
+  assert.equal(calls, 3);
+  assert.equal(p.track.ai, true);
+  assert.equal(p.track.lines.at(-1).text, comments.at(-1));
+
+  calls = -100;
+  let release;
+  p.wait = () => new Promise(r => { release = r; });
+  p.skip(); await flush(); await flush();
+  assert.match(p.snapshot().discussionStatus, /unavailable/);
+  finishTrack(p);
+  release(); await flush(); await flush();
+  assert.equal(calls, -99, 'no retry once the reading has finished');
+  p.update();
+  assert.equal(p.snapshot().phase, 'interlude');
 });
