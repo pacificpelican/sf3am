@@ -260,7 +260,8 @@
     { "near": [-652, 951], "wall": "left", "fit": "base", "image": "art/Australia_galah_cockatoos_2026_mural.avif", "fitImage": true, "name": "australia_galahs" },
     { "near": [427, 795], "wall": "right", "fit": "base", "baseAlign": "bottom", "bottomGap": 0.12, "image": "art/IMG_4223--compressed.jpg", "maxWidth": 12, "maxHeight": 3, "fitImage": true, "name": "texas_longhorn" },
     { "near": [120.5, 948.9], "wall": "right", "fit": "base", "image": "art/Florida_seabird_2026_mural.png", "maxWidth": 8, "maxHeight": 3, "fitImage": true, "name": "florida_seabird" },
-    { "near": [132.6, 849.7], "wall": "right", "fit": "base", "image": "art/IMG_2910--compressed.jpg", "maxWidth": 8, "maxHeight": 3, "fitImage": true, "name": "chicken" }
+    { "near": [132.6, 849.7], "wall": "right", "fit": "base", "image": "art/IMG_2910--compressed.jpg", "maxWidth": 8, "maxHeight": 3, "fitImage": true, "name": "chicken" },
+    { "near": [-522, -39], "wall": "right", "fit": "base", "image": "art/GoodBoyBaloo_mural.avif", "maxWidth": 12, "maxHeight": 3, "fitImage": true, "name": "good_boy_baloo" }
   ],
 
   "eastEdge": {

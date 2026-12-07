@@ -38,7 +38,23 @@ test('standalone murals attach to generated buildings and fit inside the exposed
       top: chickenMesh.position.y + chickenMesh.geometry.parameters.height / 2,
       buildingY: chickenBuilding.y,
     };
-    return { australia, florida, chicken };
+    const balooMesh = G.worldGroup.getObjectByName('good_boy_baloo');
+    const balooBuilding = w.buildings.find(b => b.murals?.some(m => m.name === 'good_boy_baloo'));
+    const { width: balooWidth, height: balooHeight } = balooMesh.geometry.parameters;
+    const bp = balooMesh.position, ba = balooMesh.rotation.y;
+    const balooGround = Array.from({ length: 11 }, (_, i) => {
+      const along = (i / 10 - 0.5) * balooWidth;
+      return w.heightAt(bp.x + Math.cos(ba) * along, bp.z - Math.sin(ba) * along);
+    });
+    const baloo = {
+      id: balooBuilding.id, angle: ba,
+      streetOffset: balooBuilding.x - balooBuilding.w / 2 - bp.x,
+      width: balooWidth, height: balooHeight,
+      bottomClear: bp.y - balooHeight / 2 - Math.max(...balooGround),
+      topGap: balooBuilding.y - (bp.y + balooHeight / 2),
+      imageAspect: balooMesh.material.map.image.width / balooMesh.material.map.image.height,
+    };
+    return { australia, florida, chicken, baloo };
   });
   const m = murals.australia;
   expect(m.name).toBe('');
@@ -64,4 +80,14 @@ test('standalone murals attach to generated buildings and fit inside the exposed
   expect(murals.chicken.height).toBeLessThanOrEqual(3);
   expect(murals.chicken.top).toBeLessThan(murals.chicken.buildingY);
   expect(murals.chicken.bottom).toBeLessThan(murals.chicken.top);
+
+  expect(murals.baloo.id).toBe('b1475');
+  expect(murals.baloo.angle).toBeCloseTo(3 * Math.PI / 2);
+  expect(murals.baloo.streetOffset).toBeCloseTo(0.09);
+  expect(murals.baloo.bottomClear).toBeGreaterThan(0.2);
+  expect(murals.baloo.topGap).toBeGreaterThan(0.1);
+  expect(murals.baloo.width).toBeGreaterThan(3);
+  expect(murals.baloo.width).toBeLessThanOrEqual(12);
+  expect(murals.baloo.height).toBeLessThanOrEqual(3);
+  expect(murals.baloo.width / murals.baloo.height).toBeCloseTo(murals.baloo.imageAspect);
 });
