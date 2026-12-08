@@ -152,7 +152,7 @@ These eighteen goals appear one at a time at the top of the screen and in the Li
 | 13 | Take in some art | Enter the **Seattle Gallery** or the **Magpie Museum** (Fisherman's Wharf, 10 AM–5 PM). | Public-domain paintings (El Greco, Van Gogh, Monet and lesser-known masters) and a student grid portrait after Chuck Close. |
 | 14 | Photograph an animal | Get any wild animal in an in-game photo: pigeons, gulls, sea lions, squirrels and so on. | A coyote also earns Theo's $500 archive bounty (Golden Gate Park or the Presidio around dusk). |
 | 15 | Hit the nightlife | Go into a nightclub (Foundation Nightclub, 8 PM–4 AM, or 111 Pinner), start a DJ set, or attend a party. | The **Plus One** app lists tonight's parties. |
-| 16 | Shelter or library | Stop by the dog shelter in Hayes Green or visit a library (Golden Sun Public Library or the campus's Cervantes Library). | Visits made before this goal is current don't count. |
+| 16 | Shelter or library | Stop by the dog shelter in Hayes Green or visit the Golden Sun Public Library. | Visits made before this goal is current don't count. |
 | 17 | Get a new app | Download an app from the **SF3AM Store** app on your phone. | Apps marked "available" in the store aren't installed by default. |
 | 18 | Run the open road | Finish the **Open Road Run** from Marigold Market to Quill Roasters. | Talk to the Customer inside Marigold Market (shop hours 8 AM–10 PM) to unlock it, then find Cass Moreno out front. Last goal: the city is yours. |
 

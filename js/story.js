@@ -83,7 +83,7 @@ const STEPS = [
     done: () => !!SS().nightlife || (G.state.stats.partiesAttended || 0) > 0,
   },
   {
-    id: 'shelter', text: 'Stop by the Hayes Green Dog Shelter, or visit a library: the Golden Sun Public Library or the University’s Cervantes Library.',
+    id: 'shelter', text: 'Stop by the Hayes Green Dog Shelter, or visit the Golden Sun Public Library.',
     target: () => nearestOf(SHELTER_LIBRARY.map(k => { const d = door(k); return d && { x: d.x, z: d.z, name: G.world.byKey[k].name }; }).filter(Boolean)),
     done: () => !!SS().shelterOrLibrary || (G.mode === 'inside' && isShelterOrLibrary(G.interior?.b)),
   },
@@ -101,8 +101,8 @@ const STEPS = [
     done: () => (G.state.flags.races?.done?.open_road_run || 0) > 0,
   },
 ];
-const SHELTER_LIBRARY = ['dog_shelter', 'golden_sun_library', 'uni_library'];
-const isShelterOrLibrary = b => !!b && (SHELTER_LIBRARY.includes(b.key) || b.type === 'library' || b.type === 'shelter');
+const SHELTER_LIBRARY = ['dog_shelter', 'golden_sun_library'];
+const isShelterOrLibrary = b => !!b && SHELTER_LIBRARY.includes(b.key);
 const reached = id => SS().step >= STEPS.findIndex(st => st.id === id);
 
 export function init() {
@@ -118,7 +118,7 @@ export function init() {
     if (b?.key === 'electronics_wa') SS().enteredCircuits = true;
     if (isGallery(b)) SS().visitedGallery = true;
     if (b?.type === 'club' || b?.key === 'foundation_club' || b?.key === 'pinner_club') SS().nightlife = true;
-    // Earlier goals send you into Cervantes Library, so only visits made once this goal is up count.
+    // Only visits made once this goal is up count.
     if (isShelterOrLibrary(b) && reached('shelter')) SS().shelterOrLibrary = true;
   });
   bus.on('store:install', () => { SS().storeInstall = true; });

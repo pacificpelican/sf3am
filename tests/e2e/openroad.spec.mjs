@@ -67,7 +67,7 @@ test('the Marigold Market customer tips off the Open Road Run to Quill Roasters,
   expect(errors).toEqual([]);
 });
 
-test('old saves that finished the explore goal pick up the four new goals, and the library goal ignores earlier library visits', async ({ page }) => {
+test('old saves that finished the explore goal pick up the four new goals, and the shelter/library goal ignores early visits and Cervantes', async ({ page }) => {
   await serveGameAssets(page);
   await page.goto(gameOrigin);
   await page.getByRole('button', { name: 'New Game' }).click({ timeout: 60_000 });
@@ -85,9 +85,12 @@ test('old saves that finished the explore goal pick up the four new goals, and t
     G.state.flags.story.step = ids.indexOf('shelter');
     await G.mods.interiors.enter(G.world.byKey.uni_library);
     await G.mods.interiors.exit(true);
+    const cervantes = !!G.state.flags.story.shelterOrLibrary;
+    await G.mods.interiors.enter(G.world.byKey.golden_sun_library);
+    await G.mods.interiors.exit(true);
     bus.emit('store:install', 'harbor');
-    return { migrated, earlyLibrary };
+    return { migrated, earlyLibrary, cervantes };
   });
-  expect(result).toEqual({ migrated: 'nightlife', earlyLibrary: false });
+  expect(result).toEqual({ migrated: 'nightlife', earlyLibrary: false, cervantes: false });
   await expect.poll(() => page.evaluate(() => window.SF3AM.mods.story.tips().find(t => t.state === 'now')?.id), { timeout: 15_000 }).toBe('openroad');
 });
