@@ -1,0 +1,252 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img" aria-labelledby="t d">
+  <title id="t">SF3AM</title>
+  <desc id="d">A twilight San Francisco scene framed in a rounded badge featuring an SVG-simplified depiction of the main character (dark bob haircut, purple jacket, orange scarf, crossbody bag, holding a skateboard and steaming coffee cup) beside a green-cheek conure, Sutro Tower, Painted Ladies Victorians, Golden Gate Bridge in fog, and a green-and-cream streetcar, next to the word SF3AM.</desc>
+  <defs>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f9f5ec"/>
+      <stop offset="1" stop-color="#efe8da"/>
+    </linearGradient>
+
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1633"/>
+      <stop offset=".38" stop-color="#1e2d57"/>
+      <stop offset=".68" stop-color="#4e4b73"/>
+      <stop offset=".88" stop-color="#b46b68"/>
+      <stop offset="1" stop-color="#f0a870"/>
+    </linearGradient>
+
+    <radialGradient id="eastGlow" cx=".76" cy=".58" r=".48">
+      <stop offset="0" stop-color="#ffd58f" stop-opacity=".68"/>
+      <stop offset=".45" stop-color="#e88a64" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#1e2d57" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="moonGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff0cc" stop-opacity=".35"/>
+      <stop offset=".55" stop-color="#ffe7b5" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#ffe7b5" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="midHill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#283559"/>
+      <stop offset="1" stop-color="#151d36"/>
+    </linearGradient>
+
+    <linearGradient id="nearHill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#244247"/>
+      <stop offset="1" stop-color="#14232b"/>
+    </linearGradient>
+
+    <linearGradient id="fogA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7e6d6" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#c9d2e8" stop-opacity=".04"/>
+    </linearGradient>
+
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2338"/>
+      <stop offset="1" stop-color="#101524"/>
+    </linearGradient>
+
+    <linearGradient id="jacket" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c4db8"/>
+      <stop offset=".6" stop-color="#6b3fa0"/>
+      <stop offset="1" stop-color="#4b2878"/>
+    </linearGradient>
+
+    <linearGradient id="scarf" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff9d42"/>
+      <stop offset="1" stop-color="#e86a1c"/>
+    </linearGradient>
+
+    <linearGradient id="tramGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e7552"/>
+      <stop offset="1" stop-color="#1a4731"/>
+    </linearGradient>
+
+    <radialGradient id="vignette" cx=".5" cy=".46" r=".62">
+      <stop offset=".7" stop-color="#0a1024" stop-opacity="0"/>
+      <stop offset="1" stop-color="#090f22" stop-opacity=".32"/>
+    </radialGradient>
+
+    <clipPath id="c"><rect x="14" y="14" width="232" height="232" rx="44"/></clipPath>
+  </defs>
+
+  <!-- Outer card (matching sf3am-logo-twilight.svg) -->
+  <rect width="640" height="260" rx="30" fill="url(#cardBg)"/>
+  <rect x="1" y="1" width="638" height="258" rx="29" fill="none" stroke="#e2d9c8" stroke-width="1.2"/>
+
+  <!-- Rounded-square scene badge -->
+  <g clip-path="url(#c)">
+    <rect x="14" y="14" width="232" height="232" fill="url(#sky)"/>
+    <rect x="14" y="14" width="232" height="232" fill="url(#eastGlow)"/>
+
+    <!-- Stars & crescent moon -->
+    <g fill="#fff2d6">
+      <circle cx="42" cy="36" r="1.1" opacity=".85"/>
+      <circle cx="76" cy="28" r=".8" opacity=".65"/>
+      <circle cx="116" cy="44" r="1" opacity=".75"/>
+      <circle cx="152" cy="30" r=".9" opacity=".7"/>
+      <circle cx="222" cy="36" r="1.1" opacity=".8"/>
+      <circle cx="232" cy="64" r=".8" opacity=".55"/>
+    </g>
+    <g transform="translate(198 48)">
+      <circle r="16" fill="url(#moonGlow)"/>
+      <path d="M2.6 -8.1 A8.5 8.5 0 1 0 7.9 3.1 A7.1 7.1 0 1 1 2.6 -8.1 Z" fill="#fff0cc"/>
+    </g>
+
+    <!-- Distant Golden Gate Bridge towers peeking above coastal fog (left-center) -->
+    <g stroke="#b84a36" fill="none" opacity=".78">
+      <path d="M40 144 V104 M47 144 V104 M40 112 H47 M40 124 H47 M40 135 H47" stroke-width="1.6"/>
+      <path d="M96 144 V112 M101.5 144 V112 M96 120 H101.5 M96 130 H101.5" stroke-width="1.3"/>
+      <path d="M18 138 Q43.5 106 72 134 Q88 122 99 113 Q114 130 132 139" stroke-width="1.2"/>
+      <path d="M14 139 H136" stroke-width="1.4"/>
+    </g>
+
+    <!-- Twin Peaks ridge + Sutro Tower (right-center) -->
+    <path d="M14 160 C56 148 104 152 146 136 C178 124 214 138 246 148 V200 H14Z" fill="url(#midHill)"/>
+    <g transform="translate(166 132)" stroke-linecap="round">
+      <path d="M-9 8 Q-3 -24 -4.5 -44 M9 8 Q3 -24 4.5 -44 M0 8 V-44" stroke="#222e52" stroke-width="2" fill="none"/>
+      <path d="M-9 8 Q-3 -24 -4.5 -44 M-0.5 8 V-44" stroke="#84c8ff" stroke-width=".9" opacity=".65" fill="none"/>
+      <path d="M-6 -6 H6 M-4.5 -21 H4.5 M-4.5 -34 H4.5 M-6.5 -44 H6.5" stroke="#c85342" stroke-width="1.5"/>
+      <path d="M-4.5 -44 V-59 M0 -44 V-63 M4.5 -44 V-58" stroke="#b9cceb" stroke-width="1.1"/>
+      <circle cx="0" cy="-63" r="1.4" fill="#ff7d66"/>
+      <circle cx="-4.5" cy="-59" r="1.1" fill="#ff7661"/>
+      <circle cx="4.5" cy="-58" r="1.1" fill="#ff7661"/>
+    </g>
+
+    <!-- Coastal fog ribbon -->
+    <path d="M14 148 C56 138 96 152 144 146 C186 140 218 150 246 144 V162 C204 156 164 166 122 158 C80 152 46 162 14 158Z" fill="url(#fogA)"/>
+
+    <!-- Foreground Alamo / Haight hillside & Painted Ladies Victorians (right side) -->
+    <path d="M14 186 C70 174 132 174 188 170 C216 168 234 172 246 176 V214 H14Z" fill="url(#nearHill)"/>
+    <g>
+      <rect x="132" y="158" width="22" height="44" fill="#3c527d"/>
+      <path d="M131 159 L143 149 L155 159Z" fill="#253454"/>
+      <rect x="136" y="165" width="4" height="7" rx=".6" fill="#ffd98c"/>
+      <rect x="142" y="165" width="4" height="7" rx=".6" fill="#ffd98c" opacity=".85"/>
+      <rect x="136" y="177" width="4" height="7" rx=".6" fill="#ffd98c" opacity=".75"/>
+      <rect x="156" y="154" width="24" height="48" fill="#a6645d"/>
+      <path d="M155 155 L168 144 L181 155Z" fill="#5e3336"/>
+      <rect x="160" y="162" width="4.2" height="7.5" rx=".6" fill="#ffe19e"/>
+      <rect x="166.5" y="162" width="4.2" height="7.5" rx=".6" fill="#ffe19e" opacity=".9"/>
+      <rect x="160" y="175" width="4.2" height="7.5" rx=".6" fill="#ffd280" opacity=".8"/>
+      <rect x="182" y="160" width="22" height="42" fill="#b48650"/>
+      <path d="M181 161 L193 151 L205 161Z" fill="#593f27"/>
+      <rect x="186" y="168" width="4" height="7" rx=".6" fill="#ffe19e"/>
+      <rect x="192" y="168" width="4" height="7" rx=".6" fill="#ffe19e" opacity=".8"/>
+    </g>
+
+    <!-- Monterey cypress silhouette framing right edge -->
+    <path d="M246 206 V142 C236 140 227 146 224 155 C216 154 212 162 215 170 C208 174 209 184 216 189 C212 194 214 200 220 206Z" fill="#0e1b26"/>
+
+    <!-- Market Street foreground + F-Market green-and-cream streetcar on the right -->
+    <rect x="14" y="200" width="232" height="46" fill="url(#road)"/>
+    <path d="M14 200 H246" stroke="#4d5c78" stroke-width="1.2" opacity=".6"/>
+    <path d="M14 228 H246" stroke="#536582" stroke-width="1" opacity=".5"/>
+    <g transform="translate(148 197)">
+      <rect x="0" y="0" width="84" height="22" rx="6" fill="url(#tramGreen)"/>
+      <path d="M0 6 C0 3 2 1.8 5 1.8 H79 C82 1.8 84 3 84 6 V10 H0Z" fill="#f3ebd3"/>
+      <path d="M1 15.5 H83" stroke="#efe6cc" stroke-width="1.2" opacity=".85"/>
+      <g fill="#ffdf94">
+        <rect x="8" y="7" width="10" height="6.5" rx="1.2"/>
+        <rect x="21" y="7" width="10" height="6.5" rx="1.2"/>
+        <rect x="34" y="7" width="10" height="6.5" rx="1.2"/>
+        <rect x="47" y="7" width="10" height="6.5" rx="1.2"/>
+        <rect x="60" y="7" width="11" height="6.5" rx="1.2"/>
+      </g>
+      <circle cx="82.5" cy="17" r="2.2" fill="#fff3cc"/>
+    </g>
+
+    <!-- Streetlamp & tiny green-cheek conure parrot (Kiwi) perched on its arm -->
+    <g>
+      <path d="M36 204 V156 M36 164 H49" stroke="#26314a" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="36" cy="155" r="10" fill="#ffd98c" opacity=".2"/>
+      <circle cx="36" cy="155" r="2.5" fill="#fff0c4"/>
+      <!-- Green-cheek conure (Kiwi): green body, dark cap, light cheek, maroon tail -->
+      <g transform="translate(46 161)">
+        <path d="M-3 4 L-9 10 L-5 11 L0 5Z" fill="#7a2630"/>
+        <ellipse cx="0" cy="1" rx="4.5" ry="5.5" fill="#6fb53a" transform="rotate(-14)"/>
+        <circle cx="2" cy="-5" r="3.4" fill="#5a5247"/>
+        <circle cx="2.5" cy="-4.2" r="1.6" fill="#9b8f7a"/>
+        <circle cx="3.3" cy="-5.4" r=".7" fill="#1a1210"/>
+        <path d="M5 -5 L7.4 -3.6 L4.6 -3.1Z" fill="#dccaa8"/>
+      </g>
+    </g>
+
+    <!-- Main character (SVG-simplified heroine: dark bob, purple jacket #6b3fa0, orange scarf #ff8a2a, crossbody bag, skateboard & coffee cup) -->
+    <g transform="translate(88 112)">
+      <!-- Subtle ground shadow -->
+      <ellipse cx="2" cy="128" rx="30" ry="6" fill="#070a14" opacity=".55"/>
+
+      <!-- Purple & orange skateboard tucked under her left arm -->
+      <g transform="translate(22 50) rotate(12)">
+        <rect x="-7" y="-26" width="14" height="54" rx="7" fill="#5e3494" stroke="#ff8a2a" stroke-width="2"/>
+        <path d="M-5 -8 L5 -2 L-5 4 L5 10" stroke="#ffd27a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <circle cx="-7" cy="-14" r="2.4" fill="#f6eed8"/>
+        <circle cx="-7" cy="14" r="2.4" fill="#f6eed8"/>
+      </g>
+
+      <!-- Dark charcoal trousers & boots -->
+      <path d="M-13 84 L-15 124 H-3 L0 94 L3 124 H15 L13 84 Z" fill="#2e2a3a"/>
+      <rect x="-16" y="121" width="14" height="6" rx="2.5" fill="#1e1a22"/>
+      <rect x="2" y="121" width="14" height="6" rx="2.5" fill="#1e1a22"/>
+
+      <!-- Tailored royal-purple jacket (#6b3fa0) -->
+      <path d="M-21 44 C-21 34 -12 30 0 30 C12 30 21 34 21 44 L24 86 H-24 Z" fill="url(#jacket)"/>
+      <!-- Jacket lapel & inner collar -->
+      <path d="M-8 31 L0 52 L8 31" fill="#2e2444"/>
+      <path d="M-11 32 L-1 54 L-12 50 Z" fill="#8253c0"/>
+      <path d="M11 32 L1 54 L12 50 Z" fill="#58308a"/>
+
+      <!-- Crossbody messenger bag strap + satchel -->
+      <path d="M-14 33 L16 82" stroke="#22192c" stroke-width="4.2" stroke-linecap="round"/>
+      <rect x="10" y="72" width="16" height="14" rx="3" fill="#2d2038" stroke="#ff8a2a" stroke-width="1.2"/>
+
+      <!-- Right arm holding a steaming coffee cup -->
+      <path d="M-19 42 C-27 50 -29 62 -25 71 L-17 70 C-19 62 -17 53 -13 48 Z" fill="#6b3fa0"/>
+      <circle cx="-23" cy="72" r="4.2" fill="#e2b08a"/>
+      <!-- Takeaway coffee cup + steam -->
+      <g transform="translate(-28 65)">
+        <path d="M-4.5 0 H4.5 L3.5 13 H-3.5 Z" fill="#f5efe2"/>
+        <rect x="-4.1" y="4" width="8.2" height="4.2" fill="#d97b38"/>
+        <rect x="-5.2" y="-2" width="10.4" height="2.4" rx="1" fill="#2c2420"/>
+        <path d="M-1.5 -4 Q-3.5 -9 -1 -13 M2 -4 Q4 -9 1.5 -14" stroke="#fff0d4" stroke-width="1.2" fill="none" opacity=".7" stroke-linecap="round"/>
+      </g>
+
+      <!-- Left arm wrapping around the skateboard -->
+      <path d="M18 42 C26 48 27 60 22 70 L15 68 C18 60 17 52 13 47 Z" fill="#5b338e"/>
+      <circle cx="19" cy="69" r="4" fill="#e2b08a"/>
+
+      <!-- Sunset-orange scarf (#ff8a2a) wrapped at neck with flowing tail -->
+      <path d="M-13 31 Q0 39 13 31 L14 39 Q0 47 -14 39 Z" fill="url(#scarf)"/>
+      <path d="M6 36 C16 42 26 39 34 45 C26 49 16 50 7 44 Z" fill="#ff8a2a"/>
+      <path d="M9 39 C17 43 24 42 30 45" stroke="#ffd27a" stroke-width="1.2" fill="none" opacity=".65"/>
+
+      <!-- Neck, warm tan face (#e2b08a), and chic dark-brown bob haircut (#3a2418) -->
+      <rect x="-4.5" y="22" width="9" height="10" rx="3" fill="#d6a078"/>
+      <!-- Back bob silhouette -->
+      <path d="M-17 16 C-18 -2 -10 -12 0 -12 C11 -12 18 -2 17 16 C17 24 14 29 10 30 H-10 C-14 29 -17 24 -17 16 Z" fill="#3a2418"/>
+      <!-- Face -->
+      <ellipse cx="0" cy="11" rx="11.5" ry="13.5" fill="#e2b08a"/>
+      <!-- Side-swept bangs & bob framing cheeks -->
+      <path d="M-14 10 C-14 -4 -7 -12 2 -12 C11 -12 15 -4 14 10 C12 2 8 -1 2 -2 C-4 -2 -9 2 -11 9 Z" fill="#3a2418"/>
+      <path d="M-14 8 C-15 18 -13 26 -9 28 C-10 21 -10 14 -11 8 Z" fill="#2c1a11"/>
+      <path d="M14 8 C15 18 13 26 9 28 C10 21 10 14 11 8 Z" fill="#2c1a11"/>
+      <!-- Simplified expressive eyes & warm confident smile -->
+      <circle cx="-4.2" cy="11" r="1.4" fill="#231814"/>
+      <circle cx="4.5" cy="11" r="1.4" fill="#231814"/>
+      <path d="M-3.5 17.5 Q0.5 20.5 4.2 17.2" stroke="#8a4d3b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <!-- Subtle inner vignette & rim highlight inside the badge -->
+    <rect x="14" y="14" width="232" height="232" fill="url(#vignette)"/>
+    <rect x="14.75" y="14.75" width="230.5" height="230.5" rx="43.25" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.5"/>
+  </g>
+
+  <!-- Wordmark (matching sf3am-logo-twilight.svg typography & proportions) -->
+  <g font-family="'Trebuchet MS','Segoe UI',system-ui,sans-serif" font-weight="800">
+    <text x="272" y="140" font-size="96" fill="#162244" letter-spacing="2">SF<tspan fill="#d9532f">3</tspan>AM</text>
+    <text x="276" y="186" font-size="22" fill="#2e5c7a" letter-spacing="6" font-weight="600">AN OPEN-WORLD GAME</text>
+    <text x="276" y="214" font-size="15" fill="#6b5c7d" letter-spacing="2" font-weight="500">by Daniel McKeown</text>
+  </g>
+</svg>
