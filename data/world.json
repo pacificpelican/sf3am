@@ -366,7 +366,8 @@
   },
 
   "groves": [
-    { "name": "sharon_meadow", "x": -765, "z": 790, "rMin": 15, "rMax": 34, "n": 10, "kinds": ["oak", "oak", "round", "cypress"] }
+    { "name": "sharon_meadow", "x": -765, "z": 790, "rMin": 15, "rMax": 34, "n": 10, "kinds": ["oak", "oak", "round", "cypress"] },
+    { "name": "southwest_woods", "x": -1555, "z": 1226, "rMin": 5, "rMax": 45, "n": 22, "kinds": ["cypress", "cypress", "pine", "pine", "euc", "euc", "oak", "oak", "round", "round", "cherry", "palm"] }
   ],
 
   "specialRoads": [
