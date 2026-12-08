@@ -4,7 +4,7 @@ import { G, bus, RNG, hashStr, rng } from './core.js';
 import { setObjective } from './ui.js';
 import { fillText, ensureDaily } from './apps/news.js';
 
-const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 3 });
+const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 4 });
 let checkT = 0, objT = 0, lastText = '', mural = null;
 
 const dist = (x, z) => Math.hypot(x - G.player.pos.x, z - G.player.pos.z);
@@ -78,10 +78,32 @@ const STEPS = [
     done: () => !!SS().animalShot || (G.state.flags.coyoteArchive?.photos || 0) > 0,
   },
   {
-    id: 'explore', text: 'The city is yours. Try Foundation Nightclub after 8 PM, the dog shelter in Hayes Green, or the library.',
-    done: () => G.clock.day >= (SS().startDay || 1) + 3 || !!SS().explored,
+    id: 'nightlife', text: 'Go out at night: dance at Foundation Nightclub after 8 PM or 111 Pinner, or attend a party (check Plus One on your phone).',
+    target: () => { const c = nearestOf(['foundation_club', 'pinner_club'].map(k => { const d = door(k); return d && { x: d.x, z: d.z, name: G.world.byKey[k].name }; }).filter(Boolean)); return c; },
+    done: () => !!SS().nightlife || (G.state.stats.partiesAttended || 0) > 0,
+  },
+  {
+    id: 'shelter', text: 'Stop by the Hayes Green Dog Shelter, or visit a library: the Golden Sun Public Library or the University’s Cervantes Library.',
+    target: () => nearestOf(SHELTER_LIBRARY.map(k => { const d = door(k); return d && { x: d.x, z: d.z, name: G.world.byKey[k].name }; }).filter(Boolean)),
+    done: () => !!SS().shelterOrLibrary || (G.mode === 'inside' && isShelterOrLibrary(G.interior?.b)),
+  },
+  {
+    id: 'store', text: 'Open the SF3AM Store app and download a new app to your phone.',
+    done: () => !!SS().storeInstall,
+  },
+  {
+    id: 'openroad', text: 'Ask the customer browsing in Marigold Market about races, then win or finish the Open Road Run to Quill Roasters.',
+    target() {
+      if (G.state.flags.races_openRoadTip) return raceTarget('open_road_run');
+      const b = (G.world.buildings || []).find(q => q.name === 'Marigold Market' && q.door);
+      return b && { x: b.door.x, z: b.door.z, name: 'Marigold Market · Customer' };
+    },
+    done: () => (G.state.flags.races?.done?.open_road_run || 0) > 0,
   },
 ];
+const SHELTER_LIBRARY = ['dog_shelter', 'golden_sun_library', 'uni_library'];
+const isShelterOrLibrary = b => !!b && (SHELTER_LIBRARY.includes(b.key) || b.type === 'library' || b.type === 'shelter');
+const reached = id => SS().step >= STEPS.findIndex(st => st.id === id);
 
 export function init() {
   const s = migrateGoals(SS());
@@ -95,7 +117,11 @@ export function init() {
     if (/cafe|bakery/i.test(kind) || /cafe|coffee|roaster/i.test(b?.name || '')) SS().enteredCafe = true;
     if (b?.key === 'electronics_wa') SS().enteredCircuits = true;
     if (isGallery(b)) SS().visitedGallery = true;
+    if (b?.type === 'club' || b?.key === 'foundation_club' || b?.key === 'pinner_club') SS().nightlife = true;
+    // Earlier goals send you into Cervantes Library, so only visits made once this goal is up count.
+    if (isShelterOrLibrary(b) && reached('shelter')) SS().shelterOrLibrary = true;
   });
+  bus.on('store:install', () => { SS().storeInstall = true; });
   bus.on('photo:taken', e => {
     if (!e) return;
     if (e.title === 'Point and Shoot') SS().pointShot = true;
@@ -103,7 +129,7 @@ export function init() {
   });
   bus.on('race:start', () => { SS().raced = true; });
   bus.on('race:end', () => { SS().raceDone = true; });
-  bus.on('dj:start', () => { SS().explored = true; });
+  bus.on('dj:start', () => { SS().nightlife = true; });
   bus.on('state:loaded', () => { lastText = ''; const st = migrateGoals(SS()); if (!st.startDay) st.startDay = G.clock.day; st.next = 0; });
   bus.on('game:start', () => { lastText = ''; });
   bus.on('newday', day => {
@@ -124,6 +150,13 @@ function migrateGoals(s) {
     const camIndex = STEPS.findIndex(st => st.id === 'camera');
     if (s.step > camIndex) s.step = camIndex;
     s.goalsVersion = 3;
+  }
+  if (s.goalsVersion < 4) {
+    // v4 replaced the final 'explore' goal with nightlife, shelter/library, store and Open Road Run goals.
+    const nightIndex = STEPS.findIndex(st => st.id === 'nightlife');
+    if (s.step > nightIndex) s.step = nightIndex;
+    if (s.explored) s.nightlife = true;
+    s.goalsVersion = 4;
   }
   return s;
 }

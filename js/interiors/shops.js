@@ -1,6 +1,6 @@
 // Shop family (grocery, bookstore, toy, camping, curio, boutique, record, hardware, cafe, bakery), pawn shops and Fillmore Circuits.
 import * as THREE from 'three';
-import { G, hashStr, money } from '../core.js';
+import { G, bus, hashStr, money } from '../core.js';
 import { toast, say } from '../ui.js';
 import { scaffold, person, hotspot, patrons, LOOKS, box, sphere, cyl, cone, glowSphere, glowBox, produceCrate, balloon, clothesRack, mirror, recordBin, pegboard, plaque, crate, bottleRow } from './kit.js';
 import { textSign } from './room.js';
@@ -89,9 +89,28 @@ export function buildShop(b, api) {
     menu: () => [{ label: '🛒 Browse wares', fn: browse }], act: browse, actLabel: 'Browse wares',
   });
   hotspot(S, 'shop_counter', cx, -hd + 2.4, 2.6, b.name || 'Shop', 'Browse wares', browse);
-  if (kind !== 'cafe' && kind !== 'bakery') patrons(S, [{ x: -0.2 + (h % 3), z: 2.9, rot: 2.4, lines: ['Just looking. Don\'t tell the owner I\'ve been here an hour.'], name: 'Customer' }]);
+  if (kind !== 'cafe' && kind !== 'bakery') patrons(S, [{ x: -0.2 + (h % 3), z: 2.9, rot: 2.4, lines: ['Just looking. Don\'t tell the owner I\'ve been here an hour.'], name: 'Customer', ...raceTip(b) }]);
   rec.name = b.name || 'Shop';
   return rec;
+}
+
+/** A race in data/races.json with `tip.shop` naming this shop: its regular unlocks the race and points the player at the host outside. */
+function raceTip(b) {
+  const def = (G.data.races?.races || []).find(d => d.tip && d.tip.shop === b.name && (!d.tip.near || Math.hypot(b.x - d.tip.near[0], b.z - d.tip.near[1]) < 60));
+  if (!def) return {};
+  const tip = def.tip;
+  const tell = () => {
+    const first = !G.state.flags[def.unlock];
+    if (def.unlock) G.state.flags[def.unlock] = true;
+    const host = G.mods.races?.list?.().find(r => r.id === def.id);
+    if (first && host && G.mods.apps?.setWaypoint) G.mods.apps.setWaypoint(host.x, host.z, `${def.npcName} · ${def.name}`, { source: 'race-tip:' + def.id });
+    if (first) bus.emit('log', { icon: '🏁', cat: 'race', text: `Tip: ${def.name} — find ${def.npcName} outside ${b.name}` });
+    return tip.line;
+  };
+  return {
+    greet: () => (G.state.flags[def.unlock] ? `Did you find ${def.npcName} out front yet? ${def.name}. Go on.` : 'Just looking. Don\'t tell the owner I\'ve been here an hour.'),
+    menu: () => [{ label: `🏁 ${tip.ask || 'Heard about any races?'}`, keep: true, fn: ctl => ctl.set(tell(), [{ label: 'Thanks for the tip!' }]) }],
+  };
 }
 
 const DECOR = {

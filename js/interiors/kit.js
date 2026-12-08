@@ -39,7 +39,7 @@ export function patrons(S, spots, rnd = S.rnd) {
     person(S, {
       name: s.name || 'Patron ' + (i + 1), interact: s.talk !== false && !!s.lines, x: s.x, z: s.z, rot: s.rot || 0, pose: s.pose || 'stand', turn: 0.6,
       look: { female: rnd.chance(0.5), outfit: rnd.pick(outf), seed: 500 + hashStr((S.b.id || '') + i) % 400, hat: null }, lines: s.lines, title: s.title || 'Local',
-      y: s.y || 0,
+      y: s.y || 0, greet: s.greet, menu: s.menu,
     });
   });
 }

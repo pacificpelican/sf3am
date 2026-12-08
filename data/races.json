@@ -168,6 +168,34 @@
       "lose": "The hurdles got us both, but I got there first. Again?",
       "newsWin": "A phone-wielding professional cleared the Park Steeplechase ahead of Sal Brunetti.",
       "newsLose": "Sal Brunetti wins the Golden Gate Park Steeplechase by a nose."
+    },
+    {
+      "id": "open_road_run",
+      "name": "Open Road Run",
+      "npcName": "Cass Moreno",
+      "district": "Civic Center",
+      "vehicle": "racer",
+      "unlock": "races_openRoadTip",
+      "lockedLine": "A race? Out here? Never heard of one. Whoever sent you, it wasn't anybody from Marigold Market.",
+      "stand": false,
+      "laps": 1,
+      "route": { "mode": "road", "cornerRadius": 14, "head": [[1529, 1074]], "anchors": [[1500, 1074], [1500, -1100]], "tail": [[1545, -1100]] },
+      "cpEvery": 150,
+      "reward": { "money": 500, "points": 85 },
+      "rival": { "name": "Cass Moreno", "skill": 0.86, "color": "#2fb8a6", "vehicle": "racer" },
+      "field": [{ "name": "Night-Shift Nate", "skill": 0.62, "color": "#d94f70" }],
+      "tip": {
+        "shop": "Marigold Market",
+        "near": [1527, 1049],
+        "who": "Customer",
+        "ask": "Heard about any races?",
+        "line": "Psst. You look like you drive. Cass Moreno waits out front of this market most days. Right outside, on Waller. Tell her the market sent you. It's one long run straight up Van Ness, all the way north to Quill Roasters by the Wharf. Bring your nerve, leave the brakes."
+      },
+      "intro": "So the market sent you. Open Road Run: from right here on Waller, round the corner and straight up Van Ness, long blocks the whole way to the bay, then a right on Marina Blvd to finish out front of Quill Roasters. Loser buys the coffee.",
+      "win": "You flew up Van Ness! Coffee's on me, and Quill pours a strong one.",
+      "lose": "Long road, long lead. The trick is holding your speed through the crossings. Run it again?",
+      "newsWin": "A newcomer won the underground Open Road Run from Marigold Market to Quill Roasters, beating Cass Moreno.",
+      "newsLose": "Cass Moreno won the Open Road Run again, finishing outside Quill Roasters before the coffee cooled."
     }
   ]
 }

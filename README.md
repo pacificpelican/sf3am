@@ -133,7 +133,7 @@ WASD/arrows or the on-screen D-pad move (the number pad also works as an 8-way p
 A plain-language guide to what the **Life Coach** app tracks and what each thing gives you. Numbers come from the data files, so a modded game may differ (the goal list is `STEPS` in [`js/story.js`](js/story.js); races are in [`data/races.json`](data/races.json); Bloopy Labs pay is in [`data/startup.json`](data/startup.json)).
 
 ### Story goals
-These fifteen goals appear one at a time at the top of the screen and in the Life Coach *Goals* list. Each completes automatically (checked twice a second) when you do the thing described, and they go in order. The Life Coach can set a waypoint for the current one.
+These eighteen goals appear one at a time at the top of the screen and in the Life Coach *Goals* list. Each completes automatically (checked twice a second) when you do the thing described, and they go in order. The Life Coach can set a waypoint for the current one.
 
 | # | Goal | What completes it | What happens / what you get |
 |---|---|---|---|
@@ -151,7 +151,10 @@ These fifteen goals appear one at a time at the top of the screen and in the Lif
 | 12 | Get Padre Whidbey's number | Visit his office in Mission Hall and take his new number. | He joins your Messages contacts. |
 | 13 | Take in some art | Enter the **Seattle Gallery** or the **Magpie Museum** (Fisherman's Wharf, 10 AM–5 PM). | Public-domain paintings (El Greco, Van Gogh, Monet and lesser-known masters) and a student grid portrait after Chuck Close. |
 | 14 | Photograph an animal | Get any wild animal in an in-game photo: pigeons, gulls, sea lions, squirrels and so on. | A coyote also earns Theo's $500 archive bounty (Golden Gate Park or the Presidio around dusk). |
-| 15 | Explore | Start a DJ set at Foundation Nightclub (open 8 PM–4 AM), or simply play three game days. | Last goal: the city is yours. Try the dog shelter in Hayes Green and the library too. |
+| 15 | Hit the nightlife | Go into a nightclub (Foundation Nightclub, 8 PM–4 AM, or 111 Pinner), start a DJ set, or attend a party. | The **Plus One** app lists tonight's parties. |
+| 16 | Shelter or library | Stop by the dog shelter in Hayes Green or visit a library (Golden Sun Public Library or the campus's Cervantes Library). | Visits made before this goal is current don't count. |
+| 17 | Get a new app | Download an app from the **SF3AM Store** app on your phone. | Apps marked "available" in the store aren't installed by default. |
+| 18 | Run the open road | Finish the **Open Road Run** from Marigold Market to Quill Roasters. | Talk to the Customer inside Marigold Market (shop hours 8 AM–10 PM) to unlock it, then find Cass Moreno out front. Last goal: the city is yours. |
 
 ### Milestones and unlocks
 The *Completed events*, *Apps and unlocks* and *Friendships* sections of Life Coach light up for:
@@ -164,7 +167,7 @@ The *Completed events*, *Apps and unlocks* and *Friendships* sections of Life Co
 - **Personal bests:** each race's best time, wins and finished runs, plus your best Foundation crowd and distance travelled.
 
 ### Races
-There are eight authored races: four motor races, two horse races, one bicycle race and one skateboard race. Each has a host you talk to (the 🏁 option in their menu; they also show on the Map app). You borrow the vehicle for the race, race one rival plus one extra racer along light-blue flares and checkpoints, and can hold the **Stop** key for about two seconds to abandon. There is no entry fee. Finishing first pays **cash and points**; finishing at all counts as a completed run and unlocks things. **Replaying a race you already won pays 40%** of the prize, and the host offers a rematch after every run. Abandonment does not earn a finish record or rental unlock, but currently can incorrectly advance the story's finish goal; see the [audit review](docs/Audit_Review_2026-12-04.md#highest-value-remaining-work).
+There are nine authored races: five motor races, two horse races, one bicycle race and one skateboard race. Each has a host you talk to (the 🏁 option in their menu; they also show on the Map app). You borrow the vehicle for the race, race one rival plus one extra racer along light-blue flares and checkpoints, and can hold the **Stop** key for about two seconds to abandon. There is no entry fee. Finishing first pays **cash and points**; finishing at all counts as a completed run and unlocks things. **Replaying a race you already won pays 40%** of the prize, and the host offers a rematch after every run. Abandonment does not earn a finish record or rental unlock, but currently can incorrectly advance the story's finish goal; see the [audit review](docs/Audit_Review_2026-12-04.md#highest-value-remaining-work).
 
 | Race | Host (where) | Vehicle · course | Win prize | Notes |
 |---|---|---|---|---|
@@ -176,7 +179,7 @@ There are eight authored races: four motor races, two horse races, one bicycle r
 | **Park Steeplechase** | Sal Brunetti (Golden Gate Park) | Horse · eight hurdles from the windmills round the buffalo paddock and back | $550 · 90 pts | **Locked until you finish the Polo Derby.** The best prize. Sal is 0.87. |
 | **Lone Mountain Crit** | Wolfy (University of the City) | Bicycle · one route around the hills, finishing through the campus by the library | $300 · 60 pts | Goal 10. Event bike supplied; Wolfy is 0.74. |
 | **Wharf Downhill Dash** | Maya Tides (Fisherman's Wharf) | Skateboard · one loop through the Wharf's lower streets | $320 · 65 pts | Board and helmet supplied; finish position only, no trick scoring. Maya is 0.80. |
-
+| **Open Road Run** | Cass Moreno (outside Marigold Market, Civic Center) | Race car · point to point from Waller St up Van Ness Ave and along Marina Blvd to Quill Roasters by the Wharf | $500 · 85 pts | **Locked until the Customer inside Marigold Market tips you off** (ask "Heard about any races?"). Goal 18. Cass is 0.86. |
 Besides the prize, every finished race adds a News headline (a different one for a win or a loss), a log entry and your best time to Life Coach. Finishing *any* race unlocks the **Hot Rod** rental (the race car and horses use their own handling, set under `vehicles` in `races.json`). Race rewards stack with the weekly Bloopy paycheck, DJ tips and dog walks as the way to earn money.
 
 ## Project layout
