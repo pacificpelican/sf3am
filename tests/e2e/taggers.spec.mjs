@@ -50,6 +50,7 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
 
   const crackerRes = await page.evaluate(async () => {
     const G = window.SF3AM;
+    G.clock.hour = 22.8;
     G.state.flags.crackerOwned = true;
     const b = G.mods.taggers.info().bloopyInfo;
     // Move across the street before tagging starts so we don't spook the taggers
@@ -72,12 +73,23 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
   expect(crackerRes.crackedName).toBe('Vex Morales');
   expect(crackerRes.photoRes.taggers).toBe(true);
 
-  // 4. Verify parked SUV at tall east-edge tower + new locked door + SUV photo completion
+  // 4. Drive the full chase across midnight (Day 1 -> Day 2) so the SUV parks at the east-edge tower,
+  // taggers walk into the locked door, and the SUV stays parked ready for its photo.
   const finishRes = await page.evaluate(() => {
     const G = window.SF3AM;
+    G.clock.hour = 22.8;
+    const seenPhases = [];
+    for (let i = 0; i < 2000; i++) {
+      G.advanceTime(0.1 / (600 / 24));
+      const inf = G.mods.taggers.info();
+      if (inf.suv && inf.phase === 'tailing') G.player.teleport(inf.suv.x - 15, inf.suv.z + 25, 0);
+      G.mods.taggers.update(0.1);
+      const p = G.mods.taggers.currentPhase();
+      if (seenPhases[seenPhases.length - 1] !== p) seenPhases.push(p);
+      if (p === 'photo') break;
+    }
     // Set story step to goal #19 to verify automatic Life Coach completion
     G.state.flags.story.step = 18;
-    G.mods.taggers._testJump('photo');
     const info = G.mods.taggers.info();
     const s = info.suv;
     const camX = s.x - 10, camZ = s.z;
@@ -87,6 +99,8 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
     G.camera.updateMatrixWorld();
     const photoRes = G.mods.taggers.checkPhoto(G.camera);
     return {
+      seenPhases,
+      crossedMidnight: G.clock.day >= 2,
       photoRes,
       doorLocked: info.doorLocked,
       towerFloors: info.hideout.tower.floors,
@@ -96,6 +110,10 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
     };
   });
 
+  expect(finishRes.crossedMidnight).toBe(true);
+  expect(finishRes.seenPhases).toContain('tailing');
+  expect(finishRes.seenPhases).toContain('walking_door');
+  expect(finishRes.seenPhases[finishRes.seenPhases.length - 1]).toBe('photo');
   expect(finishRes.towerFloors).toBeGreaterThanOrEqual(16);
   expect(finishRes.doorLocked).toBe(true);
   expect(finishRes.photoRes.car).toBe(true);

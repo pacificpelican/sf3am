@@ -498,9 +498,6 @@ export function init() {
   setupGeometry();
   bus.on('photo:taken', e => { if (e) checkPhoto(e.camera); });
   bus.on('cracker:profile', handleCrackerProfile);
-  bus.on('newday', () => {
-    if (MS().status === 'accepted' && !MS().done && phase !== 'none') resetEncounter(true);
-  });
   bus.on('state:loaded', () => {
     resetEncounter(!MS().done);
     if (MS().done && graffitiMesh) { graffitiMesh.visible = true; graffitiMat.opacity = 1; }
@@ -523,6 +520,12 @@ export function update(dt) {
   const inCar = G.mode !== 'inside' && isCarVehicle(G.player.vehicle);
   const dBloopy = Math.hypot(pp.x - bloopyInfo.door.x, pp.z - bloopyInfo.door.z);
   const hr = G.clock.hour;
+
+  // Only reset an unfinished encounter once daytime arrives (e.g., player slept until morning), never at midnight mid-chase.
+  if (phase !== 'none' && hr >= 6.0 && hr < 18.5) {
+    resetEncounter(true);
+    return;
+  }
 
   if (phase === 'none') {
     if (inCar && hr >= 19.0 && hr < 23.5) {
@@ -653,10 +656,10 @@ export function update(dt) {
     }
 
     // Distance checks: keep a little distance, don't lose them
-    if (dPlayer < 11) {
+    if (dPlayer < 8.5) {
       tailCloseT += dt;
       if (warnCool <= 0) { warnCool = 4; toast('⚠️ Back off a little — don’t tailgate the SUV!'); }
-      if (tailCloseT > 6) {
+      if (tailCloseT > 8) {
         failEncounter('😬 You got too close while tailing the SUV and they ditched you! Retry from Bloopy Labs after 7:00 PM.');
         return;
       }
@@ -664,10 +667,10 @@ export function update(dt) {
       tailCloseT = Math.max(0, tailCloseT - dt);
     }
 
-    if (dPlayer > 175) {
+    if (dPlayer > 200) {
       tailFarT += dt;
       if (warnCool <= 0) { warnCool = 4; toast('⚠️ You’re losing the SUV! Follow the floating arrow.'); }
-      if (dPlayer > 240 || tailFarT > 12) {
+      if (dPlayer > 280 || tailFarT > 16) {
         failEncounter('😬 You lost the taggers’ SUV! Park across from Bloopy Labs after 7:00 PM to try again.');
         return;
       }
