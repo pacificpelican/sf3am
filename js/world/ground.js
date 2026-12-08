@@ -81,15 +81,37 @@ export function buildGround(cfg, terrain, L) {
   }
 
   // ---------------------------------------------------------------- roads
-  const ribbon = (gb, ax, az, dx, dz, t0, t1, o0, o1, lift, col, uvs = 6, step = 5.5) => {
+  const ribbon = (gb, ax, az, dx, dz, t0, t1, o0, o1, lift, col, uvs = 6, step = 5.5, surf = null) => {
     // lateral offsets o0..o1 (positive = left normal n=(-dz,dx)), distance t0..t1 along the edge from a
-    if (t1 - t0 < 0.05) return;
-    const rows = Math.max(1, Math.ceil((t1 - t0) / step)), nx = -dz, nz = dx;
-    const idx = [];
+    if (t1 - t0 < 0.05) return null;
+    const nx = -dz, nz = dx;
+    let ts;
+    if (surf) {
+      // align lengthwise vertices with the road asphalt's rows and quad diagonals so paint never dips under the road mesh
+      const dt = surf.len / surf.rows;
+      const s0 = clamp((o0 + surf.hw) / (2 * surf.hw), 0, 1), s1 = clamp((o1 + surf.hw) / (2 * surf.hw), 0, 1);
+      const r0 = Math.max(0, Math.floor(t0 / dt)), r1 = Math.min(surf.rows - 1, Math.floor(t1 / dt));
+      ts = [t0];
+      const pushT = t => { if (t > ts[ts.length - 1] + 0.02 && t < t1 - 0.02) ts.push(t); };
+      for (let r = r0; r <= r1; r++) {
+        const tr = r * dt;
+        pushT(tr);
+        if ((s1 - s0) * dt < 0.25) pushT(tr + (s0 + s1) * 0.5 * dt);
+        else { pushT(tr + s0 * dt); pushT(tr + s1 * dt); }
+      }
+      ts.push(t1);
+    } else {
+      const rows = Math.max(1, Math.ceil((t1 - t0) / step));
+      ts = [];
+      for (let r = 0; r <= rows; r++) ts.push(t0 + (t1 - t0) * (r / rows));
+    }
+    const rows = ts.length - 1, idx = [], yL = surf ? null : [], yR = surf ? null : [];
     for (let r = 0; r <= rows; r++) {
-      const t = t0 + (t1 - t0) * (r / rows), px = ax + dx * t, pz = az + dz * t;
+      const t = ts[r], px = ax + dx * t, pz = az + dz * t;
       const x0 = px + nx * o0, z0 = pz + nz * o0, x1 = px + nx * o1, z1 = pz + nz * o1;
-      const y0 = terrain.heightAt(x0, z0) + lift, y1 = terrain.heightAt(x1, z1) + lift;
+      const y0 = (surf ? surf.yAt(t, o0) : terrain.heightAt(x0, z0)) + lift;
+      const y1 = (surf ? surf.yAt(t, o1) : terrain.heightAt(x1, z1)) + lift;
+      if (yL) { yL.push(y0); yR.push(y1); }
       // normal from cross slope + along slope (approx via next row sampled lazily)
       idx.push([x0, y0, z0, x1, y1, z1]);
     }
@@ -111,6 +133,18 @@ export function buildGround(cfg, terrain, L) {
       const a = base + r * 2, b = a + 1, c = a + 3, d = a + 2;
       gb.triUp(a, b, c); gb.triUp(a, c, d);
     }
+    if (!yL) return null;
+    const len = t1 - t0, hw = o1;
+    return {
+      len, hw, rows,
+      yAt(t, o) {
+        const u = clamp(t / len, 0, 1) * rows;
+        const r = Math.min(rows - 1, Math.floor(u)), f = u - r;
+        const s = clamp((o + hw) / (2 * hw), 0, 1);
+        const a = yL[r], b = yR[r], c = yR[r + 1], d = yL[r + 1];
+        return s >= f ? a + s * (b - a) + f * (c - b) : a + f * (d - a) + s * (c - d);
+      },
+    };
   };
   const trimAt = (n, e2, other) => {
     const cnt = roads.adj.get(n.id).length;
@@ -123,27 +157,27 @@ export function buildGround(cfg, terrain, L) {
     const A = roads.nodes[e2.a], Bn = roads.nodes[e2.b];
     const ci = cellOf((A.x + Bn.x) / 2, (A.z + Bn.z) / 2); if (ci < 0) continue;
     const hw = e2.width / 2, gbR = gbOf(cellsR, ci), gbP = gbOf(cellsP, ci);
-    ribbon(gbR, A.x, A.z, e2.dx, e2.dz, 0, e2.len, -hw, hw, R_LIFT, WHITE, 8, 5);
+    const roadSurf = ribbon(gbR, A.x, A.z, e2.dx, e2.dz, 0, e2.len, -hw, hw, R_LIFT, WHITE, 8, 5);
     // special joints: fan disc to hide bend wedges
     // markings
-    if (e2.type === 'alley') continue;
+    if (e2.type === 'alley' || !roadSurf) continue;
     const tA = trimAt(A, e2), tB = e2.len - trimAt(Bn, e2), L0 = Math.max(tA, 1), L1 = Math.min(tB, e2.len - 1);
     if (L1 - L0 < 4) continue;
-    const L2 = R_LIFT + 0.035;
+    const L2 = 0.035;
     if (e2.type === 'avenue' || e2.type === 'blvd' || e2.type === 'market') {
-      ribbon(gbP, A.x, A.z, e2.dx, e2.dz, L0, L1, -0.28, -0.1, L2, yellow, 8, 6); ribbon(gbP, A.x, A.z, e2.dx, e2.dz, L0, L1, 0.1, 0.28, L2, yellow, 8, 6);
+      ribbon(gbP, A.x, A.z, e2.dx, e2.dz, L0, L1, -0.28, -0.1, L2, yellow, 8, 6, roadSurf); ribbon(gbP, A.x, A.z, e2.dx, e2.dz, L0, L1, 0.1, 0.28, L2, yellow, 8, 6, roadSurf);
     } else {
-      for (let t = L0; t < L1 - 2.5; t += 7) ribbon(gbP, A.x, A.z, e2.dx, e2.dz, t, Math.min(t + 3.2, L1), -0.1, 0.1, L2, white, 8, 4);
+      for (let t = L0; t < L1 - 2.5; t += 7) ribbon(gbP, A.x, A.z, e2.dx, e2.dz, t, Math.min(t + 3.2, L1), -0.1, 0.1, L2, white, 8, 4, roadSurf);
     }
     if (e2.type !== 'alley') { // edge lines
-      ribbon(gbP, A.x, A.z, e2.dx, e2.dz, L0, L1, hw - 0.45, hw - 0.3, L2, white, 8, 6); ribbon(gbP, A.x, A.z, e2.dx, e2.dz, L0, L1, -hw + 0.3, -hw + 0.45, L2, white, 8, 6);
+      ribbon(gbP, A.x, A.z, e2.dx, e2.dz, L0, L1, hw - 0.45, hw - 0.3, L2, white, 8, 6, roadSurf); ribbon(gbP, A.x, A.z, e2.dx, e2.dz, L0, L1, -hw + 0.3, -hw + 0.45, L2, white, 8, 6, roadSurf);
     }
     if (e2.bike) {
       for (const s of [-1, 1]) {
         const o0 = s > 0 ? hw - 2.5 : -hw + 0.55, o1 = s > 0 ? hw - 0.55 : -hw + 2.5;
-        ribbon(gbP, A.x, A.z, e2.dx, e2.dz, L0, L1, o0, o1, L2 + 0.012, green, 8, 5);
+        ribbon(gbP, A.x, A.z, e2.dx, e2.dz, L0, L1, o0, o1, L2 + 0.012, green, 8, 5, roadSurf);
         const mid = (o0 + o1) / 2;
-        for (let t = L0 + 8; t < L1 - 6; t += 24) ribbon(gbP, A.x, A.z, e2.dx, e2.dz, t, t + 1.6, mid - 0.18, mid + 0.18, L2 + 0.025, white, 8, 4);
+        for (let t = L0 + 8; t < L1 - 6; t += 24) ribbon(gbP, A.x, A.z, e2.dx, e2.dz, t, t + 1.6, mid - 0.18, mid + 0.18, L2 + 0.025, white, 8, 4, roadSurf);
       }
     }
   }
