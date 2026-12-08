@@ -52,7 +52,8 @@
       { "name": "Spreckels Lake", "x": -860, "z": 745, "rx": 70, "rz": 34, "depth": 2.4 },
       { "name": "Stow Lake", "x": -1010, "z": 810, "rx": 60, "rz": 40, "depth": 2.6 },
       { "name": "Chain of Lakes", "x": -1360, "z": 610, "rx": 50, "rz": 26, "depth": 2.2 },
-      { "name": "Marina Pond", "x": 10, "z": -1060, "rx": 30, "rz": 14, "depth": 1.8 }
+      { "name": "Marina Pond", "x": 10, "z": -1060, "rx": 30, "rz": 14, "depth": 1.8 },
+      { "name": "Pinner Lake", "x": 880, "z": 1255, "rx": 32, "rz": 16, "depth": 1.8 }
     ],
     "fills": [
       { "name": "wharf_landfill", "x0": 518.75, "z0": -1181.25, "x1": 1262.5, "z1": -1112, "h": 2.2 }

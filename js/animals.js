@@ -25,6 +25,7 @@ const KIND = {
   pigeon: { model: 'pigeon', beh: 'bird', speed: 1.1, fly: 8.5, alt: [4, 9], flock: true },
   seagull: { model: 'seagull', beh: 'bird', speed: 1.2, fly: 8, alt: [9, 22], water: true },
   pelican: { model: 'pelican', beh: 'bird', speed: 1.0, fly: 9, alt: [6, 14], water: true },
+  goose: { model: 'goose', beh: 'goose', speed: 1.15, swim: 1.35, fly: 7.5, alt: [3.2, 6.2], water: true },
   sealion: { model: 'sealion', beh: 'sealion' },
   raccoon: { model: 'raccoon', beh: 'critter', speed: 1.0, run: 5.2, wary: 7, wild: true },
   coyote: { model: 'coyote', beh: 'critter', speed: 1.4, run: 6.5, wary: 22, wild: true },
@@ -39,7 +40,7 @@ export async function init(g) {
   W = g.world;
   const Z = (W.spawn && W.spawn.animalZones) || {};
   const add = (kind, arr) => { if (arr) for (const z of arr) zones.push({ kind, x: z.x, z: z.z, r: z.r || 20, w: z.w, d: z.d, animals: [], on: false }); };
-  add('pigeon', Z.pigeons); add('seagull', Z.seagulls); add('pelican', Z.pelicans); add('sealion', Z.sealions);
+  add('pigeon', Z.pigeons); add('seagull', Z.seagulls); add('pelican', Z.pelicans); add('goose', Z.geese); add('sealion', Z.sealions);
   add('raccoon', Z.raccoons); add('coyote', Z.coyotes); add('squirrel', Z.squirrels); add('cat', Z.cats); add('buffalo', Z.buffalo);
   bus.on('player:honk', () => { const p = G.player.pos; reactTo(p.x, p.z, 14, 'honk'); });
   bus.on('crash', (v) => { if (v && v.obj) reactTo(v.obj.position.x, v.obj.position.z, 30, 'crash'); });
@@ -143,6 +144,16 @@ function initBehavior(a) {
   const k = a.kind;
   if (k === 'sealion') { a.state = rnd() < 0.7 ? 'sleep' : 'idle'; a.timer = 5 + rnd() * 20; }
   if (k === 'seagull' || k === 'pelican') { if (rnd() < 0.5) takeoff(a, true); }
+  if (k === 'goose') {
+    const lk = gooseLake(a);
+    if (lk) {
+      const ang = rnd() * TAU, f = 0.2 + rnd() * 0.65;
+      a.pos.set(lk.x + Math.cos(ang) * lk.rx * f, lk.level - 0.08, lk.z + Math.sin(ang) * lk.rz * f);
+      const tAng = ang + 0.8 + rnd() * 2.4, tf = 0.2 + rnd() * 0.65;
+      a.tx = lk.x + Math.cos(tAng) * lk.rx * tf; a.tz = lk.z + Math.sin(tAng) * lk.rz * tf;
+    }
+    a.state = 'swim'; a.timer = 6 + rnd() * 10; setPose(a, 'sit'); return;
+  }
   if (k === 'cat') { a.state = pick(['sit', 'idle', 'sleep']); a.name = a.name || pick(CAT_NAMES); }
   setPose(a, a.state === 'sleep' ? 'sleep' : a.state === 'sit' ? 'sit' : 'idle');
 }
@@ -155,6 +166,7 @@ function wantCount(z) {
     case 'pigeon': return 5 + Math.floor(h3(z.x | 0, z.z | 0, 1) * 4);
     case 'seagull': return 4;
     case 'pelican': return 2;
+    case 'goose': return 6;
     case 'sealion': return z.r >= 14 ? 5 : 3;
     case 'raccoon': return 2;
     case 'coyote': return 2;
@@ -335,6 +347,136 @@ function alertFlock(src) {
     const dx = a.pos.x - src.pos.x, dz = a.pos.z - src.pos.z;
     if (dx * dx + dz * dz < 64) scatterBird(a, src.pos.x - Math.sin(src.heading) * 2, src.pos.z - Math.cos(src.heading) * 2);
   }
+}
+
+function gooseLake(a) {
+  if (a.lake) return a.lake;
+  const cx = a.zone ? a.zone.x : a.home.x, cz = a.zone ? a.zone.z : a.home.z;
+  a.lake = W?.lakeAt?.(cx, cz) || (W?.lakes || []).find(l => Math.hypot(l.x - cx, l.z - cz) < Math.max(l.rx, l.rz) + 20) || null;
+  return a.lake;
+}
+
+function gooseFlapLoop(a) {
+  const lk = gooseLake(a);
+  const cx = lk ? lk.x : a.home.x, cz = lk ? lk.z : a.home.z;
+  const rx = lk ? lk.rx : 24, rz = lk ? lk.rz : 14;
+  a.flying = true;
+  a.state = 'flap_loop';
+  a.alt = a.def.alt[0] + rnd() * (a.def.alt[1] - a.def.alt[0]);
+  a.orbit = {
+    cx, cz, rx: rx * (0.7 + rnd() * 0.45), rz: rz * (0.7 + rnd() * 0.45),
+    ang: Math.atan2((a.pos.z - cz) / Math.max(1, rz), (a.pos.x - cx) / Math.max(1, rx)),
+    dir: rnd() < 0.5 ? 1 : -1,
+  };
+  a.timer = 5 + rnd() * 4.5;
+  setPose(a, 'fly');
+  if (G.audio && Math.hypot(a.pos.x - G.player.pos.x, a.pos.z - G.player.pos.z) < 55 && rnd() < 0.5) {
+    G.audio.tone(320 + rnd() * 70, 0.14, 'sawtooth', 0.035);
+    setTimeout(() => G.audio && G.audio.tone(290 + rnd() * 60, 0.16, 'sawtooth', 0.03), 160);
+  }
+}
+
+function updateGoose(a, dt, near, d2, pp) {
+  const p = a.pos, d = a.def, lk = gooseLake(a);
+  const cx = lk ? lk.x : a.home.x, cz = lk ? lk.z : a.home.z;
+  const rx = lk ? lk.rx : 24, rz = lk ? lk.rz : 14;
+  const waterY = lk ? lk.level - 0.08 : gy(p.x, p.z);
+  const dp = Math.sqrt(d2);
+
+  if (a.flying) {
+    const sp = d.fly;
+    if (a.state === 'flap_loop') {
+      const o = a.orbit;
+      o.ang += o.dir * (sp / Math.max(8, (o.rx + o.rz) * 0.5)) * dt;
+      const nx = o.cx + Math.cos(o.ang) * o.rx, nz = o.cz + Math.sin(o.ang) * o.rz;
+      a.heading = Math.atan2(nx - p.x, nz - p.z) || a.heading;
+      p.x = nx; p.z = nz;
+      const baseH = Math.max(waterY, gy(nx, nz));
+      p.y = damp(p.y, baseH + a.alt + Math.sin(a.t * 1.4) * 0.45, 2.2, dt);
+      a.timer -= dt;
+      if (a.timer <= 0) {
+        // Swoop back to land at the water's edge
+        const edgeAng = o.ang + o.dir * 0.65;
+        const edgeFrac = 0.88 + rnd() * 0.18;
+        a.tx = cx + Math.cos(edgeAng) * rx * edgeFrac;
+        a.tz = cz + Math.sin(edgeAng) * rz * edgeFrac;
+        a.state = 'landing'; a.timer = 6;
+      }
+    } else {
+      const dd = stepToward(a, a.tx, a.tz, 4.8, dt, 4);
+      const targetY = Math.max(gy(p.x, p.z), lk && W.lakeAt?.(p.x, p.z) ? waterY : gy(p.x, p.z));
+      p.y = damp(p.y, targetY + (dd > 6 ? 1.4 : 0), 2.8, dt);
+      a.timer -= dt;
+      if ((dd < 1.6 && p.y - targetY < 0.25) || a.timer <= 0) {
+        a.flying = false; a.orbit = null;
+        const inWater = !!(lk && W.lakeAt?.(p.x, p.z));
+        a.state = inWater ? 'swim' : 'shore';
+        a.timer = 3 + rnd() * 6;
+        p.y = targetY;
+        setPose(a, inWater ? 'sit' : 'idle');
+      }
+    }
+    if (near) a.obj.userData.animate(dt, sp);
+    a.obj.rotation.y = a.heading;
+    return;
+  }
+
+  // Startle into a quick flapping loop if the player gets right next to a goose
+  if (dp < 3.4 && G.mode !== 'inside') { gooseFlapLoop(a); return; }
+
+  a.timer -= dt;
+  let spd = 0;
+  const inWater = !!(lk && W.lakeAt?.(p.x, p.z) && gy(p.x, p.z) < waterY + 0.05);
+
+  if (a.state === 'swim') {
+    const dd = stepToward(a, a.tx, a.tz, d.swim, dt, 3.2);
+    spd = dd > 0.35 ? d.swim : 0;
+    if (dd < 0.5 || a.timer <= 0) {
+      const r = rnd();
+      if (r < 0.2) { gooseFlapLoop(a); return; }
+      if (r < 0.45) {
+        // Head to the water's edge to graze
+        const ang = rnd() * TAU, f = 0.96 + rnd() * 0.16;
+        a.tx = cx + Math.cos(ang) * rx * f; a.tz = cz + Math.sin(ang) * rz * f;
+        a.state = 'shore'; a.timer = 6 + rnd() * 6;
+      } else {
+        // Pick another spot on the lake to swim toward
+        const ang = rnd() * TAU, f = 0.18 + rnd() * 0.68;
+        a.tx = cx + Math.cos(ang) * rx * f; a.tz = cz + Math.sin(ang) * rz * f;
+        a.timer = 5 + rnd() * 9;
+      }
+    }
+    setPose(a, inWater ? 'sit' : (spd > 0.2 ? 'walk' : 'idle'));
+  } else if (a.state === 'eat') {
+    if (a.timer <= 0) {
+      if (rnd() < 0.25) { gooseFlapLoop(a); return; }
+      const ang = rnd() * TAU, f = 0.25 + rnd() * 0.55;
+      a.tx = cx + Math.cos(ang) * rx * f; a.tz = cz + Math.sin(ang) * rz * f;
+      a.state = 'swim'; a.timer = 6 + rnd() * 8;
+    }
+  } else {
+    // 'shore': waddle to water's edge, then graze or slip back in
+    const dd = stepToward(a, a.tx, a.tz, d.speed, dt, 4.5);
+    spd = dd > 0.35 ? d.speed : 0;
+    if (dd < 0.5 || a.timer <= 0) {
+      const r = rnd();
+      if (r < 0.45) { a.state = 'eat'; a.timer = 2.5 + rnd() * 4; setPose(a, 'eat'); }
+      else if (r < 0.65) { gooseFlapLoop(a); return; }
+      else {
+        const ang = rnd() * TAU, f = 0.2 + rnd() * 0.6;
+        a.tx = cx + Math.cos(ang) * rx * f; a.tz = cz + Math.sin(ang) * rz * f;
+        a.state = 'swim'; a.timer = 6 + rnd() * 8;
+      }
+    } else {
+      setPose(a, inWater ? 'sit' : 'walk');
+    }
+  }
+
+  const gY = gy(p.x, p.z);
+  const wantY = inWater ? waterY + Math.sin(a.t * 2.4) * 0.025 : gY;
+  p.y = damp(p.y, wantY, 6, dt);
+  a.obj.rotation.y = a.heading;
+  if (near) a.obj.userData.animate(dt, inWater ? 0 : spd);
 }
 
 function updateSeaLion(a, dt, near, d2) {
@@ -559,6 +701,7 @@ export function reactTo(x, z, radius, event) {
     if (d > radius) continue;
     switch (a.def.beh) {
       case 'bird': scatterBird(a, x, z); break;
+      case 'goose': if (!a.flying) gooseFlapLoop(a); break;
       case 'critter': if (a.state !== 'flee') { a.state = 'flee'; a.panic = 3; const l = d || 1; a.tx = a.pos.x + dx / l * 25; a.tz = a.pos.z + dz / l * 25; setPose(a, 'run'); } break;
       case 'sealion': a.bark = true; if (a.state === 'sleep') { a.state = 'idle'; a.timer = 3; setPose(a, 'idle'); } break;
       case 'cat': if (event === 'crash' || event === 'honk') { a.state = 'flee'; a.timer = 2; a.tx = a.pos.x + dx / (d || 1) * 8; a.tz = a.pos.z + dz / (d || 1) * 8; setPose(a, 'run'); } else a.heading = Math.atan2(-dx, -dz); break;
@@ -585,6 +728,7 @@ export function update(dt) {
     if (d2 > 260 * 260 && !a.owner) continue;
     switch (a.def.beh) {
       case 'bird': updateBird(a, dt, near, d2, pp); break;
+      case 'goose': updateGoose(a, dt, near, d2, pp); break;
       case 'sealion': updateSeaLion(a, dt, near, d2); break;
       case 'critter': updateCritter(a, dt, near, d2, pp); break;
       case 'buffalo': updateBuffalo(a, dt, near, d2); break;

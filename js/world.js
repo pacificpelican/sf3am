@@ -436,6 +436,7 @@ export async function buildWorld(G) {
     seagulls: [zone(-100, -1190, 90), zone(700, -1190, 80), zone(900, -1200, 60), zone(1150, -1190, 60), zone(-1400, -1150, 80), zone(0, -1140, 60), zone(-1300, 640, 60)],
     raccoons: [zone(-1100, -800, 160), zone(-1000, -450, 100), zone(-1200, 650, 130), zone(-250, 1060, 70), zone(-520, -90, 50), zone(500, -640, 40), zone(-60, 700, 40)],
     pelicans: [zone(-300, -1230, 60), zone(100, -1235, 60), zone(630, -1240, 50), zone(900, -1270, 40), zone(1150, -1240, 50)],
+    geese: [zone(880, 1255, 32)],
     sealions: [zone(910, -1259, 14), zone(960, -1283, 10), zone(-420, -1262, 20), zone(330, -1262, 15)],
     coyotes: [zone(-1100, -800, 200), zone(-1000, 700, 160), zone(-250, 1070, 70), zone(-1350, 650, 90)],
     squirrels: [zone(-1100, 650, 120), zone(-1100, -700, 120), zone(500, 610, 40), zone(-60, 700, 40)],
@@ -462,6 +463,7 @@ export async function buildWorld(G) {
   const world = {
     bounds: { minX: B.minX, maxX: B.maxX, minZ: B.minZ, maxZ: L.southEdge?.limitZ ?? B.maxZ },
     heightAt, groundAt, surfaceAt, isWater, district, collide,
+    lakes: terrain.lakes, lakeAt: terrain.lakeAt,
     roads, signals, crosswalks: L.crosswalks, sidewalkPoints: swp, randomSidewalkPoint,
     buildings, byKey, byId, landmarks, parks, spawn, pois,
     campus: L.campus ? { name: L.campus.name, x: L.campus.x, z: L.campus.z, bounds: L.campus.bounds } : null,

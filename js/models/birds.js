@@ -18,6 +18,10 @@ const BIRD = {
     len: 0.95, bw: 0.2, bh: 0.185, leg: 0.17, headR: 0.07, neck: [0.45, 0.28], tilt: -0.1, runT: 2.0, flyT: 99, fr: 1.6,
     body: 0x7b6d60, belly: 0x9a8c7c, wing: 0x75685d, tip: 0x241f22, neckC: 0xece3cc, head: 0xf4e8b8, legC: 0x5f5f66, eye: 0x2a2220, beak: 0xc2ad8c, pouch: 0xe3a957, beakLen: 0.4, beakR: 0.042, span: 2.1, chord: 0.38, tail: [0.24, 0.14], tailC: 0x4c4138, pouchy: true,
   },
+  goose: {
+    len: 0.68, bw: 0.135, bh: 0.13, leg: 0.14, headR: 0.048, neck: [0.16, 0.22], tilt: -0.08, runT: 2.1, flyT: 99, fr: 2.2,
+    body: 0x7c6a58, belly: 0xd8d0c2, wing: 0x6b5a4a, tip: 0x1e1d20, neckC: 0x18181d, head: 0x18181d, cheek: 0xf4f2ec, legC: 0x26262a, eye: 0x121010, beak: 0x1d1d22, beakLen: 0.068, beakR: 0.017, span: 1.25, chord: 0.22, tail: [0.16, 0.1], tailC: 0x1b1a1f,
+  },
   conure: {
     len: 0.2, bw: 0.04, bh: 0.046, leg: 0.03, headR: 0.03, neck: [0.025, 0.03], tilt: -0.75, runT: 1.0, flyT: 99, fr: 5,
     body: 0x6fb53a, belly: 0xa9cc4c, wing: 0x62ab35, tip: 0x2f6fb4, neckC: 0x8c9a58, head: 0x5a5247, cheek: 0x9b8f7a, legC: 0x8a7a70, eye: 0x1a1210, beak: 0xdccaa8, beakLen: 0.022, beakR: 0.013, span: 0.17, chord: 0.06, tail: [0.13, 0.03], tailC: 0x7a2630, hook: true,
