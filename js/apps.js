@@ -60,6 +60,7 @@ export async function init() {
 
   registerApp({ id: 'cars', name: 'Car Rental', icon: '🚗', color: '#4b2188', render: renderCars });
   registerApp({ id: 'map', name: 'Map', icon: '🗺', color: '#2f6d8f', render: (root, api) => { mapStop = renderMap(root, api) || null; }, onClose() { if (mapStop) { mapStop(); mapStop = null; } } });
+  registerApp({ id: 'camera', name: 'Camera', icon: '📷', color: '#5a4a8f', render: renderCamera });
   registerApp({ id: 'news', name: 'News', icon: '📰', color: '#ff8a2b', badge: unread, render: renderNews, onClose: onNewsClose });
   registerApp({ id: 'cracker', name: 'Cracker', icon: '⌗', color: '#1d3b2a', hidden: () => !G.state.flags.crackerOwned, render: renderCracker });
   registerApp({ id: 'messages', name: 'Messages', icon: '💬', color: '#3a8f5a', badge: unreadMsgs, render: renderMessages });
@@ -67,7 +68,9 @@ export async function init() {
   registerApp({ id: 'bloopy', name: 'Bloopy', icon: '👾', color: '#2f6bff', hidden: () => !G.state.flags.bloopyOwned, overlay: true, render: renderBloopy, onClose: closeBloopy });
   registerApp({ id: 'developer', name: 'Developer', icon: '⚙', color: '#1b1f2e', iconStyle: 'color:#9fd0ff', hidden: () => !developerConnected(), render: renderDeveloper, onClose: closeDeveloper });
   registerApp({ id: 'lifecoach', name: 'Life Coach', icon: '🌱', color: '#2f8f5a', render: renderLifeCoach });
+  registerApp({ id: 'bag', name: 'Bag', icon: '🎒', color: '#7a2f8f', render(root) { root.append(el('p', { class: 'fine', style: 'text-align:center;margin-top:40px' }, 'Opening your bag…')); setTimeout(() => { closePhone(); if (G.mods.items?.openBag) G.mods.items.openBag(); else toast('Your bag is empty.'); }, 60); } });
   registerApp({ id: 'birdcam', name: 'Bird Monitor', icon: '🦜', color: '#2f8f6a', render: renderBirdCam, onClose: closeBirdCam });
+  registerApp({ id: 'scaffold', name: 'Scaffold', icon: '🎧', color: '#3b1f8f', render: renderScaffold, onClose: closeScaffold });
   registerApp({ id: 'comedy', name: 'Comedy Decentralized', icon: '🎭', color: '#b5367a', render: renderComedyApp, onClose: closeComedyApp });
   registerApp({ id: 'coder', name: 'Coder\u2019s Challenge', icon: '</>', color: '#1f3a5f', iconStyle: 'color:#7fdcff;font:800 19px Consolas,monospace', render: renderCoder, onClose: closeCoder });
   registerApp({ id: 'harbor', name: 'Tokyo Harbor', icon: '⚓', color: '#1f6fb5', render: renderHarbor, onClose: closeHarbor });
@@ -77,10 +80,7 @@ export async function init() {
   registerApp({ id: 'sendro', name: 'Sendro', icon: '💸', color: '#1f8f5a', badge: pendingRequests, render: renderSendro });
   registerApp({ id: 'gossip', name: 'NextGossip', icon: '🗣️', color: '#d9622b', badge: unreadGossip, render: renderGossip, onClose: closeGossip });
   registerApp({ id: 'parties', name: 'Plus One', icon: '🎉', color: '#c2337a', badge: () => G.mods.parties?.badge?.() || 0, render: renderPlusOne });
-  registerApp({ id: 'scaffold', name: 'Scaffold', icon: '🎧', color: '#3b1f8f', render: renderScaffold, onClose: closeScaffold });
   registerApp({ id: 'blackhorse', name: 'BlackHorse', icon: '🐴', color: '#14503a', render: renderBlackHorse });
-  registerApp({ id: 'bag', name: 'Bag', icon: '🎒', color: '#7a2f8f', render(root) { root.append(el('p', { class: 'fine', style: 'text-align:center;margin-top:40px' }, 'Opening your bag…')); setTimeout(() => { closePhone(); if (G.mods.items?.openBag) G.mods.items.openBag(); else toast('Your bag is empty.'); }, 60); } });
-  registerApp({ id: 'camera', name: 'Camera', icon: '📷', color: '#5a4a8f', render: renderCamera });
 
   bus.on('news', n => { if (n && !n.fromApps) { pushNews(n); if (!n.silent) toast(`📰 ${n.title}`); } });
   bus.on('newday', () => { ensureDaily(); });

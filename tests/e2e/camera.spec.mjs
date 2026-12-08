@@ -11,6 +11,20 @@ test('point and shoot aims at eye level, zooms, previews photos and restores the
   await expect(page.locator('#hud')).toBeVisible();
   await page.evaluate(async () => {
     const { openPhone } = await import('/js/phoneshell.js');
+    openPhone();
+  });
+  const homeApps = await page.locator('#phone-screen .apps .app').evaluateAll(els =>
+    els.map(b => [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(''))
+  );
+  expect(homeApps).toEqual([
+    'Settings', 'SF3AM Store', 'Car Rental', 'Map',
+    'Camera', 'News', 'Messages', 'Helper',
+    'Life Coach', 'Bag', 'Bird Monitor', 'Scaffold',
+    'Comedy Decentralized', 'Data Broker', 'NextGossip', 'Plus One',
+    'BlackHorse',
+  ]);
+  await page.evaluate(async () => {
+    const { openPhone } = await import('/js/phoneshell.js');
     openPhone('camera');
   });
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
