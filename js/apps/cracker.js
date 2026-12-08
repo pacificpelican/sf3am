@@ -93,6 +93,7 @@ export function openProfile(npc) {
   const r = (G.state.flags.cracker_recent ||= []);
   const k = r.findIndex(x => x.id === npc.id); if (k >= 0) r.splice(k, 1);
   r.unshift({ id: npc.id, hex: npc.hex, name: npc.profile?.fullName || npc.name }); if (r.length > 8) r.length = 8;
+  bus.emit('cracker:profile', npc);
   openPhone('cracker');
 }
 

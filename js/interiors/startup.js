@@ -429,6 +429,7 @@ export function buildStartup(b, api) {
       name: ceo.name, title: ceo.title, x: 0.9, z: -5.0, rot: 0.1, look: ceo.look, portrait: ceo.portrait, persona: ceo.persona, lines: ceo.lines, topics: ceo.topics,
       greet: () => { const f = fl(); if (!f.startup_met) { f.startup_met = true; activateSalary(); G.log?.({ icon: '🚀', cat: 'people', text: `Met ${ceo.name}, CEO of Bloopy Labs` }); return ceo.greetFirst; } return pick(ceo.greet); },
       menu: rec => [
+        ...(G.mods.taggers?.daphneMenu?.(rec, converse) || []),
         { label: '💼 What do I do here?', fn: text(rec, ceo.work) },
         { label: '📈 How are we doing?', fn: () => {
           const f = fl(), s = dealStats();

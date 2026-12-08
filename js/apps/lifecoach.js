@@ -57,6 +57,7 @@ export function renderLifeCoach(root) {
     ['Cracker installed', !!flags.crackerOwned],
     ['Bloopy installed', !!flags.bloopyOwned],
     ['Closed a Bloopy Labs deal', (flags.startup_deals || 0) > 0],
+    ['Bloopy Labs stakeout', !!flags.bloopyTaggers?.done],
     ['Foundation friend', !!flags.club_friend],
     ['Read White Fang', !!flags.items_readWhiteFang],
     ['Dog walks', (stats.dogsWalked || 0) > 0],

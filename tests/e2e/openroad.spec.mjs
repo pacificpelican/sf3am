@@ -17,14 +17,14 @@ test('the Marigold Market customer tips off the Open Road Run to Quill Roasters,
     const host = R.list().find(r => r.id === 'open_road_run');
     R.offer(G.mods.npcs.named.find(n => n.raceId === 'open_road_run'));
     return {
-      goals: G.mods.story.tips().map(t => t.id).slice(-4),
+      goals: G.mods.story.tips().map(t => t.id).slice(-5),
       unlocked: host.unlocked, locked: document.querySelector('#dialogue').textContent,
       hostToMarket: Math.hypot(host.x - market.door.x, host.z - market.door.z),
       startToMarket: Math.hypot(route.start.x - market.door.x, route.start.z - market.door.z),
       len: route.len, blocked: route.blocked, water: route.water, quillDoor: quill.door,
     };
   });
-  expect(setup.goals).toEqual(['nightlife', 'shelter', 'store', 'openroad']);
+  expect(setup.goals).toEqual(['nightlife', 'shelter', 'store', 'openroad', 'bloopy_taggers']);
   expect(setup.unlocked).toBe(false);
   expect(setup.locked).toContain('Marigold Market');
   expect(setup.hostToMarket).toBeLessThan(8);
@@ -57,13 +57,13 @@ test('the Marigold Market customer tips off the Open Road Run to Quill Roasters,
   expect(raced.racing).toBe(true);
   expect(Math.hypot(raced.x - 1529, raced.z - 1074)).toBeLessThan(12);
 
-  const total = await page.evaluate(() => {
+  const nextStep = await page.evaluate(() => {
     const G = window.SF3AM, s = G.state.flags.story, ids = G.mods.story.tips().map(t => t.id);
     s.step = ids.indexOf('openroad');
     G.state.flags.races.done.open_road_run = 1;
-    return ids.length;
+    return ids.indexOf('openroad') + 1;
   });
-  await expect.poll(() => page.evaluate(() => window.SF3AM.state.flags.story.step), { timeout: 15_000 }).toBe(total);
+  await expect.poll(() => page.evaluate(() => window.SF3AM.state.flags.story.step), { timeout: 15_000 }).toBe(nextStep);
   expect(errors).toEqual([]);
 });
 

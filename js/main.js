@@ -19,7 +19,7 @@ G.clock = {
   isNight() { return this.hour < 6 || this.hour >= 19.5; },
   daylight() { const h = this.hour; return smoothstep(5.2, 7.6, h) * (1 - smoothstep(17.8, 20.2, h)); },
 };
-const MODULES = ['npcs', 'traffic', 'animals', 'items', 'interiors', 'apps', 'skateboard', 'races', 'club', 'dogs', 'story', 'herb', 'meadow', 'comedy', 'headlights', 'gallery', 'parties'];
+const MODULES = ['npcs', 'traffic', 'animals', 'items', 'interiors', 'apps', 'skateboard', 'races', 'club', 'dogs', 'story', 'herb', 'meadow', 'comedy', 'headlights', 'gallery', 'parties', 'taggers'];
 const DATA = ['world', 'npcs', 'items', 'dialogue', 'news', 'comedy', 'comedy_channels', 'startup', 'appstore', 'parties'];
 
 // ---------------------------------------------------------------- state

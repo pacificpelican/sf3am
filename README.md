@@ -133,7 +133,7 @@ WASD/arrows or the on-screen D-pad move (the number pad also works as an 8-way p
 A plain-language guide to what the **Life Coach** app tracks and what each thing gives you. Numbers come from the data files, so a modded game may differ (the goal list is `STEPS` in [`js/story.js`](js/story.js); races are in [`data/races.json`](data/races.json); Bloopy Labs pay is in [`data/startup.json`](data/startup.json)).
 
 ### Story goals
-These eighteen goals appear one at a time at the top of the screen and in the Life Coach *Goals* list. Each completes automatically (checked twice a second) when you do the thing described, and they go in order. The Life Coach can set a waypoint for the current one.
+These nineteen goals appear one at a time at the top of the screen and in the Life Coach *Goals* list. Each completes automatically (checked twice a second) when you do the thing described, and they go in order. The Life Coach can set a waypoint for the current one.
 
 | # | Goal | What completes it | What happens / what you get |
 |---|---|---|---|
@@ -154,7 +154,8 @@ These eighteen goals appear one at a time at the top of the screen and in the Li
 | 15 | Hit the nightlife | Go into a nightclub (Foundation Nightclub, 8 PM–4 AM, or 111 Pinner), start a DJ set, or attend a party. | The **Plus One** app lists tonight's parties. |
 | 16 | Shelter or library | Stop by the dog shelter in Hayes Green or visit the Golden Sun Public Library. | Visits made before this goal is current don't count. |
 | 17 | Get a new app | Download an app from the **SF3AM Store** app on your phone. | Apps marked "available" in the store aren't installed by default. |
-| 18 | Run the open road | Finish the **Open Road Run** from Marigold Market to Quill Roasters. | Talk to the Customer inside Marigold Market (shop hours 8 AM–10 PM) to unlock it, then find Cass Moreno out front. Last goal: the city is yours. |
+| 18 | Run the open road | Finish the **Open Road Run** from Marigold Market to Quill Roasters. | Talk to the Customer inside Marigold Market (shop hours 8 AM–10 PM) to unlock it, then find Cass Moreno out front. |
+| 19 | Bloopy Labs stakeout | Accept **Daphne Rourke**'s nighttime taggers mission inside Bloopy Labs, wait in a car across the street from 7:00 PM (taggers arrive 7:30–10:00 PM), tail their SUV to the tall eastern-edge tower on Polk St, and take a **Point and shoot** photo of their parked SUV. | Earns a **$1,000 bonus** and **100 pts**; extra points for photographing the taggers (**+100 pts**) and connecting to a tagger's phone with **Cracker** to acquire their name (**+100 pts**). Last goal: the city is yours. |
 
 ### Milestones and unlocks
 The *Completed events*, *Apps and unlocks* and *Friendships* sections of Life Coach light up for:

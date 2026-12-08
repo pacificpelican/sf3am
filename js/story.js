@@ -4,7 +4,7 @@ import { G, bus, RNG, hashStr, rng } from './core.js';
 import { setObjective } from './ui.js';
 import { fillText, ensureDaily } from './apps/news.js';
 
-const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 4 });
+const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 5 });
 let checkT = 0, objT = 0, lastText = '', mural = null;
 
 const dist = (x, z) => Math.hypot(x - G.player.pos.x, z - G.player.pos.z);
@@ -100,6 +100,16 @@ const STEPS = [
     },
     done: () => (G.state.flags.races?.done?.open_road_run || 0) > 0,
   },
+  {
+    id: 'bloopy_taggers', text: 'Talk to Daphne Rourke at Bloopy Labs about the nighttime taggers, stake out the street in a car after 7 PM, follow their SUV to the east edge, and photograph their car.',
+    target() {
+      const t = G.mods.taggers?.goalTarget?.();
+      if (t) return t;
+      const d = door('bloopy_labs');
+      return d && { x: d.x, z: d.z, name: 'Bloopy Labs · Daphne Rourke' };
+    },
+    done: () => !!G.state.flags.bloopyTaggers?.done,
+  },
 ];
 const SHELTER_LIBRARY = ['dog_shelter', 'golden_sun_library'];
 const isShelterOrLibrary = b => !!b && SHELTER_LIBRARY.includes(b.key);
@@ -157,6 +167,10 @@ function migrateGoals(s) {
     if (s.step > nightIndex) s.step = nightIndex;
     if (s.explored) s.nightlife = true;
     s.goalsVersion = 4;
+  }
+  if (s.goalsVersion < 5) {
+    // v5 appended the Bloopy Labs nighttime taggers stakeout as goal #19 (index 18).
+    s.goalsVersion = 5;
   }
   return s;
 }
