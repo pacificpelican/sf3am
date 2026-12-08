@@ -1,0 +1,355 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img" aria-labelledby="t d">
+  <title id="t">SF3AM</title>
+  <desc id="d">A twilight San Francisco scene framed in a rounded badge: Twin Peaks and Sutro Tower rising above layered fog, distant eastern skyline and Bay Bridge lights, Japantown Peace Pagoda, shaded Haight and Painted Ladies Victorians, cypress silhouettes, and a green-and-cream Market Street streetcar, beside the word SF3AM.</desc>
+  <defs>
+    <!-- Card background subtle warm paper gradient -->
+    <linearGradient id="cardBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f9f5ec"/>
+      <stop offset="1" stop-color="#efe8da"/>
+    </linearGradient>
+
+    <!-- Twilight 3am / dusk sky inspired by SanFranciscoNight.jpg -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1633"/>
+      <stop offset=".38" stop-color="#1e2d57"/>
+      <stop offset=".68" stop-color="#4e4b73"/>
+      <stop offset=".88" stop-color="#b46b68"/>
+      <stop offset="1" stop-color="#f0a870"/>
+    </linearGradient>
+
+    <!-- Soft warm city/horizon glow behind the distant east skyline -->
+    <radialGradient id="eastGlow" cx=".76" cy=".58" r=".45">
+      <stop offset="0" stop-color="#ffd58f" stop-opacity=".68"/>
+      <stop offset=".42" stop-color="#e88a64" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#1e2d57" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Soft radial glow for the crescent moon -->
+    <radialGradient id="moonGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff0cc" stop-opacity=".35"/>
+      <stop offset=".55" stop-color="#ffe7b5" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#ffe7b5" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle cool blue rim glow around Twin Peaks Tower -->
+    <radialGradient id="towerGlow" cx=".34" cy=".36" r=".28">
+      <stop offset="0" stop-color="#7ec4ff" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#1e2d57" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Distant east bay / ridge -->
+    <linearGradient id="farHill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f466e"/>
+      <stop offset="1" stop-color="#272e50"/>
+    </linearGradient>
+
+    <!-- Twin Peaks slope -->
+    <linearGradient id="midHill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#283559"/>
+      <stop offset=".55" stop-color="#1c2745"/>
+      <stop offset="1" stop-color="#151d36"/>
+    </linearGradient>
+
+    <!-- Foreground Alamo / Haight hillside -->
+    <linearGradient id="nearHill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#244247"/>
+      <stop offset="1" stop-color="#15262e"/>
+    </linearGradient>
+
+    <!-- Translucent coastal fog ribbons -->
+    <linearGradient id="fogA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7e6d6" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#c9d2e8" stop-opacity=".06"/>
+    </linearGradient>
+    <linearGradient id="fogB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8edf8" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#8fa4c9" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Street surface & headlight beam -->
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2338"/>
+      <stop offset="1" stop-color="#101524"/>
+    </linearGradient>
+    <linearGradient id="headlight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffe7a3" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Streetcar subtle vertical shading -->
+    <linearGradient id="tramGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e7552"/>
+      <stop offset="1" stop-color="#1a4731"/>
+    </linearGradient>
+    <linearGradient id="tramCream" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6eed8"/>
+      <stop offset="1" stop-color="#dfd3b4"/>
+    </linearGradient>
+
+    <!-- Victorian facade subtle shading -->
+    <linearGradient id="vicBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4e6796"/>
+      <stop offset=".68" stop-color="#3c527d"/>
+      <stop offset="1" stop-color="#2a3a5c"/>
+    </linearGradient>
+    <linearGradient id="vicRose" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c47e74"/>
+      <stop offset=".68" stop-color="#a6645d"/>
+      <stop offset="1" stop-color="#7c4744"/>
+    </linearGradient>
+    <linearGradient id="vicOchre" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d4a66a"/>
+      <stop offset=".68" stop-color="#b48650"/>
+      <stop offset="1" stop-color="#876138"/>
+    </linearGradient>
+
+    <!-- Badge inner vignette -->
+    <radialGradient id="vignette" cx=".5" cy=".46" r=".62">
+      <stop offset=".7" stop-color="#0a1024" stop-opacity="0"/>
+      <stop offset="1" stop-color="#090f22" stop-opacity=".32"/>
+    </radialGradient>
+
+    <clipPath id="c"><rect x="14" y="14" width="232" height="232" rx="44"/></clipPath>
+  </defs>
+
+  <!-- Outer card -->
+  <rect width="640" height="260" rx="30" fill="url(#cardBg)"/>
+  <rect x="1" y="1" width="638" height="258" rx="29" fill="none" stroke="#e2d9c8" stroke-width="1.2"/>
+
+  <!-- Rounded-square scene badge -->
+  <g clip-path="url(#c)">
+    <!-- Sky & atmospheric glows -->
+    <rect x="14" y="14" width="232" height="232" fill="url(#sky)"/>
+    <rect x="14" y="14" width="232" height="232" fill="url(#eastGlow)"/>
+    <rect x="14" y="14" width="232" height="232" fill="url(#towerGlow)"/>
+
+    <!-- Subtle stars & crescent moon -->
+    <g fill="#fff2d6">
+      <circle cx="44" cy="40" r="1.1" opacity=".85"/>
+      <circle cx="72" cy="28" r=".8" opacity=".65"/>
+      <circle cx="112" cy="48" r="1" opacity=".75"/>
+      <circle cx="144" cy="30" r=".9" opacity=".7"/>
+      <circle cx="164" cy="56" r=".8" opacity=".55"/>
+      <circle cx="222" cy="38" r="1.1" opacity=".8"/>
+      <circle cx="232" cy="68" r=".8" opacity=".55"/>
+    </g>
+    <g transform="translate(194 52)">
+      <circle r="17" fill="url(#moonGlow)"/>
+      <path d="M2.6 -8.1 A8.5 8.5 0 1 0 7.9 3.1 A7.1 7.1 0 1 1 2.6 -8.1 Z" fill="#fff0cc"/>
+    </g>
+
+    <!-- Distant eastern skyline (out east of the map: Transamerica Pyramid, slim tower, Bay Bridge hint) -->
+    <g fill="#2e355c" opacity=".82">
+      <!-- Distant Bay Bridge towers & catenary -->
+      <path d="M196 146 V125 M218 146 V125 M184 143 Q196 128 207 139 Q218 128 232 141" stroke="#3c4570" stroke-width="1.3" fill="none"/>
+      <path d="M182 143 H246" stroke="#3c4570" stroke-width="1.5"/>
+      <!-- Tiny warm Bay Bridge string lights -->
+      <g fill="#ffd28a" opacity=".7">
+        <circle cx="196" cy="127" r=".8"/><circle cx="218" cy="127" r=".8"/>
+        <circle cx="190" cy="138" r=".6"/><circle cx="202" cy="136" r=".6"/><circle cx="207" cy="139" r=".6"/><circle cx="213" cy="136" r=".6"/><circle cx="225" cy="138" r=".6"/>
+      </g>
+      <!-- Transamerica Pyramid & downtown / SoMa east towers -->
+      <path d="M150 148 L156 108 L162 148Z"/>
+      <rect x="139" y="128" width="9" height="22" rx=".5"/>
+      <rect x="164" y="122" width="10" height="28" rx=".5"/>
+      <path d="M177 148 V106 C177 102 184 102 184 106 V148Z"/>
+      <rect x="186" y="130" width="9" height="18" rx=".5"/>
+      <rect x="226" y="126" width="12" height="24" rx=".5"/>
+    </g>
+    <!-- Soft lit crown & distant downtown window sparkles -->
+    <g fill="#ffe0a6" opacity=".62">
+      <rect x="178.5" y="106" width="4" height="3" rx="1"/>
+      <rect x="166" y="126" width="2" height="1.2"/><rect x="170" y="130" width="2" height="1.2"/>
+      <rect x="141" y="132" width="2" height="1.2"/><rect x="179" y="116" width="2.5" height="1.2"/>
+      <rect x="179" y="123" width="2.5" height="1.2"/><rect x="155" y="126" width="2" height="1.2"/>
+      <rect x="229" y="131" width="2" height="1.2"/><rect x="233" y="135" width="2" height="1.2"/>
+    </g>
+
+    <!-- Distant southern/eastern ridge -->
+    <path d="M14 150 C52 136 96 144 136 146 C176 148 214 140 246 144 V178 H14Z" fill="url(#farHill)"/>
+
+    <!-- First soft fog layer drifting across the valley -->
+    <path d="M14 146 C48 136 78 150 116 144 C154 138 188 150 222 142 C234 140 241 141 246 142 V162 C206 156 172 166 132 160 C92 154 52 164 14 158Z" fill="url(#fogA)"/>
+
+    <!-- Twin Peaks ridge (left-center) -->
+    <path d="M14 166 C34 154 54 130 82 126 C106 123 128 144 158 156 C188 166 218 160 246 164 V206 H14Z" fill="url(#midHill)"/>
+    <!-- Subtle twilight rim highlight along Twin Peaks crest -->
+    <path d="M30 156 C52 138 64 128 82 126 C104 124 124 141 150 153" fill="none" stroke="#8aa8d6" stroke-width="1.1" opacity=".32"/>
+
+    <!-- Twin Peaks / Sutro Tower (iconic waisted silhouette from in-game & art/ painted tower) -->
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <!-- Outer red-white structural silhouette with Sutro Tower's signature pinched waist -->
+      <path d="M70.5 130 Q78.5 92 76.5 68 M93.5 130 Q85.5 92 87.5 68 M82 129 V68" stroke="#222e52" stroke-width="2.4" fill="none"/>
+      <!-- Subtle cool-blue illuminated rim (echoing Twin Peaks painted artwork) -->
+      <path d="M70.5 130 Q78.5 92 76.5 68 M81.5 129 V68" stroke="#84c8ff" stroke-width="1" opacity=".68" fill="none"/>
+      <!-- Characteristic waisted truss platforms & red/white band accents -->
+      <path d="M73.5 114 H90.5 M76 96 H88 M76.8 81 H87.2 M73.5 68 H90.5" stroke="#c85342" stroke-width="1.8" fill="none"/>
+      <path d="M75 105 H89 M76.5 88.5 H87.5" stroke="#efe8de" stroke-width="1.2" opacity=".78" fill="none"/>
+      <!-- Three top antennae masts -->
+      <path d="M76.5 68 V49 M82 68 V44 M87.5 68 V51" stroke="#b9cceb" stroke-width="1.3" fill="none"/>
+      <!-- Glowing red aviation beacons -->
+      <circle cx="76.5" cy="49" r="3" fill="#ff5a45" opacity=".28"/>
+      <circle cx="82" cy="44" r="3.4" fill="#ff5a45" opacity=".34"/>
+      <circle cx="87.5" cy="51" r="2.8" fill="#ff5a45" opacity=".28"/>
+      <circle cx="76.5" cy="49" r="1.1" fill="#ff7661"/>
+      <circle cx="82" cy="44" r="1.2" fill="#ff8470"/>
+      <circle cx="87.5" cy="51" r="1.1" fill="#ff7661"/>
+    </g>
+
+    <!-- Midground Japantown Peace Pagoda nestled in the valley -->
+    <g transform="translate(154 156)">
+      <!-- Subtle pedestal -->
+      <rect x="-7" y="14" width="14" height="6" fill="#2c3554"/>
+      <!-- 5 stepped curved pagoda tiers with light/shadow faces -->
+      <path d="M-9 14 Q0 11 9 14 L6 11 H-6Z" fill="#d9d2c7"/>
+      <rect x="-4.5" y="7" width="9" height="4" fill="#9ea6be"/>
+      <path d="M-8 7 Q0 4.5 8 7 L5.5 4.5 H-5.5Z" fill="#dfd8cd"/>
+      <rect x="-3.8" y="1" width="7.6" height="3.5" fill="#9ea6be"/>
+      <path d="M-7 1 Q0 -1.5 7 1 L4.8 -1.5 H-4.8Z" fill="#e5dfd5"/>
+      <rect x="-3" y="-4.5" width="6" height="3" fill="#9ea6be"/>
+      <path d="M-5.5 -4.5 Q0 -6.8 5.5 -4.5 L3.6 -6.8 H-3.6Z" fill="#ece6dc"/>
+      <path d="M0 -6.8 V-14" stroke="#e9c88c" stroke-width="1.2" stroke-linecap="round"/>
+      <circle cx="0" cy="-10.5" r="1.3" fill="#f2d699"/>
+    </g>
+
+    <!-- Second soft fog wisp between Twin Peaks and the foreground neighborhood -->
+    <path d="M14 170 C54 160 88 174 134 166 C174 160 212 172 246 164 V182 C204 176 166 184 126 178 C84 172 48 182 14 178Z" fill="url(#fogB)"/>
+
+    <!-- Foreground Alamo / Haight hillside -->
+    <path d="M14 186 C64 172 114 178 166 172 C204 168 228 174 246 178 V216 H14Z" fill="url(#nearHill)"/>
+
+    <!-- Shaded Painted Ladies / Haight-Ashbury Victorian row (inspired by SanFranciscoHaightAshbury.jpg & Alamo Square) -->
+    <g>
+      <!-- Victorian 1: Deep Haight Blue (left) -->
+      <rect x="46" y="158" width="26" height="46" fill="url(#vicBlue)"/>
+      <path d="M45 159 L59 147 L73 159Z" fill="#253454"/>
+      <rect x="45" y="158" width="28" height="2.6" fill="#9bb0d1" opacity=".7"/>
+      <!-- Bay window projection -->
+      <rect x="50" y="164" width="14" height="32" fill="#465e8c"/>
+      <rect x="64" y="164" width="4" height="32" fill="#23314f" opacity=".6"/>
+      <!-- Warm lit & cool windows -->
+      <rect x="52" y="167" width="4.2" height="8" rx=".6" fill="#ffd98c"/>
+      <rect x="58" y="167" width="4.2" height="8" rx=".6" fill="#ffd98c" opacity=".88"/>
+      <rect x="52" y="180" width="4.2" height="8" rx=".6" fill="#89a7cc" opacity=".45"/>
+      <rect x="58" y="180" width="4.2" height="8" rx=".6" fill="#ffd98c" opacity=".82"/>
+      <!-- Porch door -->
+      <rect x="65" y="191" width="5" height="12" rx=".8" fill="#18233d"/>
+
+      <!-- Victorian 2: Dusky Rose (center) -->
+      <rect x="74" y="154" width="27" height="50" fill="url(#vicRose)"/>
+      <path d="M73 155 L87.5 142 L102 155Z" fill="#5e3336"/>
+      <rect x="73" y="154" width="29" height="2.6" fill="#f0d9cd" opacity=".75"/>
+      <rect x="78" y="160" width="15" height="36" fill="#b8736a"/>
+      <rect x="93" y="160" width="4" height="36" fill="#5e3336" opacity=".55"/>
+      <rect x="80" y="163" width="4.5" height="8.5" rx=".6" fill="#ffe19e"/>
+      <rect x="86.5" y="163" width="4.5" height="8.5" rx=".6" fill="#ffe19e" opacity=".9"/>
+      <rect x="80" y="176" width="4.5" height="8.5" rx=".6" fill="#ffd280" opacity=".75"/>
+      <rect x="86.5" y="176" width="4.5" height="8.5" rx=".6" fill="#3a293a" opacity=".5"/>
+      <rect x="94" y="190" width="5" height="13" rx=".8" fill="#2e1b24"/>
+
+      <!-- Victorian 3: Warm Ochre (right) -->
+      <rect x="103" y="161" width="25" height="43" fill="url(#vicOchre)"/>
+      <path d="M102 162 L115.5 151 L129 162Z" fill="#593f27"/>
+      <rect x="102" y="161" width="27" height="2.4" fill="#f5e7cf" opacity=".7"/>
+      <rect x="107" y="166" width="13.5" height="31" fill="#c7995e"/>
+      <rect x="120.5" y="166" width="3.5" height="31" fill="#634528" opacity=".55"/>
+      <rect x="109" y="169" width="4" height="7.5" rx=".6" fill="#3e364a" opacity=".55"/>
+      <rect x="114.8" y="169" width="4" height="7.5" rx=".6" fill="#ffe19e"/>
+      <rect x="109" y="181" width="4" height="7.5" rx=".6" fill="#ffe19e" opacity=".88"/>
+      <rect x="114.8" y="181" width="4" height="7.5" rx=".6" fill="#ffe19e" opacity=".7"/>
+    </g>
+
+    <!-- Framing Golden Gate Park / Twin Peaks Monterey cypress silhouettes (echoing SanFranciscoNight.jpg) -->
+    <g fill="#0e1b26">
+      <!-- Left cypress clump -->
+      <path d="M14 206 V134 C22 132 30 138 34 146 C40 144 45 150 43 158 C48 162 47 170 40 174 C44 180 42 192 36 206Z"/>
+      <ellipse cx="26" cy="144" rx="14" ry="8" fill="#172d38" opacity=".6"/>
+      <ellipse cx="32" cy="162" rx="11" ry="6" fill="#172d38" opacity=".5"/>
+      <!-- Right cypress silhouette -->
+      <path d="M246 206 V142 C236 140 227 146 224 155 C216 154 212 162 215 170 C208 174 209 184 216 189 C212 194 214 200 220 206Z"/>
+      <ellipse cx="234" cy="154" rx="13" ry="7" fill="#172d38" opacity=".55"/>
+    </g>
+
+    <!-- Market Street foreground & overhead trolley wire -->
+    <rect x="14" y="202" width="232" height="44" fill="url(#road)"/>
+    <!-- Curb highlight -->
+    <path d="M14 202 H246" stroke="#4d5c78" stroke-width="1.2" opacity=".6"/>
+    <!-- Steel streetcar rails with subtle warm reflection under the car -->
+    <path d="M14 227 H246" stroke="#536582" stroke-width="1" opacity=".55"/>
+    <path d="M104 227 H232" stroke="#ffd98c" stroke-width="1" opacity=".28"/>
+    <path d="M14 232 H246" stroke="#36435c" stroke-width="1.2" opacity=".7"/>
+    <path d="M196 232 H242" stroke="#ffd98c" stroke-width="1" opacity=".22"/>
+    <!-- Overhead catenary wire -->
+    <path d="M14 184 H246" stroke="#182036" stroke-width="1" opacity=".75"/>
+
+    <!-- Subtle streetlamp glow on the left -->
+    <g>
+      <path d="M40 202 V176" stroke="#26314a" stroke-width="2"/>
+      <circle cx="40" cy="175" r="9" fill="#ffd98c" opacity=".18"/>
+      <circle cx="40" cy="175" r="2.2" fill="#fff0c4"/>
+    </g>
+
+    <!-- Warm streetcar headlight cone -->
+    <path d="M204 214 L246 206 V231 L204 221Z" fill="url(#headlight)"/>
+
+    <!-- F-Market Green & Cream Streetcar (#1051 style from SanFranciscoStreetcar.jpg) -->
+    <g>
+      <!-- Subtle drop shadow on road -->
+      <ellipse cx="152" cy="227" rx="54" ry="4" fill="#070a14" opacity=".65"/>
+      <!-- Trolley pole to overhead wire -->
+      <path d="M146 197 L126 184" stroke="#1b243b" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="126" cy="184" r="1.4" fill="#d4a66a"/>
+      <!-- Roof monitor / ventilation -->
+      <rect x="116" y="193.5" width="70" height="4" rx="2" fill="#1e5439"/>
+      <!-- Main body: forest green roof cap, cream upper band, forest green lower body -->
+      <rect x="100" y="196" width="106" height="27" rx="7" fill="url(#tramGreen)"/>
+      <path d="M100 203.5 C100 200 102.5 198.2 106 198.2 H200 C203.5 198.2 206 200 206 203.5 V208 H100Z" fill="url(#tramCream)"/>
+      <!-- Green roof cap highlight (echoing #1051 in SanFranciscoStreetcar.jpg) -->
+      <path d="M107 196.8 H199" stroke="#499b70" stroke-width="1.1" opacity=".65" stroke-linecap="round"/>
+      <!-- Cream pinstripe along lower side -->
+      <path d="M101 215.5 H205" stroke="#efe6cc" stroke-width="1.4" opacity=".85"/>
+      <!-- Subtle bottom skirt shadow -->
+      <path d="M102 220 H204 C204 222 202 223 199 223 H107 C104 223 102 222 102 220Z" fill="#102b1e" opacity=".75"/>
+      <!-- Small oval clerestory windows (signature PCC streetcar detail) -->
+      <g fill="#ffe29c" opacity=".9">
+        <rect x="110" y="199" width="8" height="3" rx="1.5"/>
+        <rect x="122" y="199" width="8" height="3" rx="1.5"/>
+        <rect x="134" y="199" width="8" height="3" rx="1.5"/>
+        <rect x="146" y="199" width="8" height="3" rx="1.5"/>
+        <rect x="158" y="199" width="8" height="3" rx="1.5"/>
+        <rect x="170" y="199" width="8" height="3" rx="1.5"/>
+        <rect x="182" y="199" width="8" height="3" rx="1.5"/>
+      </g>
+      <!-- Main passenger windows with warm interior glow -->
+      <g>
+        <rect x="108" y="205" width="12" height="8" rx="1.4" fill="#ffdf94"/>
+        <rect x="123" y="205" width="12" height="8" rx="1.4" fill="#ffd478"/>
+        <rect x="138" y="205" width="12" height="8" rx="1.4" fill="#ffdf94"/>
+        <rect x="153" y="205" width="12" height="8" rx="1.4" fill="#ffd478"/>
+        <rect x="168" y="205" width="12" height="8" rx="1.4" fill="#ffdf94"/>
+        <rect x="183" y="205" width="13" height="8" rx="1.4" fill="#ffe7ad"/>
+        <!-- Subtle window mullions -->
+        <path d="M108 209 H120 M123 209 H135 M138 209 H150 M153 209 H165 M168 209 H180 M183 209 H196" stroke="#23573d" stroke-width=".8" opacity=".45"/>
+      </g>
+      <!-- Headlight & fender -->
+      <circle cx="204.5" cy="217.5" r="2.6" fill="#fff3cc"/>
+      <circle cx="204.5" cy="217.5" r="1.4" fill="#ffffff"/>
+      <!-- Wheels -->
+      <circle cx="118" cy="224.5" r="3.8" fill="#131929"/>
+      <circle cx="127" cy="224.5" r="3.8" fill="#131929"/>
+      <circle cx="180" cy="224.5" r="3.8" fill="#131929"/>
+      <circle cx="189" cy="224.5" r="3.8" fill="#131929"/>
+    </g>
+
+    <!-- Subtle inner vignette & rim highlight inside the badge -->
+    <rect x="14" y="14" width="232" height="232" fill="url(#vignette)"/>
+    <rect x="14.75" y="14.75" width="230.5" height="230.5" rx="43.25" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.5"/>
+  </g>
+
+  <!-- Wordmark (matching sf3am-logo-alt.svg typography & proportions) -->
+  <g font-family="'Trebuchet MS','Segoe UI',system-ui,sans-serif" font-weight="800">
+    <text x="272" y="140" font-size="96" fill="#162244" letter-spacing="2">SF<tspan fill="#d9532f">3</tspan>AM</text>
+    <text x="276" y="186" font-size="22" fill="#2e5c7a" letter-spacing="6" font-weight="600">AN OPEN-WORLD GAME</text>
+    <text x="276" y="214" font-size="15" fill="#6b5c7d" letter-spacing="2" font-weight="500">by Daniel McKeown</text>
+  </g>
+</svg>

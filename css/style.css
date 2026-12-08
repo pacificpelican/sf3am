@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #heldbar{position:absolute;top:calc(100px + var(--safe-t));right:calc(10px + var(--safe-r));background:var(--glass);border-radius:12px;padding:6px 10px;font-size:13px;display:flex;gap:8px;align-items:center}
 #heldbar svg,#heldbar img{width:28px;height:28px}
 #speedo{position:absolute;left:50%;bottom:calc(16px + var(--safe-b));transform:translateX(-50%);background:var(--glass);border-radius:14px;padding:6px 14px;font-weight:800;font-size:18px;color:var(--amber)}
-#race-hud{position:absolute;top:calc(100px + var(--safe-t));left:50%;transform:translateX(-50%);background:rgba(12,8,24,.18);padding:8px 18px;border-radius:14px;font-weight:800;text-align:center;min-width:220px;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.6)}
+#race-hud{position:absolute;top:calc(100px + var(--safe-t));left:50%;transform:translateX(-50%);background:rgba(12,8,24,.18);padding:8px 18px;border-radius:14px;font-weight:800;text-align:center;min-width:220px;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 5px rgba(0,0,0,.42)}
 
 /* controller */
 #controller{position:absolute;left:0;right:0;bottom:0;height:0}

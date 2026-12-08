@@ -66,7 +66,7 @@ header img{height:70px;border-radius:10px}h1{margin:0;color:#4b2188;font-size:22
 .meta{color:#666;font-size:12px}table{width:100%;border-collapse:collapse}td{padding:4px 6px;border-bottom:1px solid #eee}td:last-child{text-align:right}
 .line{margin:4px 0}.line b{color:#4b2188}footer{margin-top:30px;border-top:1px solid #ccc;padding-top:8px;font-size:12px;color:#555}
 @media print{body{margin:0}}${css}</style></head><body>
-<header><img src="${new URL('art/sf3am-logo.svg', location.href).href}" alt="SF3AM"><div><h1>${esc(title)}</h1>
+<header><img src="${new URL('art/sf3am-logo-twilight.svg', location.href).href}" alt="SF3AM"><div><h1>${esc(title)}</h1>
 <div class="meta">Player: ${esc(who)} · Session: Day ${G.clock.day}, ${clockText()} · Generated ${esc(stamp())}</div></div></header>
 ${sections.map(s => `<h2>${esc(s.h)}</h2>${s.html}`).join('')}
 <footer>Created by ${CREDIT_NAME} <a href="${CREDIT_URL}">${CREDIT_URL}</a> · ${esc(stamp())}</footer>
@@ -168,7 +168,7 @@ const TAB_RENDER = {
     b.append(el('table', { class: 'kv' }, rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, String(v))))));
   },
   Credits(b) {
-    b.append(el('div', { style: 'text-align:center' }, el('img', { src: 'art/sf3am-logo.svg', alt: 'SF3AM', style: 'width:78%;border-radius:12px' }),
+    b.append(el('div', { style: 'text-align:center' }, el('img', { src: 'art/sf3am-logo-twilight.svg', alt: 'SF3AM', style: 'width:78%;border-radius:12px' }),
       el('p', {}, 'A game by ', el('a', { href: CREDIT_URL, target: '_blank', rel: 'noopener' }, CREDIT_NAME)),
       el('p', { class: 'fine' }, 'Built to the ', el('a', { href: STUDIO_URL, target: '_blank', rel: 'noopener' }, 'Alta Redwood'), ' standards for game design.'),
       el('p', { class: 'fine' }, 'Created in 2026 in Washington state.'),
