@@ -111,6 +111,61 @@ test('Scaffold lists channels in order and plays Detroit Fire', async ({ page })
   expect(errors).toEqual([]);
 });
 
+test('LA Pride and Bruxelles Central accept AI DJ sequencer cues without altering DJEngine', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (/^\[sf3am\]/.test(message.text())) errors.push(message.text());
+  });
+  await serveGameAssets(page);
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 30_000 });
+  await page.evaluate(() => { window.SF3AM.renderer.render = () => {}; });
+  await page.getByRole('button', { name: 'Phone', exact: true }).click();
+  await page.getByRole('button', { name: /Scaffold/ }).click();
+
+  await page.evaluate(async () => {
+    const { ai } = await import('/js/ai.js');
+    const { storage } = await import('/js/storage.js');
+    storage.aiTier = 'Test AI';
+    const original = ai.chat;
+    ai.chat = opts => {
+      if (opts.system.includes('LA Pride')) {
+        return Promise.resolve({ text: JSON.stringify({ tracks: [{
+          title: 'Sunset Crossover', artist: 'Lola Vega', key: 'A', bpm: 125, mood: 'bright',
+          mix: {
+            arc: 'peakHour',
+            cues: [
+              { bar: 1, action: 'timbre', value: 0.2 },
+              { bar: 12, action: 'style', value: 'trance' },
+              { bar: 16, action: 'drop' },
+              { bar: 24, action: 'style', value: 'house' },
+            ],
+          },
+        }] }) });
+      }
+      return original(opts);
+    };
+  });
+
+  await page.getByRole('button', { name: /LA Pride/ }).click();
+  await expect(page.locator('.sc-meta')).toContainText('generated live');
+  const audible = () => page.evaluate(async () => {
+    const { nowPlaying } = await import('/js/music/scaffold.js');
+    return nowPlaying().level?.all ?? 0;
+  });
+  await expect.poll(audible, { timeout: 8000 }).toBeGreaterThan(0.05);
+
+  await page.getByRole('button', { name: '⏭ Next', exact: true }).click();
+  await expect(page.locator('.sc-title')).toHaveText('Sunset Crossover');
+  await expect(page.locator('.sc-meta')).toContainText('A minor · peak hour · crossover · 125 BPM · ✨ AI-written');
+
+  await page.getByRole('button', { name: /Bruxelles Central/ }).click();
+  await expect(page.locator('.sc-meta')).toContainText('BPM');
+  await expect.poll(audible, { timeout: 8000 }).toBeGreaterThan(0.05);
+  expect(errors).toEqual([]);
+});
+
 test('The Pipeline reads local feeds, plays AI commentary, and stops when switching stations', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

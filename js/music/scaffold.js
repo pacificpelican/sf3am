@@ -8,6 +8,7 @@ import { JazzEngine, FORMS } from './jazz.js';
 import { PortlandJazzEngine, GROOVES, LEADS, PROGRESSIONS, parseProgression } from './portland.js';
 import { NewarkEngine, NEWARK_BARS, BEAT_CHOICES, makeBeat } from './newark.js';
 import { DetroitEngine, DETROIT_STYLES, DETROIT_CHOICES, makeTrackSpec } from './detroit.js';
+import { makeClubMix, stepClubMix, clubMixPrompt, timbreAt } from './clubmix.js';
 import { Pipeline } from './pipeline.js';
 import { Literature } from './literature.js';
 
@@ -86,7 +87,8 @@ const PORTLAND_MOTIFS = [
   [0, 1, 3, 5, 4], [4, 2, 1, 0, 2], [0, 2, 1, 4, 3],
 ];
 
-const S = { channel: DEFAULT_CHANNEL, volume: 0.8, engine: null, engineChannel: null, track: null, queue: [], startBar: 0, dropped: new Set(), level: -1, fetching: false, coolUntil: 0, clubActive: false };
+const S = { channel: DEFAULT_CHANNEL, volume: 0.8, engine: null, engineChannel: null, track: null, queue: [], startBar: 0, dropped: new Set(), mixState: { fired: new Set(), overrideTimbre: null, lastBar: -1 }, level: -1, fetching: false, coolUntil: 0, clubActive: false };
+const isClubMix = ch => !!ch && (ch.id === 'lapride' || ch.id === 'bruxelles');
 const pipeline = new Pipeline();
 const literature = new Literature();
 const spokenStation = () => S.channel === 'pipeline' ? pipeline : S.channel === 'literature' ? literature : null;
@@ -127,6 +129,10 @@ function finishTrack(ch, t) {
     const [lo, hi] = DETROIT_STYLES[t.spec.style].bpm;
     t.bpm = t.ai ? Math.max(lo, Math.min(hi, t.bpm)) : rng.int(lo, hi);
     t.len = t.spec.bars;
+  } else if (isClubMix(ch)) {
+    t.mix = makeClubMix(t.id, ch, t, t.mix);
+    t.len = t.mix.len;
+    t.drops = null;
   } else { t.len = ch.len; t.drops = ch.drops; }
   return t;
 }
@@ -138,28 +144,33 @@ async function fetchAITracks(ch) {
     const isPortland = ch.engine === 'portland';
     const isNewark = ch.engine === 'newark';
     const isDetroit = ch.engine === 'detroit';
+    const isClub = isClubMix(ch);
     const beatFields = isNewark ? JSON.stringify(BEAT_CHOICES) : '';
     const beatExample = isNewark ? `,"beat":${JSON.stringify(Object.fromEntries(Object.entries(BEAT_CHOICES).map(([field, options]) => [field, options[0]])))}` : '';
     const detroitFields = isDetroit ? JSON.stringify(DETROIT_CHOICES) : '';
     const detroitExample = isDetroit ? `,"spec":${JSON.stringify(Object.fromEntries(Object.entries(DETROIT_CHOICES).map(([field, options]) => [field, options[0]])))}` : '';
     const prompt = isPortland
       ? `Compose 3 original modern jazz tracks for "${ch.name}" as {"tracks":[{"title":"2-4 words","artist":"made-up modern jazz artist or trio, not a real musician","key":"e.g. D or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy","groove":"nu-jazz|fusion80s|modal|waltz","lead":"flugel|vibes|flute|rhodes","chords":["4 to 8 modern jazz chord symbols like Dm11, G13, Cmaj9, A7alt"],"motif":[4 to 6 integer scale-degree steps between -3 and 5]}]}. Flavor: ${ch.blurb}`
-      : `Invent 3 new tracks for this channel as {"tracks":[{"title":"2-4 words","artist":"made-up artist, not a real musician","key":"e.g. A or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy"${beatExample}${detroitExample}}]}. Flavor: ${ch.blurb}`
-        + (isNewark ? ` For each beat object, choose one value per field from ${beatFields}. breakAt is the bar where the drums take over for four bars. Give all three tracks different pockets and different combinations of chop rhythm, sample source, and bass phrasing.` : '')
-        + (isDetroit ? ` For each spec object, choose one value per field from ${detroitFields}. Vary the styles across the 3 tracks (mostly techhouse/deephouse/electro, with occasional trance or hardstyle) and match BPM to the style.` : '');
+      : isClub
+        ? clubMixPrompt(ch)
+        : `Invent 3 new tracks for this channel as {"tracks":[{"title":"2-4 words","artist":"made-up artist, not a real musician","key":"e.g. A or Bb or F#","bpm":${ch.bpm[0]}-${ch.bpm[1]},"mood":"warm|bright|dark|dreamy"${beatExample}${detroitExample}}]}. Flavor: ${ch.blurb}`
+          + (isNewark ? ` For each beat object, choose one value per field from ${beatFields}. breakAt is the bar where the drums take over for four bars. Give all three tracks different pockets and different combinations of chop rhythm, sample source, and bass phrasing.` : '')
+          + (isDetroit ? ` For each spec object, choose one value per field from ${detroitFields}. Vary the styles across the 3 tracks (mostly techhouse/deephouse/electro, with occasional trance or hardstyle) and match BPM to the style.` : '');
     const res = await ai.chat({
       system: `You are the programmer of "${ch.name}", a fictional ${ch.genre} radio channel inside a San Francisco video game. Reply with JSON only.`,
       messages: [{ role: 'user', content: prompt }],
-      json: true, max_tokens: isPortland || isNewark || isDetroit ? 460 : 260, timeout: isPortland || isNewark || isDetroit ? 11000 : 9000,
+      json: true, max_tokens: isClub ? 680 : isPortland || isNewark || isDetroit ? 460 : 260, timeout: isClub ? 12000 : isPortland || isNewark || isDetroit ? 11000 : 9000,
     });
     if (S.channel !== ch.id) return;
     const j = res && ai.parseJSON(res.text);
+    const bpmLo = isClub ? Math.max(104, ch.bpm[0] - 6) : ch.bpm[0];
+    const bpmHi = isClub ? Math.min(148, ch.bpm[1] + 6) : ch.bpm[1];
     for (const x of (j && Array.isArray(j.tracks) ? j.tracks : [])) {
       const key = parseKey(x && x.key), bpm = Math.round(+(x && x.bpm));
       if (!x || typeof x.title !== 'string' || typeof x.artist !== 'string' || key == null || !Number.isFinite(bpm)) continue;
       const title = x.title.trim().slice(0, 40), artist = x.artist.trim().slice(0, 40);
       if (title.length < 2 || artist.length < 2) continue;
-      const base = { id: `${ch.id}:ai:${Math.floor(Math.random() * 1e9).toString(36)}`, title, artist, key, bpm: Math.max(ch.bpm[0], Math.min(ch.bpm[1], bpm)), timbre: MOOD_TIMBRE[x.mood] ?? 0.5, ai: true };
+      const base = { id: `${ch.id}:ai:${Math.floor(Math.random() * 1e9).toString(36)}`, title, artist, key, bpm: Math.max(bpmLo, Math.min(bpmHi, bpm)), timbre: MOOD_TIMBRE[x.mood] ?? 0.5, ai: true };
       if (isPortland) {
         if (GROOVES[x.groove]) base.groove = x.groove;
         if (LEADS.includes(x.lead)) base.lead = x.lead;
@@ -172,6 +183,7 @@ async function fetchAITracks(ch) {
       }
       if (isNewark) base.beat = x.beat;
       if (isDetroit) base.spec = x.spec;
+      if (isClub) base.mix = x.mix;
       S.queue.push(finishTrack(ch, base));
     }
   } catch { /* the local generator keeps the music going */ }
@@ -184,7 +196,7 @@ function nextTrackFor(ch) {
 }
 
 function applyTrack(e, ch, t, initial) {
-  S.track = t; S.dropped = new Set();
+  S.track = t; S.dropped = new Set(); S.mixState = { fired: new Set(), overrideTimbre: null, lastBar: -1 };
   if (ch.engine === 'jazz') {
     if (initial) { e.setKey(t.key); e.bpm = e.bpmNow = t.bpm; e.setTimbre(t.timbre); e.form = t.form; e.formStart = 0; }
     else e.setTrack({ key: t.key, bpm: t.bpm, timbre: t.timbre, form: t.form });
@@ -192,6 +204,12 @@ function applyTrack(e, ch, t, initial) {
     e.setTrack({ key: t.key, bpm: t.bpm, timbre: t.timbre, groove: t.groove, lead: t.lead, progression: t.progression, motif: t.motif, swing: t.swing }, initial);
   } else if (ch.engine === 'newark' || ch.engine === 'detroit') {
     e.setTrack(t, initial);
+  } else if (t.mix) {
+    e.setStyle(ch.engine, initial);
+    e.setKey(t.key, initial);
+    e.setBpm(t.bpm);
+    e.setTimbre(timbreAt(t.mix, 0, 'groove', 0));
+    if (initial) e.bpmNow = t.bpm;
   } else {
     e.setKey(t.key, initial); e.setBpm(t.bpm); e.setTimbre(t.timbre);
     if (initial) e.bpmNow = t.bpm;
@@ -274,7 +292,14 @@ export function update() {
   if (e.events) e.events.length = 0;
   const rb = e.bar - S.startBar, t = S.track;
   if (!t) return;
-  if (t.drops) for (const d of t.drops) if (!S.dropped.has(d) && rb >= d && e.phase === 'groove') { e.triggerDrop(); S.dropped.add(d); }
+  if (t.mix) {
+    if (rb >= 0 && rb !== S.mixState.lastBar) {
+      S.mixState.lastBar = rb;
+      stepClubMix(e, t.mix, rb, S.mixState);
+    }
+  } else if (t.drops) {
+    for (const d of t.drops) if (!S.dropped.has(d) && rb >= d && e.phase === 'groove') { e.triggerDrop(); S.dropped.add(d); }
+  }
   // Newark and Detroit queue the next track during their final bar so it lands on the next downbeat.
   if (rb >= t.len - (ch.engine === 'newark' || ch.engine === 'detroit' ? 1 : 0)) applyTrack(e, ch, nextTrackFor(ch), false);
 }
