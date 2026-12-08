@@ -121,7 +121,7 @@ async function boot() {
     step(0.4 + 0.55 * (i++ / MODULES.length), `Waking up ${name}…`);
     await new Promise(r => setTimeout(r, 10));
     try {
-      const mod = await import(`./${name}.js`);
+      const mod = await import(/* @vite-ignore */ `./${name}.js`);
       if (mod.init) await mod.init(G);
       G.mods[name] = mod;
     } catch (e) { console.warn(`[sf3am] module ${name} unavailable:`, e); }
