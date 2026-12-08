@@ -11,6 +11,7 @@ import { buildComedy } from './comedy.js';
 import { buildStartup } from './startup.js';
 import { buildGallery } from './gallery.js';
 import { buildOregonCoffee } from './oregon.js';
+import { buildNoodleHouse } from './noodle.js';
 import { hangPaintings, hangingFor } from './paintings.js';
 import { buildUniLibrary, buildMusicSchool, buildUniHall, buildSmoothie } from './campus.js';
 
@@ -247,7 +248,7 @@ export function registerBuiltins(reg) {
   R('home', buildApartment); R('apartment', (b, api) => (b.key === 'player_apartment' ? buildApartment(b, api) : buildLobby(b, api)));
   R('hotel', buildHotel); R('generic', buildGeneric);
   R('police', buildPolice); R('museum', buildMuseum); R('gym', buildGym);
-  R('gallery', buildGallery); R('oregon_coffee', buildOregonCoffee);
+  R('gallery', buildGallery); R('oregon_coffee', buildOregonCoffee); R('noodle_house', buildNoodleHouse);
   for (const k of ['shop', 'cafe', 'bakery', 'bookstore']) R(k, buildShop);
   R('pawn', buildPawn); R('electronics', buildElectronics);
   R('bar', buildBar); R('cardroom', buildCardroom); R('library', buildLibrary); R('comedy', buildComedy); R('startup', buildStartup);

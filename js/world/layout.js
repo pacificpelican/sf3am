@@ -114,7 +114,7 @@ export function buildLayout(cfg, terrain) {
   for (const s of cfg.specials) {
     if (s.free) continue;
     const near = s.near;
-    let cands = buildings.filter(b => !b.key && b.style !== 'painted_lady' && (!specialMinW[s.style] || b.w >= specialMinW[s.style]) && b.row !== 'W' && b.row !== 'E' && (!s.row || b.row === s.row));
+    let cands = buildings.filter(b => !b.key && b.style !== 'painted_lady' && (!specialMinW[s.style] || b.w >= specialMinW[s.style]) && (!s.row ? (b.row !== 'W' && b.row !== 'E') : b.row === s.row));
     if (s.style === 'victorian') cands = cands.filter(b => b.style === 'victorian');
     if (s.style === 'industrial') cands = s.mural ? cands.filter(b => b.w >= 20) : cands.filter(b => b.style === 'industrial' && b.w >= 20);
     if (s.style === 'club' || s.style === 'garage') cands = cands.filter(b => b.style === 'industrial' || b.style === 'apartment' || b.style === 'tower' || b.style === 'shop');
@@ -126,6 +126,7 @@ export function buildLayout(cfg, terrain) {
   function applySpecial(b, s) {
     const r = new RNG(hash2(b.x | 0, b.z | 0, 4) * 4e9 >>> 0);
     b.key = s.key; b.name = s.name; b.signText = s.sign; b.interior = s.interior; b.type = s.type; b.enterable = !!s.enterable;
+    if (s.signStyle) b.signStyle = s.signStyle;
     if (s.shopKind) b.shopKind = s.shopKind;
     if (s.mural) b.mural = { ...s.mural };
     if (s.murals) b.murals = s.murals.map(m => ({ ...m }));

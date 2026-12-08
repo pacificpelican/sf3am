@@ -245,13 +245,75 @@ export const SIGN_STYLES = {
   bar: [['#2a1c14', '#f3c46a'], ['#1d2a22', '#f6e7b8']], pawn: [['#f2c230', '#201a10']], library: [['#efe4c8', '#3a2f55']],
   hotel: [['#2b1d44', '#f6c36a']], club: [['#0b0715', '#ff9a3c', true]], electronics: [['#0d2a33', '#6fe8ff', true]], police: [['#1d2a52', '#f4f6ff']],
   cafe: [['#f3e7d0', '#6a3b20'], ['#3a5a4a', '#fff4d8']], museum: [['#e8dcc4', '#2f3d5e']], shelter: [['#d8e8c8', '#3a5a2a']], gym: [['#222233', '#ffd24a']],
-  apartment: [['#d9d2e6', '#3a2f55']], comedy: [['#1a0a2a', '#ffd23c', true]], startup: [['#1d4ed8', '#ffffff', true]], default: [['#f3e1c4', '#4a3470']],
+  apartment: [['#d9d2e6', '#3a2f55']], comedy: [['#1a0a2a', '#ffd23c', true]], startup: [['#1d4ed8', '#ffffff', true]], snake: [['#12231b', '#f2c24a', true]], default: [['#f3e1c4', '#4a3470']],
 };
+
+export function drawSnakeLogo(g, cx, cy, r) {
+  g.save();
+  g.translate(cx, cy);
+  // Subtle dark jade medallion backing
+  g.fillStyle = '#0a1610';
+  g.beginPath(); g.arc(0, 0, r * 0.96, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#f2c24a'; g.lineWidth = Math.max(1.2, r * 0.09); g.stroke();
+  // Coiled emerald S-body
+  g.strokeStyle = '#38c97a'; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.lineWidth = Math.max(2.2, r * 0.28);
+  g.beginPath();
+  g.moveTo(r * 0.42, r * 0.56);
+  g.bezierCurveTo(-r * 0.65, r * 0.62, -r * 0.58, r * 0.05, r * 0.12, r * 0.06);
+  g.bezierCurveTo(r * 0.68, r * 0.07, r * 0.48, -r * 0.46, -r * 0.06, -r * 0.34);
+  g.stroke();
+  // Gold belly highlight
+  g.strokeStyle = '#9ff0b8'; g.lineWidth = Math.max(0.8, r * 0.08); g.stroke();
+  // Head
+  g.fillStyle = '#2db86b';
+  g.beginPath(); g.ellipse(-r * 0.14, -r * 0.34, r * 0.25, r * 0.17, -0.2, 0, Math.PI * 2); g.fill();
+  // Eye
+  g.fillStyle = '#ffd94a';
+  g.beginPath(); g.arc(-r * 0.18, -r * 0.38, Math.max(1, r * 0.065), 0, Math.PI * 2); g.fill();
+  // Forked red tongue
+  g.strokeStyle = '#ff4d4d'; g.lineWidth = Math.max(1, r * 0.07);
+  g.beginPath();
+  g.moveTo(-r * 0.36, -r * 0.31); g.lineTo(-r * 0.56, -r * 0.27);
+  g.moveTo(-r * 0.56, -r * 0.27); g.lineTo(-r * 0.68, -r * 0.36);
+  g.moveTo(-r * 0.56, -r * 0.27); g.lineTo(-r * 0.68, -r * 0.19);
+  g.stroke();
+  // Tiny 3-point gold king crown
+  g.fillStyle = '#f5c842';
+  g.beginPath();
+  g.moveTo(-r * 0.26, -r * 0.49);
+  g.lineTo(-r * 0.24, -r * 0.72);
+  g.lineTo(-r * 0.14, -r * 0.58);
+  g.lineTo(-r * 0.06, -r * 0.76);
+  g.lineTo(r * 0.02, -r * 0.58);
+  g.lineTo(r * 0.1, -r * 0.70);
+  g.lineTo(r * 0.08, -r * 0.49);
+  g.closePath();
+  g.fill();
+  g.restore();
+}
+
 export function drawSign(g, W, H, text, o = {}) {
   const bg = o.bg || '#f3e1c4', fg = o.fg || '#3a2f55', neon = !!o.neon;
   g.save();
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.strokeStyle = fg; g.lineWidth = Math.max(2, H * 0.06); g.strokeRect(g.lineWidth, g.lineWidth, W - g.lineWidth * 2, H - g.lineWidth * 2);
+  if (o.logo === 'snake') {
+    const r = H * 0.38, lx = H * 0.56;
+    drawSnakeLogo(g, lx, H * 0.5, r);
+    const tx0 = lx + r + H * 0.14, tw = W - tx0 - H * 0.14, tcx = tx0 + tw / 2;
+    let fs = H * 0.42; const font = n => `800 ${n}px "Trebuchet MS", "Segoe UI", system-ui, sans-serif`;
+    g.font = font(fs);
+    while (g.measureText(text).width > tw && fs > 8) { fs -= 1.5; g.font = font(fs); }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (neon) { g.shadowColor = fg; g.shadowBlur = H * 0.25; }
+    g.fillStyle = fg; g.fillText(text, tcx, H * 0.4);
+    g.shadowBlur = 0;
+    g.fillStyle = '#9ff0b8'; g.font = `700 ${Math.max(7, H * 0.22)}px "Trebuchet MS", system-ui, sans-serif`;
+    g.fillText('NOODLE HOUSE', tcx, H * 0.74);
+    g.restore();
+    return;
+  }
   let fs = H * 0.62; const font = n => `800 ${n}px "Trebuchet MS", "Segoe UI", system-ui, sans-serif`;
   g.font = font(fs);
   while (g.measureText(text).width > W * 0.9 && fs > 8) { fs -= 2; g.font = font(fs); }
@@ -281,7 +343,7 @@ export class SignAtlas {
     const list = SIGN_STYLES[style] || SIGN_STYLES.default, st = list[Math.floor(hash2(seed | 0, text.length, 3) * list.length) % list.length];
     this.g.save(); this.g.translate(cx * this.cw, cy * this.ch);
     this.g.beginPath(); this.g.rect(0, 0, this.cw, this.ch); this.g.clip();
-    drawSign(this.g, this.cw, this.ch, text, { bg: st[0], fg: st[1], neon: !!st[2] });
+    drawSign(this.g, this.cw, this.ch, text, { bg: st[0], fg: st[1], neon: !!st[2], logo: style === 'snake' ? 'snake' : null });
     this.g.restore();
     this.texture.needsUpdate = true;
     const e = { u0: (cx * this.cw + 2) / this.W, u1: ((cx + 1) * this.cw - 2) / this.W, v1: 1 - (cy * this.ch + 2) / this.H, v0: 1 - ((cy + 1) * this.ch - 2) / this.H, neon: !!st[2] };

@@ -117,7 +117,7 @@ function addBuilding(mb, sb, b, atlas) {
   };
   const signBoard = (w, h, ya, off = 0.1, style2) => {
     if (!ent || !b.signText) return;
-    const e = atlas.add(b.signText, style2 || SIGN_STYLE[b.interior] || SIGN_STYLE[b.type] || 'default', Math.floor(seed * 1000));
+    const e = atlas.add(b.signText, style2 || b.signStyle || SIGN_STYLE[b.interior] || SIGN_STYLE[b.type] || 'default', Math.floor(seed * 1000));
     const p = P(0, hd), nx = f[0], nz = f[1], rx = nz, rz = -nx, hh = w / 2;
     const px = p[0] + nx * off, pz = p[1] + nz * off;
     sb.c = 0xffffff; sb.tile = 0; sb.glow = e.neon ? 1 : 0;
