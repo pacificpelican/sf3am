@@ -498,6 +498,9 @@ export function init() {
   setupGeometry();
   bus.on('photo:taken', e => { if (e) checkPhoto(e.camera); });
   bus.on('cracker:profile', handleCrackerProfile);
+  bus.on('newday', () => {
+    if (MS().status === 'accepted' && !MS().done && phase !== 'none') resetEncounter(true);
+  });
   bus.on('state:loaded', () => {
     resetEncounter(!MS().done);
     if (MS().done && graffitiMesh) { graffitiMesh.visible = true; graffitiMat.opacity = 1; }
@@ -522,17 +525,22 @@ export function update(dt) {
   const hr = G.clock.hour;
 
   if (phase === 'none') {
-    if (inCar && dBloopy >= 12 && dBloopy <= 58 && hr >= 19.0 && hr < 23.5) {
-      phase = 'waiting'; phaseT = 0;
-      arriveAt = planArrivalHour(G.clock.day, hr);
-      toast('🕵️ Stakeout started — sit tight across from Bloopy Labs for the taggers.');
-      updateObjectiveHint();
+    if (inCar && hr >= 19.0 && hr < 23.5) {
+      if (dBloopy >= 10 && dBloopy <= 70) {
+        phase = 'waiting'; phaseT = 0;
+        arriveAt = planArrivalHour(G.clock.day, hr);
+        toast('🕵️ Stakeout started — sit tight across from Bloopy Labs for the taggers.');
+        updateObjectiveHint();
+      } else if (dBloopy < 10 && warnCool <= 0) {
+        warnCool = 8;
+        toast('👀 Too close to Bloopy Labs for a stakeout — pull back across the street.');
+      }
     }
     return;
   }
 
   if (phase === 'waiting') {
-    if (!inCar || dBloopy < 11 || dBloopy > 65 || hr < 18.8 || hr >= 23.8) {
+    if (!inCar || dBloopy < 9 || dBloopy > 78 || hr < 18.8 || hr >= 23.8) {
       phase = 'none';
       return;
     }
