@@ -170,6 +170,7 @@ const TAB_RENDER = {
   Credits(b) {
     b.append(el('div', { style: 'text-align:center' }, el('img', { src: 'art/sf3am-logo-twilight.svg', alt: 'SF3AM', style: 'width:78%;border-radius:12px' }),
       el('p', {}, 'A game by ', el('a', { href: CREDIT_URL, target: '_blank', rel: 'noopener' }, CREDIT_NAME)),
+      el('p', { class: 'fine' }, 'Read the ', el('a', { href: 'https://danieljmckeown.com/news/sf3am-announcement.html', target: '_blank', rel: 'noopener' }, 'announcement post'), '.'),
       el('p', { class: 'fine' }, 'Built to the ', el('a', { href: STUDIO_URL, target: '_blank', rel: 'noopener' }, 'Alta Redwood'), ' standards for game design.'),
       el('p', { class: 'fine' }, 'Created in 2026 in Washington state.'),
       el('p', { class: 'fine' }, 'Artwork in the art folder by D. McKeown. 3D engine: three.js (MIT license, a free and open-source license). Dialogue is enhanced by Ollama or a cloud LLM when configured; otherwise deterministic fallback dialogue is used.'),

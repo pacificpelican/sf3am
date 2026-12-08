@@ -6,7 +6,7 @@
 
 **SF3AM** is a moody, low-poly, open-world browser game set in a simplified San Francisco: Pacific Heights, Fillmore, Japantown, Hayes Valley, Alamo Square, the Inner Richmond, Golden Gate Park, the Presidio out to the Golden Gate Bridge, the Marina and Fisherman's Wharf, plus Lone Mountain's University of the City, Russian and Nob hills, and southern Market/SoMa warehouse streets. The geography is stylised, not a street-for-street recreation. It was built from [`prompt.md`](docs/spec/prompt.md), to the conventions in [`docs/spec/`](docs/spec/) (the Alta Redwood standards) and with the colour and mood of the artwork in [`art/`](art/).
 
-A game by [Daniel McKeown](https://danieljmckeown.com). Created in 2026 in Washington state.
+A game by [Daniel McKeown](https://danieljmckeown.com). Created in 2026 in Washington state. Read the [announcement post](https://danieljmckeown.com/news/sf3am-announcement.html).
 
 ## Contents
 
