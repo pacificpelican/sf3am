@@ -437,6 +437,25 @@ export function buildLayout(cfg, terrain) {
     plazas.push({ x0: cx - hw, z0: cz - hd, x1: cx + hw, z1: cz + hd, col: 0x66686b });
     R.fillRect(cx - hw, cz - hd, cx + hw, cz + hd, SURF.plaza);
   }
+  const ufo = cfg.landmarks.sf3am_place;
+  if (ufo) {
+    const { x, z, rx, rz, ringW } = ufo, N = 32;
+    const mrx = rx - ringW / 2, mrz = rz - ringW / 2;
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2, am = (a0 + a1) / 2;
+      // Leave the east (streetside) entrance portal open so players can walk into the grassy woodsy courtyard.
+      const angDiff = Math.abs(Math.atan2(Math.sin(am), Math.cos(am)));
+      if (angDiff < 0.14) continue;
+      const x0 = x + Math.cos(a0) * mrx, z0 = z + Math.sin(a0) * mrz;
+      const x1 = x + Math.cos(a1) * mrx, z1 = z + Math.sin(a1) * mrz;
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, segLen = Math.hypot(x1 - x0, z1 - z0);
+      const rot = Math.atan2(x1 - x0, z1 - z0);
+      colliders.addOBB(cx, cz, ringW / 2, segLen / 2 + 0.35, rot, { landmark: true, sf3amPlace: true });
+    }
+    // Entry plaza apron connecting the streetside front door to Octavia Construction's sidewalk
+    plazas.push({ x0: x + rx - ringW - 1, z0: z - 5, x1: x + rx + 6.5, z1: z + 5, col: 0xc8ccd2, closed: true });
+    R.fillRect(x + rx - ringW - 1, z - 5, x + rx + 6.5, z + 5, SURF.plaza);
+  }
 
   // standalone murals: attach to whichever building footprint is closest to `near` (the building itself is unchanged)
   for (const m of cfg.murals || []) {
@@ -526,6 +545,19 @@ export function buildLayout(cfg, terrain) {
       const a = gr.next() * Math.PI * 2, r = gr.range(g.rMin || 10, g.rMax || 30), x = g.x + Math.cos(a) * r, z = g.z + Math.sin(a) * r;
       const kind = (g.kinds || ['oak'])[Math.floor(gr.next() * (g.kinds || ['oak']).length)];
       if (treeOK(x, z, 3)) addTree(x, z, TREE[kind] ?? TREE.oak, gr.range(0.95, 1.4), gr.next());
+    }
+  }
+  // grassy woodsy courtyard inside 3 SF3AM Place
+  if (ufo) {
+    const gr = new RNG(cfg.seed ^ 0x35f3a);
+    const irx = ufo.rx - ufo.ringW - 3.2, irz = ufo.rz - ufo.ringW - 3.2;
+    const kinds = ['oak', 'oak', 'cypress', 'round'];
+    for (let k = 0; k < 28; k++) {
+      const a = (k / 28) * Math.PI * 2 + gr.range(-0.18, 0.18);
+      const f = 0.22 + Math.sqrt(gr.next()) * 0.74;
+      const tx = ufo.x + Math.cos(a) * irx * f, tz = ufo.z + Math.sin(a) * irz * f;
+      if (tx > ufo.x + irx * 0.4 && Math.abs(tz - ufo.z) < 4.5) continue;
+      if (treeOK(tx, tz, 1.8)) addTree(tx, tz, TREE[kinds[k % kinds.length]] ?? TREE.oak, gr.range(0.9, 1.45), gr.next());
     }
   }
   // japan town cherries ringing the plaza

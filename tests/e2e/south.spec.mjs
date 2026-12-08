@@ -97,30 +97,6 @@ test('southern edge seals every step, preserves the city and provides a walkable
     return { stopped: !engine.running, hold: G.musicHold, dancing: G.player.dancing, mode: G.mode };
   });
   expect(leaving).toEqual({ stopped: true, hold: false, dancing: false, mode: 'outside' });
-  const lakeCheck = await page.evaluate(() => {
-    const G = window.SF3AM, W = G.world;
-    const lk = W.lakeAt(880, 1255);
-    const bed = W.heightAt(880, 1255);
-    G.player.teleport(880, 1278, Math.PI);
-    // Let animal zones spawn the flock of geese on Pinner Lake
-    for (let i = 0; i < 6; i++) G.mods.animals.update(0.25);
-    const geese = G.mods.animals.list.filter(a => a.kind === 'goose');
-    const swimming = geese.filter(g => g.state === 'swim' && Math.abs(g.pos.y - (lk.level - 0.08)) < 0.35).length;
-    // Startle the flock with a honk so they take off into a flapping loop
-    G.mods.animals.reactTo(880, 1255, 40, 'honk');
-    for (let i = 0; i < 10; i++) G.mods.animals.update(0.1);
-    const flapping = geese.filter(g => g.flying && g.state === 'flap_loop' && g.pos.y > lk.level + 0.5).length;
-    return {
-      name: lk?.name, wadeable: !W.isWater(880, 1255), depth: +(lk.level - bed).toFixed(2),
-      geese: geese.length, swimming, flapping,
-    };
-  });
-  expect(lakeCheck.name).toBe('Pinner Lake');
-  expect(lakeCheck.wadeable).toBe(true);
-  expect(lakeCheck.depth).toBeGreaterThan(1.0);
-  expect(lakeCheck.geese).toBe(6);
-  expect(lakeCheck.swimming).toBeGreaterThanOrEqual(4);
-  expect(lakeCheck.flapping).toBeGreaterThanOrEqual(4);
   await page.evaluate(async () => {
     const G = window.SF3AM;
     await G.mods.interiors.enter(G.world.byKey.pinner_club);
@@ -136,5 +112,45 @@ test('southern edge seals every step, preserves the city and provides a walkable
   await expect.poll(() => page.evaluate(() => window.SF3AM.mods.club.api.engine?.constructor.name)).toBe('DJEngine');
   expect(await page.evaluate(() => window.SF3AM.interior.name)).toBe('Foundation Nightclub');
   await page.evaluate(() => window.SF3AM.mods.interiors.exit());
+
+  const lakeCheck = await page.evaluate(() => {
+    const G = window.SF3AM, W = G.world;
+    const lk = W.lakeAt(880, 1255);
+    const bed = W.heightAt(880, 1255);
+    G.player.teleport(880, 1278, Math.PI);
+    for (let i = 0; i < 6; i++) G.mods.animals.update(0.25);
+    const geese = G.mods.animals.list.filter(a => a.kind === 'goose');
+    const swimming = geese.filter(g => g.state === 'swim' && Math.abs(g.pos.y - (lk.level - 0.08)) < 0.35).length;
+    G.mods.animals.reactTo(880, 1255, 40, 'honk');
+    for (let i = 0; i < 10; i++) G.mods.animals.update(0.1);
+    const flapping = geese.filter(g => g.flying && g.state === 'flap_loop' && g.pos.y > lk.level + 0.5).length;
+    return {
+      name: lk?.name, wadeable: !W.isWater(880, 1255), depth: +(lk.level - bed).toFixed(2),
+      geese: geese.length, swimming, flapping,
+    };
+  });
+  expect(lakeCheck.name).toBe('Pinner Lake');
+  expect(lakeCheck.wadeable).toBe(true);
+  expect(lakeCheck.depth).toBeGreaterThan(1.0);
+  expect(lakeCheck.geese).toBe(6);
+  expect(lakeCheck.swimming).toBeGreaterThanOrEqual(4);
+  expect(lakeCheck.flapping).toBeGreaterThanOrEqual(4);
+
+  const ufoCheck = await page.evaluate(() => {
+    const W = window.SF3AM.world;
+    const lm = W.landmarks.sf3am_place;
+    const poi = W.pois.find(p => p.name === '3 SF3AM Place');
+    let p = { x: lm.doorX + 6, z: lm.z };
+    for (let i = 0; i < 200; i++) p = { ...W.collide(p.x - 0.3, p.z, 0.45) };
+    let n = { x: lm.x, z: lm.z - lm.rz - 4 };
+    for (let i = 0; i < 60; i++) n = { ...W.collide(n.x, n.z + 0.3, 0.45) };
+    return {
+      hasLm: !!lm,
+      poiName: poi?.name,
+      reachedCenter: p.x < lm.x + 5,
+      northWallBlocked: n.z < lm.z - lm.rz + 3,
+    };
+  });
+  expect(ufoCheck).toEqual({ hasLm: true, poiName: '3 SF3AM Place', reachedCenter: true, northWallBlocked: true });
   expect(errors).toEqual([]);
 });

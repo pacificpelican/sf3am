@@ -353,6 +353,7 @@
     "grandstand": { "x": -1150, "z": 780 },
     "windmill_n": { "x": -1514, "z": 538 },
     "windmill_garage": { "x": -1480, "z": 520, "rot": 0.19739556, "w": 24, "d": 32, "h": 12, "name": "Windmill Parking Garage" },
+    "sf3am_place": { "x": 1025, "z": 1262, "rx": 52, "rz": 30, "ringW": 11, "h": 13.5, "name": "3 SF3AM Place" },
     "windmill_s": { "x": -1480, "z": 850 },
     "buffalo_paddock": { "x": -950, "z": 520, "w": 150, "d": 62 },
     "presidio_parade": { "x": -1050, "z": -520 },

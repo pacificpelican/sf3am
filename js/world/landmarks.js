@@ -192,6 +192,66 @@ export function buildLandmarks(ctx) {
     }
   }
 
+  // ================================================================ 3 SF3AM Place (silver oval UFO-donut campus with woodsy courtyard)
+  const ufo = cfg.landmarks.sf3am_place;
+  if (ufo) {
+    const { x, z, rx, rz, ringW, h } = ufo, N = 32;
+    const gy = H(x, z);
+    const mrx = rx - ringW / 2, mrz = rz - ringW / 2;
+    lm.sf3am_place = { x, z, doorX: x + rx, rx, rz, ringW };
+    const SILVER = 0xd6dde6, VISOR = 0xedf2f8, GLASS = 0x1c2b3c, ROOF = 0xc5ced9, TRIM = 0x9aa8b8;
+
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * TAU, a1 = ((i + 1) / N) * TAU, am = (a0 + a1) / 2;
+      const isDoor = Math.abs(Math.atan2(Math.sin(am), Math.cos(am))) < 0.14;
+      const x0 = x + Math.cos(a0) * mrx, z0 = z + Math.sin(a0) * mrz;
+      const x1 = x + Math.cos(a1) * mrx, z1 = z + Math.sin(a1) * mrz;
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      const segLen = Math.hypot(x1 - x0, z1 - z0) + 0.65;
+      const rot = Math.atan2(x1 - x0, z1 - z0);
+
+      // Ground floor (open walk-through breezeway at the east streetside front door)
+      if (!isDoor) {
+        sm.c = SILVER; sm.box(cx, gy - 0.8, cz, ringW + 0.5, 1.4, segLen, rot, true, false);
+        sm.c = GLASS; sm.box(cx, gy + 0.6, cz, ringW, 3.6, segLen, rot, true, false);
+      }
+      // Upper 2 floors bridge smoothly all the way around (including over the front entrance)
+      sm.c = GLASS; sm.box(cx, gy + 4.7, cz, ringW, 3.6, segLen, rot, true, false);
+      sm.c = GLASS; sm.box(cx, gy + 8.8, cz, ringW, 3.6, segLen, rot, true, false);
+
+      // Sweeping UFO cantilevered silver-white visor fins between every floor and at the roofline
+      sm.c = VISOR;
+      sm.box(cx, gy + 4.2, cz, ringW + 3.2, 0.52, segLen + 0.35, rot, true, false);
+      sm.box(cx, gy + 8.3, cz, ringW + 3.6, 0.52, segLen + 0.4, rot, true, false);
+      sm.box(cx, gy + 12.4, cz, ringW + 4.0, 0.62, segLen + 0.45, rot, true, false);
+      // Brushed silver roof deck + subtle recessed solar/skylight band
+      sm.c = ROOF; sm.box(cx, gy + 13.0, cz, ringW + 1.2, 0.55, segLen + 0.2, rot, true, false);
+      sm.c = TRIM; sm.box(cx, gy + 13.55, cz, ringW * 0.52, 0.18, segLen * 0.72, rot, true, false);
+    }
+
+    // Streetside front entrance portal (east side facing Octavia Construction) + "3 SF3AM PLACE" sign
+    const ex = x + rx, egy = H(ex, z);
+    // Silver portal pillars framing the open glass vestibule
+    sm.c = SILVER;
+    sm.box(ex + 0.4, egy - 0.4, z - 3.6, 1.4, 4.7, 0.9, 0, true, false);
+    sm.box(ex + 0.4, egy - 0.4, z + 3.6, 1.4, 4.7, 0.9, 0, true, false);
+    // Frosted glass sidelights & gleaming entrance canopy
+    sm.c = 0x7cb6d8;
+    sm.box(ex + 0.3, egy + 0.1, z - 2.35, 0.18, 3.7, 1.4, 0, true, false);
+    sm.box(ex + 0.3, egy + 0.1, z + 2.35, 0.18, 3.7, 1.4, 0, true, false);
+    sm.c = VISOR;
+    sm.box(ex + 1.4, egy + 4.1, z, 3.6, 0.45, 9.4, 0, true, false);
+    // Architectural sign reading "3 SF3AM PLACE" mounted prominently facing the street (+x)
+    signMesh('3 SF3AM PLACE', 8.4, 1.35, ex + 3.26, egy + 5.15, z, Math.PI / 2, { bg: '#18212c', fg: '#eef4fa', neon: true });
+
+    // Subtle courtyard park benches inside the woodsy hollow center
+    for (const [bx, bz, br] of [[x + 12, z - 7, 0.3], [x - 10, z + 8, -0.4], [x - 16, z - 6, 0.8]]) {
+      const by = H(bx, bz);
+      sm.c = 0x8a5e3b; sm.box(bx, by + 0.46, bz, 1.8, 0.08, 0.5, br, true, false);
+      sm.c = 0x3b424c; sm.box(bx, by, bz, 1.6, 0.46, 0.42, br, true, false);
+    }
+  }
+
   // ================================================================ polo field + grandstand
   {
     const pf = cfg.landmarks.polo_field, fx = pf.x, fz = pf.z, fw = pf.w, fd = pf.d, gy = H(fx, fz);
