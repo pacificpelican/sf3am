@@ -55,7 +55,7 @@ export function remove(idOrUid) {
 }
 
 // ---------------------------------------------------------------- held item model + HUD
-let heldObj = null, heldKey = '', umbrellaOpen = false;
+let heldObj = null, heldKey = '', umbrellaOpen = false, flashlightOn = false;
 const texCache = new Map();
 function iconTexture(it) {
   const key = it.id + '|' + it.shape + '|' + (it.palette || []).join('');
@@ -75,6 +75,18 @@ function heldModel(it) {
     case 'drone': { g.add(mk(new THREE.BoxGeometry(0.1, 0.035, 0.1), 0x2f2c3c)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const r = mk(new THREE.CylinderGeometry(0.05, 0.05, 0.005, 10), 0xf08a2c); r.position.set(sx * 0.085, 0.03, sz * 0.085); g.add(r); } g.position.set(0, 0.04, 0.12); break; }
     case 'tent': { const r = mk(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 12), 0xf08a2c); r.rotation.z = Math.PI / 2; g.add(r); const s = mk(new THREE.BoxGeometry(0.08, 0.15, 0.15), 0x3b2a4a); g.add(s); g.position.set(0, 0.04, 0.12); break; }
     case 'umbrella': { const r = mk(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 6), 0x2e1a4a); r.rotation.x = Math.PI / 2; r.position.z = 0.25; g.add(r); const c = mk(new THREE.ConeGeometry(0.07, 0.35, 10), 0x6a3aa0); c.rotation.x = Math.PI / 2; c.position.z = 0.55; g.add(c); break; }
+    case 'flashlight': {
+      const body = mk(new THREE.CylinderGeometry(0.022, 0.02, 0.17, 10), 0x2f2c3c, { rough: 0.4, metal: 0.45 });
+      body.rotation.x = Math.PI / 2; body.position.set(0, 0.02, 0.09); g.add(body);
+      const head = mk(new THREE.CylinderGeometry(0.036, 0.023, 0.06, 12), 0xffb347, { rough: 0.35, metal: 0.3 });
+      head.rotation.x = Math.PI / 2; head.position.set(0, 0.02, 0.195); g.add(head);
+      const lensMat = new THREE.MeshStandardMaterial({ color: 0xfff3d4, emissive: 0xffe8a8, emissiveIntensity: flashlightOn ? 3.0 : 0.12, roughness: 0.2 });
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.032, 12), lensMat);
+      lens.position.set(0, 0.02, 0.227); g.add(lens);
+      const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.02, 0.24); g.add(muzzle);
+      g.userData.lensMat = lensMat; g.userData.muzzle = muzzle;
+      break;
+    }
     default: { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(it), transparent: true, depthWrite: false })); sp.scale.set(0.3, 0.3, 1); sp.position.set(0, 0.05, 0.14); g.add(sp); }
   }
   return g;
@@ -90,6 +102,7 @@ function umbrellaOverhead() {
 function clearHeldObj() { if (heldObj && heldObj.parent) heldObj.parent.remove(heldObj); heldObj = null; heldKey = ''; }
 function refreshHeld() {
   const it = heldItem(), P = G.player;
+  if (!it || it.fn !== 'flashlight') flashlightOn = false;
   const hand = P.obj && P.obj.userData && P.obj.userData.handR;
   const key = it ? it.id + (it.fn === 'umbrella' && umbrellaOpen ? ':open' : '') : '';
   if (key !== heldKey) {
@@ -100,18 +113,31 @@ function refreshHeld() {
       else { heldObj = heldModel(it); (hand || P.obj).add(heldObj); }
     }
   }
+  if (heldObj && heldObj.userData.lensMat) heldObj.userData.lensMat.emissiveIntensity = flashlightOn ? 3.0 : 0.12;
   const hb = document.getElementById('heldbar');
   if (hb) {
     if (!it) { if (!hb.classList.contains('hidden')) { hb.classList.add('hidden'); hb.innerHTML = ''; } }
-    else if (hb.dataset.k !== it.id) { hb.dataset.k = it.id; hb.classList.remove('hidden'); hb.innerHTML = `${svgOf(it, { bg: false, size: 28 })}<span>${esc(it.name)}${it.fn ? ' · <b>.</b> use' : ''}</span>`; }
+    else {
+      const hbk = it.id + (it.fn === 'flashlight' ? (flashlightOn ? ':on' : ':off') : '');
+      if (hb.dataset.k !== hbk) {
+        hb.dataset.k = hbk; hb.classList.remove('hidden');
+        const hint = it.fn === 'flashlight' ? ` · <b>.</b> ${flashlightOn ? 'off' : 'on'}` : (it.fn ? ' · <b>.</b> use' : '');
+        hb.innerHTML = `${svgOf(it, { bg: false, size: 28 })}<span>${esc(it.name)}${hint}</span>`;
+      }
+    }
     if (!it) hb.dataset.k = '';
   }
 }
+export function flashlightState() {
+  const it = heldItem();
+  if (!flashlightOn || !it || it.fn !== 'flashlight') return null;
+  return { muzzle: (heldObj && heldObj.userData.muzzle) || null };
+}
 export function hold(id, silent) {
-  if (!id) { G.state.held = null; refreshHeld(); return true; }
+  if (!id) { G.state.held = null; flashlightOn = false; refreshHeld(); return true; }
   const it = inv().find(i => i.uid === id || i.id === id);
   if (!it) return false;
-  G.state.held = it.id; umbrellaOpen = false;
+  G.state.held = it.id; umbrellaOpen = false; flashlightOn = false;
   refreshHeld();
   if (!silent) toast(`Holding ${it.name}${it.fn ? ' — press . to use' : ''}.`);
   sfx('ui');
@@ -144,7 +170,13 @@ export function useHeld() {
     case 'play': { playMelody(MELODIES.play, 0.22); toast('🎵 You play a few bars.'); G.mods.npcs?.reactTo?.(P.pos.x, P.pos.z, 14, 'bubbles'); return true; }
     case 'sound': { const m = it.melody || MELODIES.sound; playMelody(m, 0.16); toast(`♪ ${it.name} sings a little tune.`); return true; }
     case 'sparkle': { sparkleBurst(); toast('✨ Sparkles!'); return true; }
-    case 'flashlight': { toast('🔦 Click. A tiny beam cuts through the fog.'); tone(880, 0.05, 'square', 0.06); return true; }
+    case 'flashlight': {
+      flashlightOn = !flashlightOn;
+      tone(flashlightOn ? 880 : 620, 0.05, 'square', 0.06);
+      toast(flashlightOn ? '🔦 Flashlight on.' : '🔦 Flashlight off.');
+      refreshHeld();
+      return true;
+    }
     case 'joint': case 'edible': { const H = G.mods.herb; if (!H || !H.use) { toast(it.desc || it.name); return true; } if (H.use(it)) remove(it.uid); return true; }
     default: toast(it.desc || it.name); return true;
   }
@@ -723,7 +755,7 @@ export async function init() {
   cfg = { ...cfg, ...data };
   for (const d of data.items || []) { defs[d.id] = d; if (!d.palette) d.palette = ['#6a3aa0', '#f08a2c', '#f1e3c8']; }
   bus.on('state:loaded', () => {
-    stockCache.clear(); clearHeldObj(); removeTentObj();
+    stockCache.clear(); flashlightOn = false; clearHeldObj(); removeTentObj();
     if (visitor) { if (visitor.obj.parent) visitor.obj.parent.remove(visitor.obj); visitor = null; }
     while (pickups.length) { const o = pickups.pop(); if (o.sp.parent) o.sp.parent.remove(o.sp); G.interact.remove(o.i); }
     const t = flags().items_tent;
