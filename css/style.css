@@ -144,6 +144,12 @@ table.kv{width:100%;border-collapse:collapse;font-size:14px}table.kv td{padding:
 #title-bar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin:10px 0 4px}
 #title-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--orange));transition:width .2s}
 .credit{font-size:12px;opacity:.8;margin:10px 0 0}
+.title-links{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.title-github{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border-radius:8px}
+.title-github img{display:block}
+.title-links nav{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px 10px;font-size:10px}
+.title-links nav a{padding:8px 0}
+.title-links a:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 
 /* phone */
 #phone-root{position:fixed;inset:0;z-index:55;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,4,20,.35);touch-action:manipulation}

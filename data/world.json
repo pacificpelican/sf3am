@@ -38,6 +38,7 @@
       { "name": "parade", "x": -1050, "z": -520, "w": 260, "d": 130, "feather": 50, "blend": 1 },
       { "name": "japan_plaza", "x": 77, "z": 92, "w": 130, "d": 100, "feather": 50, "blend": 0.9 },
       { "name": "marina_green", "x": -150, "z": -1145, "w": 800, "d": 50, "feather": 30, "blend": 0.9, "h": 2.4 },
+      { "name": "glass_pyramid", "x": -735, "z": -1100, "w": 100, "d": 116, "feather": 12, "blend": 1, "h": 4 },
       { "name": "wharf", "x": 1000, "z": -1128, "w": 1000, "d": 24, "feather": 20, "blend": 0.9, "h": 2.2 },
       { "name": "bridge_head", "x": -1500, "z": -1215, "w": 70, "d": 80, "feather": 40, "blend": 1, "h": 25 },
       { "name": "paddock", "x": -950, "z": 520, "w": 160, "d": 70, "feather": 30, "blend": 0.9 },
@@ -347,6 +348,7 @@
   },
 
   "landmarks": {
+    "glass_pyramid": { "x": -735, "z": -1100, "w": 72, "d": 88, "h": 72, "plaza": 9, "name": "Glass Pyramid" },
     "twin_peaks_tower": { "x": -250, "z": 1000 },
     "golden_gate_bridge": { "x": -1500, "z": -1280 },
     "polo_field": { "x": -1150, "z": 700, "w": 260, "d": 130 },

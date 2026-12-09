@@ -4,7 +4,7 @@ import { G, $, bus, smoothstep } from './core.js';
 import * as models from './models.js';
 import { initInput, pollInput, input } from './input.js';
 import { initPhone, openPhone, closePhone, phoneOpen, phoneBlocksGame } from './phoneshell.js';
-import { openSettings, takeScreenshot } from './settings.js';
+import { openSettings, openSettingsInfo, takeScreenshot } from './settings.js';
 import { toast, modalOpen, closeModal, dialogueOpen, closeDialogue, updateHud, setBadge } from './ui.js';
 import { storage, probe, saveGame, loadGame, hasSave } from './storage.js';
 import { audio } from './audio.js';
@@ -152,6 +152,9 @@ async function startGame(cont) {
 $('#title-continue').addEventListener('click', () => startGame(true));
 $('#title-new').addEventListener('click', () => startGame(false));
 $('#title-settings').addEventListener('click', () => { audio.init(); openSettings('Account'); });
+document.querySelectorAll('#title [data-settings-info]').forEach(link => {
+  link.addEventListener('click', e => { e.preventDefault(); openSettingsInfo(link.dataset.settingsInfo); });
+});
 
 // ---------------------------------------------------------------- pause
 function setPaused(p) {

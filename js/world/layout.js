@@ -425,6 +425,14 @@ export function buildLayout(cfg, terrain) {
 
   const southEdge = buildSouthEdge(cfg, terrain, { colliders, raster, plazas, placeFree, eastEdge, buildings });
 
+  const pyramid = cfg.landmarks.glass_pyramid;
+  if (pyramid) {
+    const { x, z, w, d, plaza } = pyramid, hw = w / 2 + plaza, hd = d / 2 + plaza;
+    plazas.push({ x0: x - hw, z0: z - hd, x1: x + hw, z1: z + hd, col: 0xd4d5ca, closed: true });
+    raster.fillRect(x - hw, z - hd, x + hw, z + hd, SURF.plaza);
+    colliders.addOBB(x, z, w / 2 + 0.6, d / 2 + 0.6, 0, { landmark: true, pyramid: true });
+  }
+
   const garage = cfg.landmarks.windmill_garage;
   if (garage) {
     const { x, z, rot, w, d } = garage, s = Math.sin(rot), c = Math.cos(rot);

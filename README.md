@@ -37,6 +37,10 @@ php -S localhost:8000        # PHP available: accounts, server saves, AI proxy (
 Open `http://localhost:8000/`. At startup the game probes `api/probe.php`; if PHP is absent it falls back to browser storage
 (IndexedDB/localStorage) and local accounts. Settings → Debug shows the PHP status, storage driver, session storage and AI tier.
 
+The splash panel's octopus links to the project on GitHub. Its 18+ Terms, Privacy Policy and Credits links open the same content as Settings in read-only pop-ups, even while the city is loading, without starting a game or opening the phone.
+
+The policies describe current game data flows and possible third-party hosting or analytics. Site operators must disclose the services they actually use and provide any legally required privacy choices or consent mechanisms; the shipped game does not include analytics or a tracking-consent system.
+
 **Static mode (no PHP):** any static server works — `npx serve`, `python -m http.server`, or Vite (`npx vite dev`; [`vite.config.mjs`](vite.config.mjs) aliases `three` to the vendored copy because Vite ignores the page's import map). In static mode the Debug tab shows *PHP Unavailable (static host)* and *Browser (localStorage/IndexedDB)*, and the game can still reach a local Ollama directly from the browser if it allows the origin (set `OLLAMA_ORIGINS`).
 
 ### Configuration
@@ -181,6 +185,7 @@ There are nine authored races: five motor races, two horse races, one bicycle ra
 | **Lone Mountain Crit** | Wolfy (University of the City) | Bicycle · one route around the hills, finishing through the campus by the library | $300 · 60 pts | Goal 10. Event bike supplied; Wolfy is 0.74. |
 | **Wharf Downhill Dash** | Maya Tides (Fisherman's Wharf) | Skateboard · one loop through the Wharf's lower streets | $320 · 65 pts | Board and helmet supplied; finish position only, no trick scoring. Maya is 0.80. |
 | **Open Road Run** | Cass Moreno (outside Marigold Market, Civic Center) | Race car · point to point from Waller St up Van Ness Ave and along Marina Blvd to Quill Roasters by the Wharf | $500 · 85 pts | **Locked until the Customer inside Marigold Market tips you off** (ask "Heard about any races?"). Goal 18. Cass is 0.86. |
+
 Besides the prize, every finished race adds a News headline (a different one for a win or a loss), a log entry and your best time to Life Coach. Finishing *any* race unlocks the **Hot Rod** rental (the race car and horses use their own handling, set under `vehicles` in `races.json`). Race rewards stack with the weekly Bloopy paycheck, DJ tips and dog walks as the way to earn money.
 
 ## Project layout

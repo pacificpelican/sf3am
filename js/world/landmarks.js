@@ -29,6 +29,45 @@ export function buildLandmarks(ctx) {
   };
   drawSouthEdge(L.southEdge, terrain, sm, signMesh);
 
+  if (cfg.landmarks.glass_pyramid) {
+    const { x, z, w, d, h, name } = cfg.landmarks.glass_pyramid, gy = H(x, z) + S_LIFT;
+    const pg = new THREE.Group(); pg.name = 'glass-pyramid'; group.add(pg);
+    const structure = new MeshBuilder(false, 2048); structure.tile = 0;
+    structure.c = 0xe4e5da; structure.box(x, gy, z, w + 1, 0.3, d + 1);
+    const base = gy + 0.3;
+    // The stepped floors stay inside the sloping glass envelope.
+    for (let k = 0; k < 8; k++) {
+      const y = base + k * 7, scale = (1 - (k * 7 + 6) / h) * 0.82;
+      structure.c = k % 2 ? 0xd3d9d2 : 0xe8e9df;
+      structure.box(x, y, z, w * scale, 5.8, d * scale);
+      structure.c = 0xf3f0df; structure.box(x, y + 5.8, z, w * scale + 1, 0.35, d * scale + 1);
+    }
+    const corners = [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]];
+    structure.c = 0x293f42;
+    for (let i = 0; i < 4; i++) {
+      const a = corners[i], b = corners[(i + 1) % 4];
+      structure.beam(a[0], base, a[1], x, base + h, z, 0.38);
+      structure.beam(a[0], base, a[1], b[0], base, b[1], 0.38);
+      for (let j = 1; j < 8; j++) {
+        const t = j / 8, ax = a[0] + (x - a[0]) * t, az = a[1] + (z - a[1]) * t;
+        const bx = b[0] + (x - b[0]) * t, bz = b[1] + (z - b[1]) * t;
+        structure.beam(ax, base + h * t, az, bx, base + h * t, bz, 0.16);
+        structure.beam(a[0] + (b[0] - a[0]) * t, base, a[1] + (b[1] - a[1]) * t, x, base + h, z, 0.12);
+      }
+    }
+    const frame = new THREE.Mesh(structure.toGeometry(), makeMat.solid);
+    frame.name = 'pyramid-structure'; frame.castShadow = frame.receiveShadow = true; pg.add(frame);
+    const shell = new THREE.ConeGeometry(w / Math.SQRT2, h, 4, 1, true);
+    shell.rotateY(Math.PI / 4); shell.scale(1, 1, d / w);
+    const glass = new THREE.Mesh(shell, new THREE.MeshStandardMaterial({
+      color: 0xb5dcd3, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.32,
+      side: THREE.DoubleSide, depthWrite: false,
+    }));
+    glass.name = 'pyramid-glass'; glass.position.set(x, base + h / 2, z); pg.add(glass);
+    signMesh('GLASS PYRAMID', 7, 1, x + w / 2 + 0.8, gy + 1.4, z, Math.PI / 2, { bg: '#293f42', fg: '#e8e9df' });
+    lm.glass_pyramid = { x, z, w, d, h, name, approachX: x + w / 2 + 4 };
+  }
+
   // ================================================================ Golden Gate Bridge
   {
     const bx = -1500, y = 25.35, zS = -1215, zE = -3480, zT1 = -1700, zT2 = -2900, hwid = 14;
