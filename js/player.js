@@ -4,6 +4,7 @@ import { G, clamp, damp, angDiff, TAU, bus, dist2 } from './core.js';
 import { input } from './input.js';
 import { setPrompt, closeDialogue, dialogueOpen, toast } from './ui.js';
 import { updatePointAndShoot } from './apps/camera.js';
+import { followCrossSlope } from './entities/vehicle-ground.js';
 
 const WALK = 4, RUN = 7.2;
 const _col = { x: 0, z: 0 };
@@ -220,9 +221,10 @@ function driveVehicle(v, dt, steer, throttle) {
   o.position.x = nx; o.position.z = nz;
   const half = (d.len || 4) * 0.5, sh = Math.sin(v.heading), ch = Math.cos(v.heading);
   const gf = w.groundAt(nx + sh * half, nz + ch * half), gb = w.groundAt(nx - sh * half, nz - ch * half), gc = w.groundAt(nx, nz);
-  o.position.y = damp(o.position.y, (d.lift || 0) + (gf + gb) * 0.5 * 0.5 + gc * 0.5, 20, dt);
   o.rotation.order = 'YXZ';
   o.rotation.y = v.heading; o.rotation.x = damp(o.rotation.x, -Math.atan2(gf - gb, half * 2), 10, dt);
+  const gy = followCrossSlope(v, w, (gf + gb) * 0.5 * 0.5 + gc * 0.5, dt);
+  o.position.y = damp(o.position.y, (d.lift || 0) + gy, 20, dt);
   const ud = o.userData;
   if (ud.wheels) for (let i = 0; i < ud.wheels.length; i++) ud.wheels[i].rotation.x += s * dt / (d.wheelR || 0.35);
   if (ud.steerWheels) for (let i = 0; i < ud.steerWheels.length; i++) ud.steerWheels[i].rotation.y = -steer * 0.4;

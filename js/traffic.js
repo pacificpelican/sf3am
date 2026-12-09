@@ -6,6 +6,7 @@ import { G, bus, clamp, damp, hashStr, money } from './core.js';
 import { say, toast } from './ui.js';
 import { h3, stream, Grid, turnToward, wrapAng, d2p, inView, projT, TAU } from './entities/common.js';
 import { input } from './input.js';
+import { followCrossSlope } from './entities/vehicle-ground.js';
 
 export const vehicles = [];
 export const streetcars = [];
@@ -529,8 +530,11 @@ function updateCar(c, dt, d2, frame) {
   if (near || frame % 4 === 0) {
     const sh = Math.sin(c.heading), ch = Math.cos(c.heading), half = c.def.len * 0.5;
     const gf = W.groundAt(_pos.x + sh * half, _pos.z + ch * half), gb = W.groundAt(_pos.x - sh * half, _pos.z - ch * half);
-    o.position.y = damp(o.position.y, (gf + gb) * 0.5, 14, dt);
     o.rotation.x = damp(o.rotation.x, -Math.atan2(gf - gb, half * 2), 8, dt);
+    let gy = (gf + gb) * 0.5;
+    if (d2 < 55 * 55 || c.hasPlayer) gy = followCrossSlope(c, W, gy, dt);
+    else o.rotation.z = damp(o.rotation.z, 0, 10, dt);
+    o.position.y = damp(o.position.y, gy, 14, dt);
   }
   o.rotation.y = c.heading;
   if (near) { const u = o.userData; if (u.animate) u.animate(dt, c.speed); }
