@@ -159,8 +159,8 @@ const TAB_RENDER = {
       el('p', { class: 'fine' }, 'The game also autosaves every minute and when you sleep.'));
   },
   Controls(b) {
-    const rows = [['W A S D / Arrows / D-pad', 'Move (camera-relative), drive, ride'], ['Number pad', 'Move in 8 directions; 7 9 1 3 are diagonals'], ['Shift / RUN', 'Run'], ['/  (top button)', '💬 Talk · start dialogue · 💡 headlights while driving'], ['.  (right button)', '👍 Interact · enter · pick up · use/describe held item · talk or honk while driving'],
-      [',  or Space (bottom)', '⛔ Stop · brake · say no · exit vehicle / skateboard'], [', / bottom Stop with an item', 'Tap: put away · hold 0.6 s: drop outdoors (on foot only)'], ["'  (left button)", '🎒 Bag: hold, use, put away or Drop · grab / ollie trick while skateboarding'], ['Skateboard', "Up or . paddle · Down brakes · / jump or leave rail · ' trick · arrows steer/balance"],
+    const rows = [['W A S D / Arrows / D-pad', 'Move (camera-relative), drive, ride'], ['Number pad', 'Move in 8 directions; 7 9 1 3 are diagonals'], ['Shift / RUN', 'Run'], ['/  or 💬', 'Talk · start dialogue · 💡 headlights while driving'], ['.  or 👍', 'Interact · enter · pick up · use/describe held item · talk or honk while driving'],
+      [',  or ⛔', 'Stop · brake · say no · exit vehicle / skateboard'], ['Space', 'Brake (hold)'], [',  or ⛔ (holding an item)', 'Tap: put item away · hold 0.6 s: drop it outdoors (on foot only)'], ["'  or 🎒", 'Bag: hold, use, put away or Drop · grab / ollie trick while skateboarding'], ['Skateboard', "Up or . paddle · Down brakes · / jump or leave rail · ' trick · arrows steer/balance"],
       ['Skate at high speed', 'Left/right balance instead of turning; slow below 14.5 m/s to steer normally again'], ['Drag · Q · Shift+E', 'Orbit camera'], ['Wheel · pinch · + / −', 'Zoom camera (UI never resizes)'],
       ['P / Tab', 'Phone'], ['M', 'Mute'], ['Esc', 'Pause menu'], ['C', 'Reset camera']];
     b.append(el('table', { class: 'kv' }, rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', { style: 'text-align:right;color:#fbf3e6' }, v)))));

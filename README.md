@@ -89,9 +89,21 @@ return [
 In static (no-PHP) mode, the browser connects to Ollama directly; allow the game's local origin in Ollama's [`OLLAMA_ORIGINS` setting](https://docs.ollama.com/faq#how-do-i-configure-ollama-server) if the browser blocks that request. Model speed and memory use depend on your hardware; see Ollama's [GPU compatibility notes](https://docs.ollama.com/gpu).
 
 ## Controls
-WASD/arrows or the on-screen D-pad move (the number pad also works as an 8-way pad: 7/9/1/3 move diagonally); **/** talk (💡 headlights while driving: automatic by default, flips the lamps, back to automatic each time you get in) · **.** interact/use (talk or honk while driving) · **,** stop/exit (put a held item away; dance on Foundation's dance floor; take off the AR headset) · **'** bag (select an item and use **Drop** to put it on the ground; use **.** near it to pick it back up); drag/Q/Shift+E orbit the camera, wheel/pinch zoom (the on-screen controller never changes size); **P** phone; **M** mute; **Esc** pause (screenshot, settings). While skateboarding, **Up/.** paddles, **Down** brakes, **Left/Right** steer until speed-wobble speed, **/** jumps (or jumps off a rail), **'** ollies on the ground or grabs in the air, and **,** gets off.
+| Key or button | Action |
+|---|---|
+| WASD / arrows / D-pad | Move (camera-relative), drive, ride. The number pad is an 8-way pad (7 9 1 3 are diagonals). |
+| Shift / RUN | Run |
+| **/** or 💬 | Talk · start dialogue · 💡 headlights while driving (automatic by default; pressing flips the lamps, back to automatic each time you get in) |
+| **.** or 👍 | Interact · enter · pick up · use or describe the held item · talk or honk while driving |
+| **,** or ⛔ | Stop · brake · say no · exit vehicle · dance on Foundation's dance floor · take off the AR headset |
+| Space | Brake (hold) |
+| **,** or ⛔ (holding an item) | Tap: put the item back in your bag · hold 0.6 s: drop it on the ground (outdoors, on foot only). Press **.** near it to pick it back up. |
+| **'** or 🎒 | Bag: hold, use, put away or **Drop** items |
+| Drag · Q · Shift+E | Orbit the camera |
+| Wheel · pinch · + / − | Zoom (the on-screen controller never changes size) |
+| **P** / Tab · **M** · **Esc** · **C** | Phone · mute · pause (screenshot, settings) · reset camera |
 
-While on foot holding an item, tap **,** (or the on-screen Stop button) to put it back in your bag, or hold it for **0.6 seconds** to drop the item on the ground outdoors. Walk up to it and press **.** to pick it back up. Holding Stop without an item does not drop anything or change the usual Stop controls.
+While skateboarding, **Up/.** paddles, **Down** brakes, **Left/Right** steer until speed-wobble speed (above 14.5 m/s they balance instead), **/** jumps (or jumps off a rail), **'** ollies on the ground or grabs in the air, and **,** gets off. The same table is in the game under Settings → Controls.
 
 **Hillside driving:** Cars smoothly lean with side-to-side road slopes as well as uphill/downhill grades. The player's car and traffic within 55 metres sample cross-slopes; more distant traffic keeps its cheaper uphill/downhill alignment.
 
