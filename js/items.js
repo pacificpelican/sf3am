@@ -465,6 +465,10 @@ export function drop(id) {
   const P = G.player; dropItem(it, P.pos.x + Math.sin(P.heading) * 1.1, P.pos.z + Math.cos(P.heading) * 1.1);
   toast(`You drop the ${it.name}.`); return true;
 }
+export function putAway() {
+  const it = heldItem(); if (!it) return false;
+  hold(null, true); toast(`You put the ${it.name} back in your bag.`); sfx('ui'); return true;
+}
 function updatePickups(dt) { for (const p of pickups) { p.t += dt; p.sp.position.y = p.y + Math.sin(p.t * 2) * 0.06; } }
 
 // ---------------------------------------------------------------- bag UI

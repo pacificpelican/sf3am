@@ -80,6 +80,10 @@ export function initPlayer() {
   player.obj = hero;
   G.worldGroup.add(hero);
   bus.on('btn', onBtn);
+  bus.on('btn:release', name => { if (name === 'stop') finishItemStop(false); });
+  bus.on('btn:cancel', name => { if (name === 'stop') cancelItemStop(); });
+  bus.on('state:loaded', cancelItemStop);
+  bus.on('game:start', cancelItemStop);
   bus.on('key:camreset', () => { input.cam.pitch = 0.42; input.cam.dist = 9; });
 }
 
@@ -93,6 +97,12 @@ function onBtn(name) {
     if (player.vehicle) return void player.dismount();
     if (G.mods.apps && G.mods.apps.arActive && G.mods.apps.arActive()) return void G.mods.apps.removeHeadset();
     if (!player.locked && G.mods.club && G.mods.club.api && G.mods.club.api.tryDance && G.mods.club.api.tryDance()) return;
+    if (!player.locked && G.mods.items?.heldItem?.()) {
+      if (!input.held.stop) return void G.mods.items.putAway();
+      cancelItemStop();
+      itemStop = { uid: G.mods.items.heldItem().uid, timer: setTimeout(() => finishItemStop(true), 600) };
+      return;
+    }
     bus.emit('player:no');
     return;
   }
@@ -115,6 +125,22 @@ function onBtn(name) {
     if (driving) { bus.emit('player:honk'); return; }
     if (m.items && m.items.useHeld) m.items.useHeld();
   }
+}
+
+let itemStop = null;
+function cancelItemStop() {
+  if (itemStop) clearTimeout(itemStop.timer);
+  itemStop = null;
+}
+function finishItemStop(drop) {
+  const pending = itemStop;
+  cancelItemStop();
+  if (!pending || !G.started || G.paused || G.uiBusy() || player.locked || player.vehicle) return;
+  const items = G.mods.items;
+  if (items.heldItem()?.uid !== pending.uid) return;
+  if (!drop) { items.putAway(); return; }
+  if (G.mode === 'inside') { toast('Better not litter in here.'); return; }
+  items.drop(pending.uid);
 }
 
 function scan() {

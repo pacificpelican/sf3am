@@ -31,6 +31,7 @@ addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', '/', "'", 'Tab'].includes(k)) e.preventDefault();
   if (e.repeat) return;
   input.keys.add(k);
+  if (k === ',') input.held.stop = true;
   if (KEYMAP[k]) press(KEYMAP[k]);
   else if (k === 'Escape') bus.emit('key:escape');
   else if (k === 'p' || k === 'Tab') bus.emit('key:phone');
@@ -46,9 +47,10 @@ addEventListener('keyup', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   input.keys.delete(k);
   if (k === ',' || k === ' ') input.held.stop = false;
+  if (k === ',') bus.emit('btn:release', 'stop');
   if (k === '.') input.held.act = false;
 });
-addEventListener('blur', () => { input.keys.clear(); numpadHeld.clear(); input.held.stop = false; touchAxis.x = touchAxis.y = 0; });
+addEventListener('blur', () => { input.keys.clear(); numpadHeld.clear(); input.held.stop = false; touchAxis.x = touchAxis.y = 0; bus.emit('btn:cancel', 'stop'); });
 
 // Poll once per frame: merges keyboard + touch axis, handles camera keys.
 export function pollInput(dt) {
@@ -103,8 +105,8 @@ export function initInput() {
   $$('.act').forEach(b => {
     const name = b.dataset.act;
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (name === 'stop') input.held.stop = true; if (name === 'act') input.held.act = true; press(name); });
-    const up = () => { b.classList.remove('on'); if (name === 'stop') input.held.stop = false; if (name === 'act') input.held.act = false; };
-    b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+    const up = (cancel = false) => { const pressed = b.classList.contains('on'); b.classList.remove('on'); if (name === 'stop') input.held.stop = false; if (name === 'act') input.held.act = false; if (pressed) bus.emit(cancel ? 'btn:cancel' : 'btn:release', name); };
+    b.addEventListener('pointerup', () => up()); b.addEventListener('pointerleave', () => up(true)); b.addEventListener('pointercancel', () => up(true));
   });
   $('#btn-run').addEventListener('pointerdown', e => { e.preventDefault(); runToggle = !runToggle; $('#btn-run').classList.toggle('on', runToggle); });
 

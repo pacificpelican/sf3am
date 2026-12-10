@@ -42,6 +42,17 @@ test('Helper agent sees the phone, answers from it, operates apps and asks befor
     res.chessOpen = !!document.querySelector('#phone-screen .fc-app');
     closePhone();
 
+    const items = await import('/js/items.js');
+    items.add('souvenir_mug', { silent: true });
+    items.hold('souvenir_mug', true);
+    res.dropAsk = await go('drop the mug', { say: 'I can do that.', actions: [{ do: 'drop_item', item: 'mug' }], done: true });
+    res.dropBeforeYes = items.has('souvenir_mug');
+    res.dropYes = await go('yes');
+    const pickup = G.interact.list.find(i => i.id === 'items_pickup');
+    res.dropped = !items.has('souvenir_mug') && !!pickup;
+    pickup?.act();
+    res.pickedUp = items.has('souvenir_mug');
+
     const { resolvePlace } = await import('/js/agent/places.js');
     res.goal = [resolvePlace('take me to my next goal')?.name, G.mods.story.tips().find(t => t.state === 'now')?.target?.name];
 
@@ -73,6 +84,11 @@ test('Helper agent sees the phone, answers from it, operates apps and asks befor
   expect(out.station).toEqual(['neworleans', 0.4]);
   expect(out.install.log).toContain('install_app:true:downloaded Four Piece Chess from the SF3AM Store; it is on the home screen now');
   expect(out.chessOpen).toBe(true);
+  expect(out.dropAsk.outcome).toBe('confirm');
+  expect(out.dropBeforeYes).toBe(true);
+  expect(out.dropYes.outcome).toBe('done');
+  expect(out.dropped).toBe(true);
+  expect(out.pickedUp).toBe(true);
   expect(out.goal[0]).toBeTruthy();
   expect(out.goal[0]).toBe(out.goal[1]);
 

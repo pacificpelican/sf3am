@@ -217,6 +217,16 @@ export const PHONE_ACTIONS = {
     return ok(`now holding ${it.name}${it.fn ? ' (it can be used with use_item)' : ''}`);
   },
 
+  async drop_item(a, ctx) {
+    const I = G.mods.items, q = String(a.item ?? a.target ?? a.name ?? '').trim();
+    if (!I?.drop) return fail('the bag is unavailable');
+    if (G.mode === 'inside') return fail('items cannot be dropped inside; use the bag to put the item away');
+    const it = q ? findItem(q) : I.heldItem();
+    if (!it) return fail(q ? `there is no "${q}" in the bag. Bag: ${bag().map(i => i.name).join(', ') || 'empty'}` : 'nothing in hand; name an item from the bag');
+    if (!ctx.confirmed) return { ok: true, note: 'waiting for the player to confirm', confirm: `Drop ${it.name} on the ground?`, pending: { do: 'drop_item', item: it.name } };
+    return I.drop(it.uid) ? ok(`dropped ${it.name}; it can be picked up again`) : fail(`could not drop ${it.name}`);
+  },
+
   async use_item(a, ctx, h) {
     const I = G.mods.items, q = String(a.item ?? a.target ?? a.name ?? '').trim();
     if (!I?.useHeld) return fail('the bag is unavailable');
@@ -250,5 +260,6 @@ export const PHONE_ALIAS = {
   read: 'check', look: 'check', check_phone: 'check', lookup: 'info', look_up: 'info', hours: 'info', place_info: 'info',
   open: 'open_app', launch: 'open_app', open_phone: 'open_app', install: 'install_app', download: 'install_app', download_app: 'install_app',
   text: 'send_text', send_message: 'send_text', sms: 'send_text', music: 'radio', play_music: 'radio', set_station: 'radio', scaffold: 'radio',
-  hold_item: 'hold', equip: 'hold', use_held: 'use_item', eat: 'use_item', drink: 'use_item', take_photo: 'photo', camera: 'photo', snap: 'photo',
+  hold_item: 'hold', equip: 'hold', put_down: 'drop_item', drop: 'drop_item', drop_item: 'drop_item',
+  use_held: 'use_item', eat: 'use_item', drink: 'use_item', take_photo: 'photo', camera: 'photo', snap: 'photo',
 };

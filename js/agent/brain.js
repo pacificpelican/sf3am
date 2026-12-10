@@ -31,7 +31,7 @@ Phone actions ({"do":name,...args}):
 - open_app {app}: open an installed phone app. install_app {app}: download an app from the SF3AM Store.
 - send_text {to, message}: text a contact; the player confirms first.
 - radio {station?, skip?, volume?}: Scaffold radio: station name or genre, skip:true for the next track, volume 0-100.
-- hold {item}: take a bag item in hand ("nothing" puts it away). use_item {item?}: use an item (eat, drink, flashlight...).
+- hold {item}: take a bag item in hand ("nothing" puts it away). drop_item {item?}: drop it outdoors (asks first; it can be picked up again). use_item {item?}: use an item (eat, drink, flashlight...).
 - photo {mode?}: photo of the scene now ("bw" = black and white), or mode "point" to open the camera for the player to aim.
 World actions:
 - taxi_to {place}: ride a robotaxi; for anything farther than ~250 m. walk_to {place}: walk to a place, nearby person or object.

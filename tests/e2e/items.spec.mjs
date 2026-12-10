@@ -61,6 +61,38 @@ test('bag items show their art or a parcel marker in hand and on the ground, and
     return !!window.SF3AM.player.obj.getObjectByName('bag-item-marker');
   });
   expect(custom).toBe(false);
+  await page.evaluate(async () => {
+    const items = await import('/js/items.js');
+    items.hold('souvenir_mug', true);
+  });
+  await page.keyboard.press(',');
+  await expect.poll(() => page.evaluate(async () => (await import('/js/items.js')).heldItem())).toBeNull();
+  expect(await page.evaluate(async () => (await import('/js/items.js')).has('souvenir_mug'))).toBe(true);
+  await page.evaluate(async () => (await import('/js/items.js')).hold('souvenir_mug', true));
+  await page.keyboard.down(',');
+  await expect.poll(() => page.evaluate(async () => (await import('/js/items.js')).has('souvenir_mug'))).toBe(false);
+  await page.keyboard.up(',');
+  expect(await page.evaluate(() => window.SF3AM.interact.list.some(i => i.id === 'items_pickup'))).toBe(true);
+  await page.evaluate(() => window.SF3AM.interact.list.find(i => i.id === 'items_pickup').act());
+  expect(await page.evaluate(async () => (await import('/js/items.js')).has('souvenir_mug'))).toBe(true);
+
+  await page.evaluate(async () => (await import('/js/items.js')).hold('souvenir_mug', true));
+  await page.keyboard.down(',');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.keyboard.up(',');
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(async () => (await import('/js/items.js')).heldItem()?.id)).toBe('souvenir_mug');
+
+  const stop = page.locator('.act[data-act="stop"]');
+  await stop.dispatchEvent('pointerdown');
+  await expect.poll(() => page.evaluate(async () => (await import('/js/items.js')).has('souvenir_mug'))).toBe(false);
+  await stop.dispatchEvent('pointerup');
+  await page.evaluate(() => window.SF3AM.interact.list.find(i => i.id === 'items_pickup').act());
+  await page.keyboard.down(',');
+  await page.waitForTimeout(700);
+  await page.keyboard.up(',');
+  expect(await page.evaluate(async () => (await import('/js/items.js')).has('souvenir_mug'))).toBe(true);
+  expect(await page.evaluate(() => window.SF3AM.interact.list.some(i => i.id === 'items_pickup'))).toBe(false);
   expect(warnings).toEqual([]);
   expect(errors).toEqual([]);
 });
