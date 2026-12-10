@@ -146,6 +146,7 @@ test('computer asks available AI for a legal move and falls back when it suggest
   await expect(page.getByRole('button', { name: 'a3 Terracotta Rook', exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.__chessLegalChoices)).toContainEqual({ from: 'a4', to: 'a3' });
   await expect(page.locator('.fc-status')).toContainText('Cream to move');
+  await expect(page.locator('.fc-sub', { hasText: 'Computer:' })).toContainText('Computer: Terracotta · 🤖 AI');
 
   await page.getByRole('button', { name: 'New game', exact: true }).click();
   await page.getByRole('button', { name: 'Start game', exact: true }).click();
@@ -176,5 +177,6 @@ test('computer asks available AI for a legal move and falls back when it suggest
   await page.getByRole('button', { name: 'a1 Cream Rook', exact: true }).click();
   await page.getByRole('button', { name: 'a2 empty, legal move', exact: true }).click();
   await expect(page.locator('.fc-status')).toContainText('AI unavailable; local engine moved.');
+  await expect(page.locator('.fc-sub', { hasText: 'Computer:' })).toContainText('Computer: Terracotta · Local engine');
   expect(await page.evaluate(() => window.__chessRequests)).toBe(requestsBeforeOffline);
 });

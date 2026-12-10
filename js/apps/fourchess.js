@@ -84,7 +84,7 @@ export function renderFourChess(root) {
       for (const move of promoting) choices.append(el('button', { class: 'btn small', onclick: () => commit(move) }, NAMES[move.promotion]));
       app.append(choices);
     }
-    app.append(el('p', { class: 'fc-sub' }, `${{ standard: 'Standard', vegas: 'Las Vegas', pick: "Pick 'em" }[saved.mode]} / ${saved.opponent === 'computer' ? 'You: Cream / Computer: Terracotta' : 'Local two-player'}`),
+    app.append(el('p', { class: 'fc-sub' }, `${{ standard: 'Standard', vegas: 'Las Vegas', pick: "Pick 'em" }[saved.mode]} / ${saved.opponent === 'computer' ? `You: Cream / Computer: Terracotta · ${ai.available ? '🤖 AI' : 'Local engine'}` : 'Local two-player'}`),
       el('button', { class: 'btn', onclick: () => { setup = true; selected = null; promoting = null; draw(); root.scrollTop = 0; } }, 'New game'),
       el('p', { class: 'fine' }, 'Tap a piece, then a marked square. The horse-shaped knight jumps in an L.'));
     if (thinking) {
