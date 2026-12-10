@@ -172,7 +172,7 @@ The *Completed events*, *Apps and unlocks* and *Friendships* sections of Life Co
 - **Closed a Bloopy Labs deal:** win over a business at the sales desk.
 - **Foundation friend:** play a DJ set with a crowd peak of 60% or more. DJ Halogen and DJ Marigold put you on the guest list, so no more $15 cover. During a set the crowd tips you at 60% / 80% / 95% energy ($10 / $20 / $35 and 5 / 10 / 20 points), and a set of a minute or more pays a bonus of 30% of your peak in dollars. A peak of 85%+ makes the news.
 - **Read White Fang:** the lectern at the Golden Sun Public Library (+5 points, once).
-- **Dog walks:** take a shelter dog out from Hayes Green with Priya and bring it back: about $20–38 and 10 points per walk.
+- **Dog walks:** take a shelter dog out from Hayes Green with Priya (at the counter inside; volunteer Gabe greets people out front) and bring it back: about $20–38 and 10 points per walk.
 - **Personal bests:** each race's best time, wins and finished runs, plus your best Foundation crowd and distance travelled.
 
 ### Races

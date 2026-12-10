@@ -280,11 +280,12 @@ async function priyaAI(ctl, text, hist, menu) {
   if (/adopt/.test(t)) fb = 'Adopting is wonderful — talk to me after a few walks and we\'ll find a match!';
   else if (/reward|pay|money/.test(t)) fb = 'Volunteers get a small stipend from the donations jar — twenty to thirty-five dollars, depending on the walk.';
   else if (/poodle|golden|dalmatian|staff|pit/.test(t)) fb = 'Each one is different, and you get a surprise every time. Poodles are clever, Staffies are cuddly, dalmatians are bouncy, goldens are goofy.';
+  else if (/gabe|outside|out front/.test(t)) fb = 'That\'s Gabe out front, one of our best volunteers. He greets everyone and keeps the poop bags stocked, and I handle the walks in here.';
   ctl.set('…', [{ label: '…', keep: true, fn: () => {} }]);
   let out = null;
   if (ai.available) {
     hist.push({ role: 'user', content: text });
-    const r = await ai.chat({ system: 'You are Priya, a warm, practical volunteer coordinator at the Hayes Green Dog Shelter in San Francisco. Reply in 1-2 short sentences (max 35 words), no emojis, no stage directions.', messages: hist.slice(-6), max_tokens: 70 });
+    const r = await ai.chat({ system: 'You are Priya, a warm, practical volunteer coordinator at the Hayes Green Dog Shelter in San Francisco. You work the counter inside; Gabe, a cheerful young volunteer, greets people out front. Reply in 1-2 short sentences (max 35 words), no emojis, no stage directions.', messages: hist.slice(-6), max_tokens: 70 });
     if (r && r.text) { out = r.text.replace(/^["']|["']$/g, ''); hist.push({ role: 'assistant', content: out }); }
   }
   ctl.set(out || fb, menu(), { ai: !!out });
