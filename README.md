@@ -132,6 +132,8 @@ WASD/arrows or the on-screen D-pad move (the number pad also works as an 8-way p
 
 **Lower Market Strip:** The Baker Hillside dead end below Market (the "STEEP SLOPE - NO ACCESS" turnaround) is a run-down 2000s stretch: a dirt lot with rubble piles, Al's Auto Repair, and Honest Ed's used-car lot with pennant strings and cars for sale on the west side; shuttered Video Kingdom, Checks Cashed and Pager City storefronts on the east side; fruit stands and T-shirt stalls along both curbs; and a jagged, tall, mixed corrugated/plywood/chain-link fence about a block back on the east. The data is `derelictMarket` in [`data/world.json`](data/world.json), and it is drawn by [`js/world/derelict.js`](js/world/derelict.js).
 
+**Loose items:** Every bag icon (the Fog City Mug, thermos, globe and the rest) now also shows in hand and on the ground. Items without their own art appear as a kraft parcel with a green tag in the bag, in hand and on the ground, and the same parcel stands in if an icon ever fails to draw. Dropped items are slightly larger, stay bright at night, and the pickup prompt names the item. Custom held tool models are unchanged.
+
 ### Exploring the expanded map
 - **Fisherman's Wharf:** a rebuilt waterfront with a paved promenade, shops, the Magpie Museum, piers and sea-lion floats; Maya Tides hosts the Wharf Downhill Dash.
 - **Lone Mountain:** the University of the City campus, Wolfy's bike race, Cervantes Library and Mission Hall connect exploration with photography and contact goals.

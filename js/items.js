@@ -5,7 +5,7 @@ import { G, bus, el, esc, money, rng, RNG, hashStr, clamp, angDiff } from './cor
 import { toast, say, openModal, closeModal, modalOpen, captureElement, lightbox } from './ui.js';
 import { ai } from './ai.js';
 import { input } from './input.js';
-import { svg as svgOf, shapeNames } from './items/svg.js';
+import { svg as svgOf, shapeNames, hasArt } from './items/svg.js';
 import { sleepFor, sleepMenu } from './interiors/sleep.js';
 
 export const defs = {};
@@ -39,7 +39,7 @@ export function add(idOrItem, o = {}) {
   if (!def || !def.id) return false;
   if (inv().length >= cap()) { if (!o.silent) toast(`Your bag is full (${cap()} items). Sell or drop something first.`); return false; }
   const it = clone(def); delete it.shops; delete it.price; delete it.isNew;
-  it.uid = uid(); if (!it.shape) it.shape = 'gem'; if (!it.palette) it.palette = ['#6a3aa0', '#f08a2c', '#f1e3c8'];
+  it.uid = uid(); if (!it.palette) it.palette = ['#6a3aa0', '#f08a2c', '#f1e3c8'];
   inv().push(it);
   if (!o.silent) { toast(`🎒 ${it.name} added to your bag.`); sfx('ui'); }
   bus.emit('item:added', it);
@@ -57,13 +57,25 @@ export function remove(idOrUid) {
 // ---------------------------------------------------------------- held item model + HUD
 let heldObj = null, heldKey = '', umbrellaOpen = false, flashlightOn = false;
 const texCache = new Map();
+const iconCanvas = () => { const c = document.createElement('canvas'); c.width = c.height = 128; return c; };
+// Icon strings rely on the HTML parser's leniency (some repeat an attribute, which strict SVG images reject),
+// so re-serialise through it exactly as the bag displays them before decoding the icon as an image.
+function strictSvg(markup) {
+  const tpl = document.createElement('template'); tpl.innerHTML = markup;
+  return new XMLSerializer().serializeToString(tpl.content.firstElementChild);
+}
 function iconTexture(it) {
-  const key = it.id + '|' + it.shape + '|' + (it.palette || []).join('');
-  let t = texCache.get(key); if (t) return t;
-  t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; texCache.set(key, t);
-  const img = new Image();
-  img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(img, 0, 0, 128, 128); t.image = c; t.needsUpdate = true; };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgOf(it, { bg: false, size: 128 }));
+  const key = (hasArt(it) ? it.id + '|' + it.shape : 'parcel') + '|' + (it.palette || []).join('') + '|' + (it.svgSeed || 0);
+  if (texCache.has(key)) return texCache.get(key);
+  const t = new THREE.CanvasTexture(iconCanvas()); t.colorSpace = THREE.SRGBColorSpace;
+  texCache.set(key, t);
+  const draw = (art, fallback) => {
+    const img = new Image();
+    img.onload = () => { const c = iconCanvas(); c.getContext('2d').drawImage(img, 0, 0, 128, 128); t.image = c; t.needsUpdate = true; };
+    img.onerror = () => { console.warn(`Item icon could not be rendered for ${it.id}; using the parcel marker.`); if (fallback) draw({ name: it.name, shape: 'parcel' }, false); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(strictSvg(svgOf(art, { bg: false, size: 128 })));
+  };
+  draw(it, hasArt(it));
   return t;
 }
 function mk(geo, color, o = {}) { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.6, metalness: o.metal ?? 0 })); m.castShadow = true; return m; }
@@ -87,7 +99,7 @@ function heldModel(it) {
       g.userData.lensMat = lensMat; g.userData.muzzle = muzzle;
       break;
     }
-    default: { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(it), transparent: true, depthWrite: false })); sp.scale.set(0.3, 0.3, 1); sp.position.set(0, 0.05, 0.14); g.add(sp); }
+    default: { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(it), transparent: true, depthWrite: false, toneMapped: false })); sp.name = 'bag-item-marker'; sp.scale.set(0.3, 0.3, 1); sp.position.set(0, 0.05, 0.14); g.add(sp); }
   }
   return g;
 }
@@ -439,8 +451,9 @@ function updateTent(dt) {
 const pickups = [];
 function dropItem(item, x, z) {
   const w = G.world, y = G.mode === 'inside' && G.interior ? G.interior.groundAt(x, z) : w.groundAt(x, z);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(item), transparent: true, depthWrite: false }));
-  sp.scale.set(0.5, 0.5, 1); sp.position.set(x, y + 0.45, z);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(item), transparent: true, depthWrite: false, toneMapped: false }));
+  sp.name = 'bag-item-pickup';
+  sp.scale.set(0.65, 0.65, 1); sp.position.set(x, y + 0.45, z);
   (G.mode === 'inside' ? G.scene : G.worldGroup).add(sp);
   const pos = { x, z }, rec = { item, sp, pos, y: y + 0.45, t: 0, inside: G.mode === 'inside' };
   rec.i = { id: 'items_pickup', pos, r: 2.0, label: item.name, actLabel: 'Pick up', act: () => { if (add(item)) { bus.emit('log', { icon: '🎁', cat: 'shop', text: `Picked up ${item.name}` }); if (sp.parent) sp.parent.remove(sp); G.interact.remove(rec.i); pickups.splice(pickups.indexOf(rec), 1); } }, active: () => rec.inside === (G.mode === 'inside') };

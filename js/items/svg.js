@@ -67,6 +67,9 @@ const SHAPES = {
   tent: (a, b, c) => P('M4 52L32 10l28 42z', a) + P('M32 10l28 42H40z', b, 'fill-opacity=".45"') + P('M24 52c0-10 4-18 8-22 4 4 8 12 8 22z', K) + P('M28 52c0-8 2-12 4-15 2 3 4 7 4 15z', c, 'stroke="none" fill-opacity=".85"') + N('M32 10v20', 2) + N('M4 52h56', 3, '#5e3d2a') + N('M8 56l-4 4M56 56l4 4', 2, '#8a5a34'),
   joint: (a, b, c) => '<g transform="rotate(-32 32 34)">' + P('M6 29h34l16 3.5v1L40 37H6z', a) + R(6, 29, 9, 8, 2, b, 'stroke-width="1.5"') + P('M50 31.5l8 1.8-8 2.6z', c, 'stroke-width="1.5"') + N('M22 31v6M30 30.5v6.5', 1, K, 'stroke-opacity=".35"') + F('M16 30h24v2H16z', W, 0.7) + '</g>' + N('M44 16q-4-4 0-8M52 18q-4-4 0-8', 2, W, 'stroke-opacity=".55"'),
   edible: (a, b, c) => P('M9 30l6-9h34l6 9v17c0 3-3 6-6 6H15c-3 0-6-3-6-6z', a) + P('M9 30l6-9h34l6 9c-6 5-12 0-18 3s-10-3-14 0-10 0-14-3z', b) + P('M32 31c6 0 10 4 10 10-6 0-10-4-10-10z', c, 'stroke-width="1.5"') + N('M32 31v13M32 38l-5-3', 1.4) + FC(16, 34, 2, a, 0.5) + F('M13 33c1-4 4-7 8-8-4 4-5 8-5 14z', W, 0.25),
+  // generic "bag item" marker for items without their own art: a kraft parcel tied with twine and a green tag
+  parcel: () => P('M10 22l22-10 22 10v22L32 54 10 44z', '#b77741') + P('M32 32l22-10v22L32 54z', '#d99d57') + P('M10 22l22-10 22 10-22 10z', '#f0ce8b')
+    + N('M21 17l22 10v22M43 17L21 27v22', 2.5, W) + N('M43 30q3 2 3 5', 1.2) + P('M43 35l10-2 2 9-10 2z', '#9be8b8') + FC(47, 37.5, 1.3, K, 0.9),
   sandwich: (a, b, c) => P('M6 30c2-14 14-18 26-18s24 4 26 18z', a) + P('M6 36c4-3 8 3 13 0s8 3 13 0 8 3 13 0 8 2 13 0v4H6z', b) + P('M8 40h48c0 4-4 5-6 5H14c-2 0-6-1-6-5z', c) + R(8, 44, 48, 8, 4, a) + N('M16 22l3 2M26 19l3 2M38 20l3 2M46 24l3 2', 2, '#fff0c0', 'stroke-opacity=".8"') + F('M12 28c2-8 8-12 14-12-6 4-10 8-12 12z', W, 0.3),
 };
 
@@ -84,12 +87,14 @@ function deco(seed, pal) {
 }
 
 const RC = { common: '#cfc3e8', uncommon: '#9bd04a', rare: '#6fa8ff', epic: '#ff9a3c' };
-const HIDDEN_SHAPES = new Set(['joint', 'edible']); // never offered to the product generator / AI
+const HIDDEN_SHAPES = new Set(['joint', 'edible', 'parcel']); // never offered to the product generator / AI
 export const shapeNames = Object.keys(SHAPES).filter(k => !HIDDEN_SHAPES.has(k));
+/** True when the item has its own icon art; anything else is drawn as the generic parcel. */
+export const hasArt = (item) => !!item && typeof item.shape === 'string' && item.shape !== 'parcel' && Object.hasOwn(SHAPES, item.shape);
 
 export function svg(item, o = {}) {
   const pal = (item && item.palette && item.palette.length >= 3) ? item.palette : ['#6a3aa0', '#f08a2c', '#f1e3c8'];
-  const fn = SHAPES[item && item.shape] || SHAPES.gem;
+  const fn = hasArt(item) ? SHAPES[item.shape] : SHAPES.parcel;
   const size = o.size || 64, seed = (item && item.svgSeed) || 0;
   const tilt = item && item.generated ? ((seed % 13) - 6) : 0;
   const bg = o.bg === false ? '' : `<rect x="1.5" y="1.5" width="61" height="61" rx="14" fill="#ffffff" fill-opacity="0.1" stroke="${RC[item && item.rarity] || RC.common}" stroke-opacity=".75" stroke-width="1.5"/>`;

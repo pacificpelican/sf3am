@@ -251,7 +251,7 @@ Items are in `data/items.json` → `items`:
 | `id`, `name`, `desc` | Identity. |
 | `value` | Base value; shop price = `value` × the shop's `markup` (top-level `markup`). Also the sell price at the pawn shop. |
 | `rarity` | `common`, `uncommon`, `rare`, `epic` (colours in `rarityColors`). |
-| `shape` | The inline-SVG icon, one of the shapes in [`js/items/svg.js`](js/items/svg.js) (`SHAPES`). Unknown names fall back to a gem. A new shape is a small drawing function added there. |
+| `shape` | The inline-SVG icon, one of the shapes in [`js/items/svg.js`](js/items/svg.js) (`SHAPES`). Missing or unknown names show a generic parcel (kraft box with a green tag) in the bag, in hand and on the ground. A new shape is a small drawing function added there. |
 | `palette` | Colours the shape uses. |
 | `fn` | What "use" does when held. Existing: `bubble`, `camera`, `drone`, `tent`, `eat`, `drink`, `umbrella`, `chime`, `bark`, `squeak`, `sparkle`, `play`, `flashlight`, `fortune`, `joint`, `edible`, `skateboard`. A **new `fn` needs a `case` in the `use` switch in [`js/items.js`](js/items.js)**; items without `fn` are collectibles. |
 | `shops` | Shop kinds that stock it. Each shop shows a daily rotating selection. |
