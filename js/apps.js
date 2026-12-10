@@ -15,6 +15,7 @@ import { renderLifeCoach } from './apps/lifecoach.js';
 import { renderComedyApp, closeComedyApp, updateComedyApp } from './apps/comedy.js';
 import { renderCoder, closeCoder } from './apps/coder.js';
 import { renderBlackHorse } from './apps/blackhorse.js';
+import { renderFourChess, closeFourChess } from './apps/fourchess.js';
 import { renderScaffold, closeScaffold } from './apps/scaffold.js';
 import { init as initScaffold, update as updateScaffold } from './music/scaffold.js';
 import { renderGossip, closeGossip, initGossip, updateGossip, unread as unreadGossip } from './apps/gossip.js';
@@ -81,6 +82,7 @@ export async function init() {
   registerApp({ id: 'gossip', name: 'NextGossip', icon: '🗣️', color: '#d9622b', badge: unreadGossip, render: renderGossip, onClose: closeGossip });
   registerApp({ id: 'parties', name: 'Plus One', icon: '🎉', color: '#c2337a', badge: () => G.mods.parties?.badge?.() || 0, render: renderPlusOne });
   registerApp({ id: 'blackhorse', name: 'BlackHorse', icon: '🐴', color: '#14503a', render: renderBlackHorse });
+  registerApp({ id: 'fourchess', name: 'Four Piece Chess', icon: '♞', color: '#88553e', render: renderFourChess, onClose: closeFourChess });
 
   bus.on('news', n => { if (n && !n.fromApps) { pushNews(n); if (!n.silent) toast(`📰 ${n.title}`); } });
   bus.on('newday', () => { ensureDaily(); });

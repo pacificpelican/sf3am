@@ -18,6 +18,7 @@
     { "id": "parties", "category": "Social", "desc": "Plus One: tonight's parties you've heard about, and what happened at the last ones." },
     { "id": "scaffold", "category": "Music", "desc": "The Foundation nightclub's streaming service." },
     { "id": "blackhorse", "category": "Games", "desc": "Blackjack, dressed as a day at the races." },
+    { "id": "fourchess", "category": "Games", "start": "available", "desc": "Clay-piece chess on a 4x4 board. Standard, Las Vegas and Pick 'em; play the computer or a friend." },
     { "id": "harbor", "category": "Games", "start": "available", "desc": "Steer a cargo ship into the Port of Tokyo without hitting a thing." },
     { "id": "sendro", "category": "Finance", "start": "available", "desc": "Send and request money from friends." },
     { "id": "adverse", "category": "Finance", "start": "available", "desc": "Prediction markets: horse races, Lake Shasta, SlewCoin, the streetcar and the weather." },
