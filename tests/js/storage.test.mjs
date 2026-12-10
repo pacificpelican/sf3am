@@ -42,6 +42,7 @@ test('browser-only saves snapshot state and keep guest and account slots separat
       removeItem: key => entries.delete(key),
     },
   });
+
   try {
     assert.equal(await hasSave(), false);
     const state = { player: { money: 250 }, inventory: ['apple'] };
@@ -64,6 +65,47 @@ test('browser-only saves snapshot state and keep guest and account slots separat
   } finally {
     storage.user = null;
     if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  }
+});
+
+test('server save rejection reports JSON and proxy HTTP errors without losing the browser snapshot', async () => {
+  const entries = new Map();
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const originalFetch = globalThis.fetch;
+  const originalWarn = console.warn;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: key => entries.get(key) ?? null,
+      setItem: (key, value) => entries.set(key, value),
+    },
+  });
+  const warnings = [];
+  console.warn = (...args) => warnings.push(args);
+  storage.php = true;
+  storage.user = 'Save Test';
+  try {
+    for (const [body, expected] of [
+      [JSON.stringify({ ok: false, error: 'Save too large (8 MiB limit)' }), 'Save too large (8 MiB limit)'],
+      ['<html>Request Entity Too Large</html>', 'Server returned HTTP 413.'],
+    ]) {
+      globalThis.fetch = async () => new Response(body, { status: 413 });
+      const state = { player: { money: 321 }, flags: { art: 'preserve me' } };
+      const result = await saveGame(state);
+      assert.equal(result.server, false);
+      assert.equal(result.error, expected);
+      const snapshot = JSON.parse(entries.get('sf3am:save:Save Test'));
+      assert.deepEqual(snapshot.flags, state.flags);
+      assert.deepEqual(snapshot.player, state.player);
+    }
+    assert.equal(warnings.length, 2);
+  } finally {
+    storage.php = false;
+    storage.user = null;
+    globalThis.fetch = originalFetch;
+    console.warn = originalWarn;
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
     else delete globalThis.localStorage;
   }
 });

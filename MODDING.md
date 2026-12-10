@@ -541,6 +541,7 @@ Headlights: only the vehicle **you are driving** gets a real spotlight plus a so
 The AI client ([`js/ai.js`](js/ai.js)) tries the PHP proxy, then a local Ollama directly, then returns `null`, and callers use their written fallback. A new feature that uses AI should follow that pattern: `const r = await ai.chat({ system, messages, json, max_tokens })`, and when `r` is `null`, fall back to data you ship in `data/`. Every call site words its own tone rules; see [AI_CONTENT.md](AI_CONTENT.md) for the call-site inventory and how to loosen or tighten them.
 
 ## Saves and compatibility
+- Server saves accept up to **8 MiB** of encoded state, including gallery art, photos and illustrated menus (`SAVE_MAX_BYTES` in `api/save.php`). Keep PHP `post_max_size` and any reverse proxy's request-body limit at least **10 MiB** to allow the JSON envelope. Server rejection is reported in-game; the browser copy is attempted first, and load selects the newer copy.
 - Saves store the player's position, inventory, clock, stats and `flags` (plus the story and race progress). They store ids, not data, so:
   - **Don't rename or remove** item `id`s, race `id`s, NPC `id`s or story step `id`s that players may already have.
   - **Changing the map** (`seed`, streets, `bounds`, districts, `specials`) can move or remove buildings. A saved position may then be inside something; New Game is safest.

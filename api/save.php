@@ -1,7 +1,8 @@
 <?php
 require __DIR__ . '/bootstrap.php';
 
-const SAVE_MAX_BYTES = 512 * 1024;
+// Saves include gallery art, photos, and illustrated weekly menus.
+const SAVE_MAX_BYTES = 8 * 1024 * 1024;
 
 require_method('POST');
 
@@ -29,7 +30,7 @@ if ($action === 'save') {
         json_fail('state could not be encoded', 400);
     }
     if (strlen($json) > SAVE_MAX_BYTES) {
-        json_fail('Save too large (512KB limit)', 413);
+        json_fail('Save too large (8 MiB limit)', 413);
     }
     $now = time();
     $store->putSave($uid, $json, $now);

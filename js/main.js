@@ -45,7 +45,8 @@ G.actions = {
     s.clock.hour = G.clock.hour; s.clock.day = G.clock.day;
     bus.emit('state:saving', s);
     const r = await saveGame(s);
-    if (!silent) toast(r.server ? 'Game saved (server + browser).' : 'Game saved.');
+    if (r.error) toast(`Server save failed: ${r.error} Browser save attempted; stay on this device and retry.`);
+    else if (!silent) toast(r.server ? 'Game saved (server + browser).' : 'Game saved.');
     return r;
   },
   async load() {

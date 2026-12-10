@@ -16,7 +16,9 @@ async function jfetch(url, opts = {}, timeout = 4000) {
   try {
     const r = await fetch(url, { ...opts, signal: ctl.signal, credentials: 'same-origin' });
     const txt = await r.text();
-    try { return JSON.parse(txt); } catch { return null; }
+    try { return JSON.parse(txt); } catch {
+      return r.ok ? null : { ok: false, error: `Server returned HTTP ${r.status}.` };
+    }
   } catch { return null; } finally { clearTimeout(t); }
 }
 const post = (file, body, timeout) => jfetch(API + file, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, timeout);
@@ -163,13 +165,17 @@ export async function saveGame(state) {
   snapshot.savedAt = Date.now();
   await kvSet(saveKey(), snapshot);
   let server = false;
+  let error;
   if (storage.php && storage.user) {
     const r = await post('save.php', { action: 'save', state: snapshot }, 6000);
     server = !!(r && r.ok);
-    if (r && !r.ok) console.warn('SF3AM: server save failed:', r.error);
+    if (!server) {
+      error = r?.error || 'Server save unavailable.';
+      console.warn('SF3AM: server save failed:', error);
+    }
   }
   storage.lastSaved = Date.now();
-  return { ok: true, server };
+  return { ok: true, server, ...(error ? { error } : {}) };
 }
 export function newestSave(serverState, localState) {
   if (!serverState) return localState;
