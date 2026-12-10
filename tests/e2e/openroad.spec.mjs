@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { gameOrigin, serveGameAssets } from './game-assets.mjs';
 
-test('the Marigold Market customer tips off the Open Road Run to Quill Roasters, the last Life Coach goal', async ({ page }) => {
+test('the Marigold Market customer tips off the Open Road Run to Quill Roasters', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await serveGameAssets(page);
@@ -17,14 +17,14 @@ test('the Marigold Market customer tips off the Open Road Run to Quill Roasters,
     const host = R.list().find(r => r.id === 'open_road_run');
     R.offer(G.mods.npcs.named.find(n => n.raceId === 'open_road_run'));
     return {
-      goals: G.mods.story.tips().map(t => t.id).slice(-5),
+      goals: G.mods.story.tips().map(t => t.id).slice(-6),
       unlocked: host.unlocked, locked: document.querySelector('#dialogue').textContent,
       hostToMarket: Math.hypot(host.x - market.door.x, host.z - market.door.z),
       startToMarket: Math.hypot(route.start.x - market.door.x, route.start.z - market.door.z),
       len: route.len, blocked: route.blocked, water: route.water, quillDoor: quill.door,
     };
   });
-  expect(setup.goals).toEqual(['nightlife', 'shelter', 'store', 'openroad', 'bloopy_taggers']);
+  expect(setup.goals).toEqual(['nightlife', 'shelter', 'store', 'openroad', 'bloopy_taggers', 'collie_delivery']);
   expect(setup.unlocked).toBe(false);
   expect(setup.locked).toContain('Marigold Market');
   expect(setup.hostToMarket).toBeLessThan(8);
@@ -75,6 +75,13 @@ test('old saves that finished the explore goal pick up the four new goals, and t
   const result = await page.evaluate(async () => {
     const G = window.SF3AM, { bus } = await import(new URL('js/core.js', location.href).href);
     const ids = G.mods.story.tips().map(t => t.id);
+    const v5 = [5, 6, 7, 18, 19].map(step => {
+      G.state.flags.story = { step, wp: { finish: true }, hidden: 'finish', goalsVersion: 5 };
+      G.mods.story.tips();
+      const current = G.mods.story.tips().find(t => t.state === 'now')?.id;
+      const s = G.state.flags.story;
+      return [current, s.goalsVersion, !!s.hidden, !!s.wp.finish];
+    });
     G.state.flags.story = { step: 15, wp: {}, next: 0, goalsVersion: 3, startDay: 1, explored: false };
     bus.emit('state:loaded');
     const migrated = G.mods.story.tips().find(t => t.state === 'now')?.id;
@@ -89,8 +96,11 @@ test('old saves that finished the explore goal pick up the four new goals, and t
     await G.mods.interiors.enter(G.world.byKey.golden_sun_library);
     await G.mods.interiors.exit(true);
     bus.emit('store:install', 'harbor');
-    return { migrated, earlyLibrary, cervantes };
+    return { v5, migrated, earlyLibrary, cervantes };
   });
-  expect(result).toEqual({ migrated: 'nightlife', earlyLibrary: false, cervantes: false });
+  expect(result).toEqual({
+    v5: ['race', 'horse', 'horse', 'bloopy_taggers', 'collie_delivery'].map(id => [id, 6, false, false]),
+    migrated: 'nightlife', earlyLibrary: false, cervantes: false,
+  });
   await expect.poll(() => page.evaluate(() => window.SF3AM.mods.story.tips().find(t => t.state === 'now')?.id), { timeout: 15_000 }).toBe('openroad');
 });

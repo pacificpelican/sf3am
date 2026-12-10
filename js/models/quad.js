@@ -89,6 +89,7 @@ function legs(b, L) {
 }
 // ---------------------------------------------------------------- species definitions
 const DOG = {
+  bordercollie: { col: 0x211f25, light: 0xf6f2e9, dark: 0x15151a, lh: 0.53, len: 1, wd: .95, dp: .98, hd: 1, sn: 1.08, ear: 'prick', tail: 'plume', collie: true },
   golden: { col: 0xd7a24d, light: 0xeabf74, dark: 0xb9822f, lh: 0.52, len: 0.95, wd: 1.12, dp: 1.05, hd: 1.18, sn: 0.82, ear: 'flop', tail: 'plume', scale: 1, golden: true },
   poodle: { col: 0xe9dcc4, light: 0xf5ecd9, dark: 0xcdb99a, lh: 0.6, len: 0.92, wd: 0.9, dp: 0.95, hd: 0.95, sn: 1.2, ear: 'curly', tail: 'pom', scale: 1, poodle: true },
   dalmatian: { col: 0xffffff, light: 0xffffff, dark: 0xe8e8e8, lh: 0.58, len: 1, wd: 0.88, dp: 0.95, hd: 0.95, sn: 1.05, ear: 'drop', tail: 'whip', scale: 1, spots: true },
@@ -99,6 +100,7 @@ const COATS = { golden: 0xd7a24d, cream: 0xefd9a8, red: 0xa3592e, apricot: 0xd9a
 function dogSpec(opts = {}) {
   const br = DOG[opts.breed] ? opts.breed : 'golden', D = { ...DOG[br] };
   if (opts.coat != null) { const c = typeof opts.coat === 'string' ? (COATS[opts.coat] != null ? COATS[opts.coat] : D.col) : opts.coat; D.col = c; D.light = mixCol(c, 0xffffff, 0.35); D.dark = shade(c, 0.78); if (br === 'dalmatian') D.col = c; }
+  if (D.collie) D.light = 0xf6f2e9;
   const lh = D.lh, len = D.len, wd = D.wd, dp = D.dp, by = lh;
   const hz = 0.36 * len + 0.02, hy = lh + 0.2 * dp * 0.7 + 0.1, hr = 0.088 * D.hd;
   const P = { root: [0, by, 0], head: [0, by + 0.05 * dp, 0.3 * len], jaw: [0, hy - 0.03, hz + 0.06], tail: [0, by + 0.03, -0.37 * len], fu: [0.09 * wd, by - 0.03, 0.22 * len], fl: [0.09 * wd, lh * 0.5, 0.2 * len], bu: [0.1 * wd, by - 0.04, -0.24 * len], bl: [0.1 * wd, lh * 0.55, -0.15 * len] };
@@ -113,6 +115,10 @@ function dogSpec(opts = {}) {
     b.loft([{ p: [0, by + 0.07, 0.26 * len], r: [0.095 * wd, 0.1 * dp], c }, { p: [0, by + 0.14, 0.33 * len], r: [0.08 * wd, 0.09], c }, { p: [0, hy - 0.03, hz - 0.04], r: [0.07 * D.hd, 0.075 * D.hd], c }], 8, { axis: 'z', blend: { a: ROOT, b: HEAD, axis: 2, from: 0.28 * len, to: 0.4 * len }, ...T });
     // head
     const sk = hr, sn = 0.085 * D.sn;
+    if (D.collie) {
+      b.sph([0, hy + .028, hz + sk * .82], [.024, .061, .031], lt, HEAD, { w: 6, h: 5 });
+      b.sph([0, by + .045, .31 * len], [.12, .16, .1], lt, ROOT, { w: 7, h: 5 });
+    }
     b.sph([0, hy, hz], [sk * 0.95 * (D.bull ? 1.15 : 1), sk, sk * 1.1], c, HEAD, { w: 8, h: 6, ao: 0.08, ...T });
     b.sph([0, hy - 0.03, hz + sk * 0.9 + sn * 0.35], [sk * (D.bull ? 0.72 : 0.55), sk * 0.5, sn * 1.2], D.poodle ? lt : c, HEAD, { w: 7, h: 5, ao: 0.08, ...T });
     b.sph([0, hy - 0.052, hz + sk * 0.9 + sn * 0.3], [sk * (D.bull ? 0.62 : 0.45), sk * 0.2, sn * 1.0], lt, JAW, { w: 6, h: 4, ao: 0.1 });
@@ -121,6 +127,7 @@ function dogSpec(opts = {}) {
       b.sph([sd * sk * 0.5, hy + sk * 0.3, hz + sk * 0.82], [0.011, 0.011, 0.008], 0x1a1210, HEAD, { w: 5, h: 4, ao: 0 });
       if (D.ear === 'flop') b.sph([sd * (sk * 0.95), hy + 0.0, hz - 0.01], [0.017, sk * 0.9, sk * 0.65], dk, HEAD, { w: 6, h: 5, r: [0, 0, sd * 0.3] });
       else if (D.ear === 'drop') b.sph([sd * (sk * 0.92), hy + 0.0, hz - 0.01], [0.013, sk * 0.75, sk * 0.5], 0xe6e6e6, HEAD, { w: 6, h: 5, r: [0, 0, sd * 0.25], ...T });
+      else if (D.ear === 'prick') b.cone([sd * sk * .65, hy + sk, hz - .02], .037, .106, dk, HEAD, { seg: 5, r: [.17, 0, -sd * .18] });
       else if (D.ear === 'rose') b.sph([sd * (sk * 0.7), hy + sk * 0.75, hz - 0.02], [0.018, sk * 0.35, sk * 0.4], dk, HEAD, { w: 6, h: 4, r: [0, 0, sd * -0.5] });
       else if (D.ear === 'curly') { for (let k = 0; k < 3; k++) b.sph([sd * (sk * 1.05), hy - 0.02 - k * 0.04, hz - 0.02 + k * 0.004], 0.04 - k * 0.004, lt, HEAD, { w: 6, h: 4 }); }
     }

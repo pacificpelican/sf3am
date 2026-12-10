@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 globalThis.matchMedia = () => ({ matches: false });
 const { G } = await import('../../js/core.js');
 const { buildRoute, sampleRoute, speedProfile, wrapIdx } = await import('../../js/races/route.js');
-const { reconcileRaceUnlocks, raceReward } = await import('../../js/races/progress.js');
+const { acceptRaceChallenge, reconcileRaceUnlocks, raceReward } = await import('../../js/races/progress.js');
 const { HIGH_SPEED, canSteer, slopeAccel, stepBalance } = await import('../../js/skateboard/physics.js');
 
 G.world = {
@@ -81,11 +81,27 @@ test('race records restore the corresponding rental unlocks', () => {
   const flags = { races: { done: { marina_sprint: 1 }, won: {} } };
   reconcileRaceUnlocks(flags);
   assert.equal(flags.races_firstRaceDone, true);
+  assert.equal(flags.races_dexAccepted, true);
+  assert.equal(flags.races_hotRodUnlocked, true);
   assert.notEqual(flags.races_firstHorseRaceDone, true);
 
   flags.races.done.polo_derby = 1;
   reconcileRaceUnlocks(flags);
   assert.equal(flags.races_firstHorseRaceDone, true);
+});
+
+test('only accepting Dex unlocks the Hot Rod in v6, without awarding a race result', () => {
+  const flags = { story: { goalsVersion: 6 }, races: { done: { polo_derby: 1 } } };
+  acceptRaceChallenge(flags, 'polo_derby');
+  reconcileRaceUnlocks(flags);
+  assert.ok(!flags.races_hotRodUnlocked && !flags.races_dexAccepted);
+  acceptRaceChallenge(flags, 'marina_sprint');
+  assert.equal(flags.races_hotRodUnlocked, true);
+  assert.equal(flags.races_dexAccepted, true);
+  assert.deepEqual(flags.races, { done: { polo_derby: 1 } });
+  const firstTimer = {};
+  acceptRaceChallenge(firstTimer, 'marina_sprint');
+  assert.ok(!firstTimer.races_firstRaceDone);
 });
 
 test('first race win pays full reward and repeat wins pay forty percent', () => {
@@ -99,6 +115,8 @@ test('older save files with only win records still unlock the polo horse', () =>
   reconcileRaceUnlocks(flags);
   assert.equal(flags.races_firstRaceDone, true);
   assert.equal(flags.races_firstHorseRaceDone, true);
+  assert.equal(flags.races_hotRodUnlocked, true);
+  assert.ok(!flags.races_dexAccepted);
 });
 
 test('skateboard downhill slope accelerates and uphill slope resists', () => {

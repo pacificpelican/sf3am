@@ -727,6 +727,10 @@ function askDestination(v) {
   const stands = (streetStands || []).filter(s => Math.hypot(s.x - here.x, s.z - here.z) > 160);
   const picks = stands.slice(0, 9);
   const choices = picks.map(s => ({ label: s.name, fn: () => robotaxiTo({ x: s.x, z: s.z, name: s.name }) }));
+  if (G.state.flags.collieJob === 'escort' && G.mods.dogs?.debugWalk()?.vehicle === v) {
+    const home = W.byKey.daphne_home;
+    choices.unshift({ label: `${home.name} (Pip’s stop)`, fn: () => robotaxiTo({ ...home.door, name: home.name }) });
+  }
   choices.push({ label: 'Surprise me', fn: () => { const p = pick(W.pois.filter(q => q.kind !== 'landmark' || true)); robotaxiTo({ x: p.x, z: p.z, name: p.name }); } });
   choices.push({ label: 'Never mind', fn: () => { v.state = 'wait'; G.player.dismount(true); } });
   say('Robotaxi', 'Welcome aboard. Where to? Fare is $5 plus about a cent per meter.', { portrait: '🚕', tag: 'Autonomous', choices });

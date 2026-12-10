@@ -4,15 +4,18 @@ import { G, bus, clamp, damp, lerp, angDiff, rng, money, hashStr } from './core.
 import { say, toast, fade, setObjective } from './ui.js';
 import { ai } from './ai.js';
 import { buildShelterRoom, SHELTER } from './dogs/room.js';
+import { buildCircus } from './dogs/circus.js';
+import { prepareEdition } from './dogs/circus-shop.js';
 import * as conure from './dogs/conure.js';
 
 export { conure };
 const BREEDS = ['golden', 'poodle', 'dalmatian', 'pitbull'];
-export const BREED_NAME = { golden: 'golden retriever', poodle: 'standard poodle', dalmatian: 'dalmatian', pitbull: 'Staffordshire bull terrier' };
+export const BREED_NAME = { golden: 'golden retriever', poodle: 'standard poodle', dalmatian: 'dalmatian', pitbull: 'Staffordshire bull terrier', bordercollie: 'border collie' };
 const COATS = { golden: ['golden', 'cream', 'red', 'apricot'], poodle: ['white', 'cream', 'black', 'silver', 'brown'], dalmatian: [null], pitbull: ['fawn', 'brindle', 'blue', 'tan', 'white'] };
 const BARK = { golden: 1, poodle: 1.5, dalmatian: 1.2, pitbull: 0.75 };
 const NAMES = ['Biscuit', 'Waffles', 'Juniper', 'Maple', 'Pepper', 'Otis', 'Marlowe', 'Sprocket', 'Nova', 'Clover', 'Bruno', 'Daisy', 'Ziggy', 'Pickles', 'Mochi', 'Rocket', 'Poppy', 'Gus', 'Fennel', 'Sunny', 'Tango', 'Bean'];
 const BIO = {
+  bordercollie: ['keeps a watchful eye on everyone in the room'],
   golden: ['loves fetch and strangers equally', 'will carry a stick that is clearly too big', 'melts when you scratch behind the ears', 'thinks every person is a best friend'],
   poodle: ['smarter than the volunteers, and knows it', 'prances like a show dog, naps like a potato', 'has opinions about sidewalks', 'bounces on all four paws when happy'],
   dalmatian: ['spots for days and zoomies on demand', 'runs laps around the yard just because', 'loves anything with wheels, including strollers', 'a bit of a drama queen'],
@@ -34,15 +37,18 @@ export function init() {
   bus.on('interior:enter', onEnter);
   bus.on('interior:exit', onExit);
   bus.on('interior:built', e => conure.onBuilt(e));
-  bus.on('player:board', () => { if (D.walk) toast('Your leash hand is full — the dog waits by the curb. Get out to continue the walk.'); });
+  bus.on('player:board', boardDog);
+  bus.on('player:dismount', () => { if (D.walk?.vehicle) leaveVehicle(D.walk); });
   bus.on('state:loaded', onLoaded);
+  bus.on('newday', day => { if ((day - 1) % 5 === 0) prepareEdition(); });
   conure.init();
 }
 
 function tryRegister() {
   const I = G.mods.interiors;
   if (D.registered || !I || !I.registerType) return false;
-  I.registerType('shelter', buildShelter); D.registered = true; return true;
+  I.registerType('shelter', buildShelter);
+  I.registerType('dog_circus', buildCircus); D.registered = true; return true;
 }
 
 export function isWalking() { return !!D.walk; }
@@ -123,13 +129,14 @@ function buildShelter(b, apiX) {
 function isShelter(it) { return !!it && ((D.group && it.group === D.group) || it.name === 'Hayes Green Dog Shelter'); }
 
 function onEnter(it) {
-  if (!isShelter(it)) { if (D.walk) tieAtDoor(); return; }
-  D.inShelter = true;
+  D.inShelter = isShelter(it);
   const w = D.walk;
+  if (w && (it.b?.key !== w.origin || w.waiting || w.homebound)) { tieAtDoor(); return; }
+  if (!w && !D.inShelter) return;
   if (w) {
     // bring the leashed dog inside with you
     w.tied = false; w.inShelter = true;
-    reparent(w, D.group); w.obj.visible = true; const P = G.player;
+    reparent(w, it.group); w.obj.visible = true; const P = G.player;
     w.x = P.pos.x - Math.sin(P.heading) * 1.2; w.z = P.pos.z - Math.cos(P.heading) * 1.2 + 0.5; w.state = 'heel'; place(w);
     setTimeout(() => { if (D.walk === w && D.inShelter) priyaTalk(); }, 900);
     return;
@@ -139,10 +146,9 @@ function onEnter(it) {
 }
 
 function onExit(it) {
-  if (isShelter(it) || D.inShelter) {
-    D.inShelter = false;
-    const w = D.walk;
-    if (w) { w.inShelter = false; spawnOutside(w, it && it.b); }
+  D.inShelter = false;
+  if (D.walk?.inShelter) {
+    D.walk.inShelter = false; spawnOutside(D.walk, it.b);
   } else if (D.walk && D.walk.tied) {
     D.walk.tied = false; D.walk.state = 'heel'; D.walk.obj.visible = true;
   }
@@ -244,6 +250,10 @@ function priyaTalk(wantWalk) {
   const w = D.walk, name = G.state.player.name || 'friend';
   const h = G.clock.hour, open = h >= OPEN_FROM && h < OPEN_TO;
   const hist = [];
+  if (w && w.origin !== 'dog_shelter') {
+    say('Priya', `You already have ${w.name} with you. Finish that outing before volunteering here.`);
+    return;
+  }
   const menuIdle = () => [
     { label: '🐕 Volunteer to walk a dog', fn: () => offerDog() },
     { label: 'Tell me about the dogs', keep: true, fn: c => c.set(`We have ten dogs right now — goldens, poodles, a couple of dalmatians and some very sweet Staffies. Walks are the best thing for them. ${G.state.stats.dogsWalked ? `You've walked ${G.state.stats.dogsWalked} so far — the dogs remember.` : 'First timers welcome!'}`, menuIdle()) },
@@ -302,16 +312,47 @@ function startWalk(breed, coat, name, srcIdx) {
   }
   const rs = srcIdx >= 0 ? R[srcIdx] : null;
   breed = rs ? rs.breed : (breed || BREEDS[(Math.random() * BREEDS.length) | 0]); coat = rs ? rs.coat : (coat === undefined ? pickCoat(breed) : coat); name = rs ? rs.name : (name || NAMES[(Math.random() * NAMES.length) | 0]);
+  return beginWalk({ breed, coat, name }, 'dog_shelter', false, srcIdx);
+}
+
+export function startCircusWalk(dog, mission = false) {
+  if (D.walk || G.interior?.b?.key !== 'dog_circus') return false;
+  if (mission && (flags().collieJob !== 'accepted' || dog.breed !== 'bordercollie' || dog.name !== 'Pip')) return false;
+  if (mission) flags().collieJob = 'escort';
+  return beginWalk(dog, 'dog_circus', mission, -1);
+}
+
+const originName = w => w.origin === 'dog_circus' ? 'Dog Circus' : 'Hayes Green Dog Shelter';
+function pinCollie(key) {
+  const b = G.world.byKey[key];
+  G.mods.apps.setWaypoint(b.door.x, b.door.z, b.name, { source: 'story:collie_delivery' });
+}
+
+export function collieMenu(rec, converse) {
+  const f = flags(), taggers = f.bloopyTaggers;
+  if (!taggers || !(taggers.done || taggers.status === 'accepted')) return [];
+  if (f.collieJob === 'done') return [{ label: 'How is Pip?', fn: () => converse(rec, 'Curled up on my slippers. Thanks for getting him home!') }];
+  return [{ label: f.collieJob ? 'About Pip' : 'Pick up Daphne’s border collie ($200)', fn: () => {
+    if (!f.collieJob) f.collieJob = 'accepted';
+    const escort = f.collieJob === 'escort';
+    pinCollie(escort ? 'daphne_home' : 'dog_circus');
+    converse(rec, escort ? 'Head straight to my house. Pip knows his flap!' : 'Pip is at Dog Circus. Ask at the desk, then take him to my house, not the lab. Walk or share a car. He knows his dog door; I’ll send you $200 when he’s home.');
+  } }];
+}
+
+function beginWalk({ breed, coat, name }, origin, mission, srcIdx) {
   const P = G.player;
-  const w = dogRecord(breed, coat, name); w.state = 'heel'; w.dist = 0; w.t = 0; w.goalMet = false; w.tied = false; w.inShelter = G.mode === 'inside' && D.inShelter; w.src = srcIdx;
+  const w = dogRecord(breed, coat, name); w.state = 'heel'; w.dist = 0; w.t = 0; w.goalMet = false; w.tied = false; w.inShelter = G.mode === 'inside' && G.interior?.b?.key === origin; w.src = srcIdx;
+  Object.assign(w, { origin, mission, following: false });
   w.sitT = 0; w.sniffT = 6 + Math.random() * 6; w.lastX = P.pos.x; w.lastZ = P.pos.z; w.lunge = null; w.lungeT = 8 + Math.random() * 10; w.failT = 0; w.saveT = 0; w.npcT = 8; w.barkT = 10 + Math.random() * 15;
   D.walk = w;
   setAway(srcIdx, true);
-  if (w.inShelter) { reparent(w, D.group); w.x = P.pos.x - Math.sin(P.heading) * 1.3; w.z = P.pos.z - Math.cos(P.heading) * 1.3; } else spawnOutside(w);
+  if (w.inShelter) { reparent(w, G.interior.group); w.x = P.pos.x - Math.sin(P.heading) * 1.3; w.z = P.pos.z - Math.cos(P.heading) * 1.3; } else spawnOutside(w);
   place(w);
   makeLeash(); addWalkInteract(w);
-  G.state.flags.dogs_walk = { breed, coat, name, dist: 0, t: 0, goalMet: false };
-  toast(`🐕 ${name} the ${BREED_NAME[breed]} is on the leash! Walk about ${GOAL_M} m. Near the dog: / pets, . sits or calls it.`);
+  G.state.flags.dogs_walk = { breed, coat, name, origin, mission, dist: 0, t: 0, goalMet: false };
+  if (mission) pinCollie('daphne_home');
+  toast(`🐕 ${name} the ${BREED_NAME[breed]} is on the leash! ${mission ? 'Head to Daphne’s house.' : `Walk about ${GOAL_M} m.`} Near the dog: / pets, . gives commands.`);
   updateObjective();
   bus.emit('dogs:walkstart', { name, breed });
   return true;
@@ -319,11 +360,9 @@ function startWalk(breed, coat, name, srcIdx) {
 
 function updateObjective() {
   const w = D.walk; if (!w) return;
-  const txt = w.goalMet ? `Great walk! Bring ${w.name} back to Hayes Green Dog Shelter.` : `Walk ${w.name}: ${Math.min(GOAL_M, Math.round(w.dist))}/${GOAL_M} m`;
+  const txt = w.mission ? 'Take Pip to the waypoint outside Daphne’s house.' : w.goalMet ? `Great walk! Bring ${w.name} back to ${originName(w)}.` : `Walk ${w.name}: ${Math.min(GOAL_M, Math.round(w.dist))}/${GOAL_M} m`;
   if (D.lastObj !== txt) { D.lastObj = txt; setObjective?.(txt, 'dogwalk'); }
 }
-
-function shelterDoor() { const b = D.b || G.world?.byKey?.dog_shelter; return b ? (b.door || b) : null; }
 
 function spawnOutside(w, b) {
   const P = G.player, wg = G.worldGroup;
@@ -351,15 +390,18 @@ function place(w, space) {
 
 function abandonWalk() { returnWalk(false); }
 
-function returnWalk(success) {
+function returnWalk(success = D.walk?.goalMet) {
   const w = D.walk; if (!w) return;
   const f = flags();
-  if (success) {
+  if (w.mission) {
+    f.collieJob = 'accepted'; pinCollie('dog_circus');
+    toast('Pip is back at Dog Circus. You can pick him up again.');
+  } else if (success) {
     const reward = Math.round(20 + Math.min(15, w.dist / 60) + Math.random() * 3);
     G.addMoney(reward); G.state.stats.dogsWalked = (G.state.stats.dogsWalked || 0) + 1; G.state.stats.points = (G.state.stats.points || 0) + 10;
-    toast(`🐕 Walk complete! Priya hands you ${money(reward)}.`);
+    toast(`🐕 Walk complete! ${originName(w)} gives you ${money(reward)}.`);
     bus.emit('log', { icon: '🐕', cat: 'pet', text: `Walked dog — ${BREED_NAME[w.breed]} (${w.name})${w.dist ? `, ${Math.round(w.dist)} m` : ''}`, pts: 10, money: reward });
-    bus.emit('news', { title: 'Volunteer spotlight', body: `A volunteer took ${w.name}, a ${BREED_NAME[w.breed]}, for a ${Math.round(w.dist)} m stroll from the Hayes Green shelter.` });
+    bus.emit('news', { title: 'Volunteer spotlight', body: `A volunteer took ${w.name}, a ${BREED_NAME[w.breed]}, for a ${Math.round(w.dist)} m stroll from ${originName(w)}.` });
     G.audio?.sfx?.('win');
   } else toast(`${w.name} goes back to the yard. Maybe next time!`);
   endWalkCleanup(w);
@@ -391,27 +433,88 @@ function onLoaded() {
   if (D.walk) { const w = D.walk; if (w.obj.parent) w.obj.parent.remove(w.obj); D.walk = null; removeLeash(); removeWalkInteract(); setObjective?.(''); }
   const s = flags().dogs_walk;
   if (s && G.mode !== 'inside') {
-    const R = ensureRoster(), idx = R.findIndex(r => r.name === s.name);
+    const origin = s.origin || 'dog_shelter', idx = origin === 'dog_shelter' ? ensureRoster().findIndex(r => r.name === s.name) : -1;
     const w = dogRecord(s.breed, s.coat, s.name); Object.assign(w, { state: 'heel', dist: s.dist || 0, t: s.t || 0, goalMet: !!s.goalMet, tied: false, inShelter: false, src: idx, sitT: 0, sniffT: 8, lastX: G.player.pos.x, lastZ: G.player.pos.z, lunge: null, lungeT: 10, failT: 0, saveT: 0, npcT: 8, barkT: 12 });
     setAway(idx, true);
+    Object.assign(w, { origin, mission: !!s.mission, following: !!s.following });
     D.walk = w; spawnOutside(w); makeLeash(); addWalkInteract(w); updateObjective();
+    if (s.waitAt) {
+      w.waiting = true; w.x = s.waitAt.x; w.z = s.waitAt.z; place(w); setPose(w, 'sit'); hideLeash();
+    }
   }
 }
 
 // ------------------------------------------------------------------------------------------------ the leashed dog (follows you, sniffs, sits, lunges at pigeons)
+function boardDog(v) {
+  const w = D.walk;
+  if (!w || w.tied || w.homebound) return;
+  const seats = v.obj.userData.seats || [], rider = G.player.obj.position;
+  const seat = [...seats].reverse().find(s => !(s.x === rider.x && s.z === rider.z)
+    && (!v.driverObj || s !== seats[0]));
+  if (!seat || ['scooter', 'horse', 'bike', 'skateboard'].includes(v.kind)
+      || Math.hypot(w.x - G.player.pos.x, w.z - G.player.pos.z) > 12) {
+    w.waiting = true; flags().dogs_walk.waitAt = { x: w.x, z: w.z };
+    hideLeash(); setPose(w, 'sit'); toast(`${w.name} waits here. Come back on foot to continue.`);
+    return;
+  }
+  w.waiting = false; delete flags().dogs_walk.waitAt;
+  reparent(w, v.obj); w.vehicle = v; w.obj.position.set(seat.x, seat.y, seat.z); w.obj.rotation.y = 0;
+  setPose(w, 'sit'); hideLeash(); toast(`${w.name} hops in with you.`);
+}
+
+function leaveVehicle(w) {
+  const v = w.vehicle; w.vehicle = null;
+  reparent(w, G.worldGroup);
+  w.x = v.obj.position.x + Math.cos(v.heading || 0) * 1.6;
+  w.z = v.obj.position.z - Math.sin(v.heading || 0) * 1.6;
+  w.lastX = G.player.pos.x; w.lastZ = G.player.pos.z; w.state = 'heel';
+  place(w, G.world);
+}
+
+function deliverCollie(w, dt) {
+  if (!w.mission || flags().collieJob !== 'escort') return false;
+  const house = G.world.byKey.daphne_home, door = house.door;
+  if (!w.homebound) {
+    const p = w.vehicle ? w.vehicle.obj.position : w;
+    if (w.waiting || Math.hypot(p.x - door.x, p.z - door.z) > 13 || Math.abs(w.vehicle?.speed || 0) > 4) return false;
+    if (w.vehicle) leaveVehicle(w);
+    bark(w.breed, .9); hideLeash(); w.homebound = true; setPose(w, 'walk');
+    toast('Pip barks goodbye and trots toward his dog door.');
+  }
+  const dx = house.dogDoor.x - w.x, dz = house.dogDoor.z - w.z, dist = Math.hypot(dx, dz);
+  if (dist > .25) {
+    const k = Math.min(1, dt * 4 / dist);
+    w.x += dx * k; w.z += dz * k; w.heading = Math.atan2(dx, dz);
+    place(w, G.world); w.obj.userData.animate(dt, 4);
+  } else {
+    flags().collieJob = 'done'; endWalkCleanup(w);
+    if (G.waypoint?.source === 'story:collie_delivery') G.mods.apps.clearWaypoint(true);
+    G.addMoney(200); G.log({ icon: '🐕', cat: 'work', text: 'Delivered Pip to Daphne’s house', money: 200 });
+    toast('Pip slips through the flap. Daphne sends you $200!'); G.audio?.sfx('win');
+  }
+  return true;
+}
+
 function walkFrame(dt) {
   const w = D.walk, P = G.player;
   if (!w) return;
   const inside = G.mode === 'inside';
-  if (w.inShelter) { if (inside) { updateLeash(w); } return; }
+  if (w.inShelter) { if (inside) { if (!D.inShelter) followFrame(w, dt); else updateLeash(w); } return; }
   if (inside) { hideLeash(); return; } // tied at some other door
+  if (w.waiting) {
+    if (P.vehicle || Math.hypot(P.pos.x - w.x, P.pos.z - w.z) > 6) { hideLeash(); return; }
+    w.waiting = false; delete flags().dogs_walk.waitAt; w.lastX = P.pos.x; w.lastZ = P.pos.z;
+    toast(`${w.name} is back at your side.`);
+  }
+  if (deliverCollie(w, dt) || w.vehicle) return;
+  if (P.vehicle) { boardDog(P.vehicle); return; }
   followFrame(w, dt);
   // progress
   const mv = Math.hypot(P.pos.x - w.lastX, P.pos.z - w.lastZ); w.lastX = P.pos.x; w.lastZ = P.pos.z;
   if (mv < 6 && !P.vehicle) { w.dist += mv; w.t += dt; }
-  if (!w.goalMet && (w.dist >= GOAL_M || w.t >= GOAL_S)) {
-    w.goalMet = true; updateObjective(); toast(`🐕 ${w.name} had a great walk! Head back to Hayes Green Dog Shelter.`); G.audio?.sfx?.('bell');
-    const d = shelterDoor(); if (d && (!G.waypoint || G.waypoint.dogs)) G.waypoint = { x: d.x, z: d.z, name: 'Hayes Green Dog Shelter', dogs: true };
+  if (!w.mission && !w.goalMet && (w.dist >= GOAL_M || w.t >= GOAL_S)) {
+    w.goalMet = true; updateObjective(); toast(`🐕 ${w.name} had a great walk! Head back to ${originName(w)}.`); G.audio?.sfx?.('bell');
+    const d = G.world.byKey[w.origin]?.door; if (d && (!G.waypoint || G.waypoint.dogs)) G.waypoint = { x: d.x, z: d.z, name: originName(w), dogs: true };
   }
   w.saveT -= dt; if (w.saveT <= 0) { w.saveT = 4; const f = flags(); if (f.dogs_walk) { f.dogs_walk.dist = w.dist; f.dogs_walk.t = w.t; f.dogs_walk.goalMet = w.goalMet; } updateObjective(); }
   // lost dog check
@@ -433,7 +536,8 @@ function walkFrame(dt) {
 }
 
 function lostDog(w) {
-  toast(`You lost ${w.name}! Priya found them trotting home. No reward this time.`, 'warn'); G.audio?.sfx?.('lose');
+  if (w.mission) { returnWalk(false); return; }
+  toast(`${w.name} trotted back to ${originName(w)}. No reward this time.`, 'warn'); G.audio?.sfx?.('lose');
   endWalkCleanup(w);
 }
 
@@ -480,7 +584,7 @@ function followFrame(w, dt) {
   }
   // leash tether
   const ex = w.x - P.pos.x, ez = w.z - P.pos.z, ed = Math.hypot(ex, ez);
-  if (ed > LEASH) { w.x = P.pos.x + ex / ed * LEASH; w.z = P.pos.z + ez / ed * LEASH; }
+  if (!w.following && ed > LEASH) { w.x = P.pos.x + ex / ed * LEASH; w.z = P.pos.z + ez / ed * LEASH; }
   if (s && s.collide) { const r = s.collide(w.x, w.z, 0.3); w.x = r.x; w.z = r.z; }
   if (G.world && G.mode !== 'inside' && G.world.isWater && G.world.isWater(w.x, w.z)) { w.x = P.pos.x; w.z = P.pos.z; }
   w.speed = speed; setPose(w, w.state === 'heel' || w.state === 'lunge' ? (speed > 0.25 ? 'walk' : 'idle') : pose);
@@ -493,7 +597,14 @@ function followFrame(w, dt) {
 let walkI = null;
 function addWalkInteract(w) {
   removeWalkInteract();
-  walkI = { id: 'dogs_walkdog', pos: w, r: 2.6, label: w.name + ' (leashed)', talkLabel: 'Pet', actLabel: 'Sit / Come', active: () => !!D.walk && !w.tied && G.mode === (w.inShelter ? 'inside' : 'outside'), talk: () => { heart(w.obj); bark(w.breed, 0.3); toast(`You pat ${w.name}. ${w.bio[0].toUpperCase() + w.bio.slice(1)}.`); G.audio?.sfx?.('pop'); }, act: () => { if (w.state === 'sitcmd') { w.state = 'heel'; toast(`"Come, ${w.name}!"`); } else { w.state = 'sitcmd'; w.t2 = 6; toast(`"Sit, ${w.name}."`); } } };
+  walkI = { id: 'dogs_walkdog', pos: w, r: 2.6, get label() { return `${w.name} (${w.following ? 'following' : 'leashed'})`; },
+    talkLabel: 'Pet', actLabel: 'Dog commands', active: () => !!D.walk && !w.tied && !w.homebound && !G.player.vehicle && G.mode === (w.inShelter ? 'inside' : 'outside'),
+    talk: () => { heart(w.obj); bark(w.breed, 0.3); toast(`You pat ${w.name}. ${w.bio[0].toUpperCase() + w.bio.slice(1)}.`); G.audio?.sfx?.('pop'); },
+    act: () => say(w.name, 'Your dog watches for a cue.', { portrait: '🐕', choices: [
+      { label: w.following ? 'Leash + walk' : 'Follow off leash', fn: () => { w.following = !w.following; flags().dogs_walk.following = w.following; w.state = 'heel'; updateLeash(w); } },
+      { label: 'Sit', fn: () => { w.state = 'sitcmd'; w.t2 = 6; } },
+      { label: 'Come', fn: () => { w.state = 'heel'; w.sitT = 0; } },
+    ] }) };
   G.interact?.add(walkI);
 }
 function removeWalkInteract() { if (walkI) { G.interact?.remove(walkI); walkI = null; } }
@@ -510,6 +621,7 @@ function removeLeash() { if (D.leash) { G.scene.remove(D.leash); D.leash.geometr
 function hideLeash() { if (D.leash) D.leash.visible = false; }
 function updateLeash(w) {
   const m = D.leash; if (!m) return;
+  if (w.following || w.homebound || w.waiting || w.vehicle) { hideLeash(); return; }
   const P = G.player, A = D.tmpA, B = D.tmpB, tmp = D.tmpD, mt = D.tmpM, q = D.tmpQ, S0 = D.tmpP || (D.tmpP = new THREE.Vector3()), SC = D.tmpS || (D.tmpS = new THREE.Vector3());
   const hand = P.obj && P.obj.userData && P.obj.userData.handR;
   if (hand) hand.getWorldPosition(A); else A.set(P.pos.x, P.pos.y + 1.0, P.pos.z);

@@ -112,6 +112,8 @@ Named, enterable buildings are entries in `data/world.json` → `specials`. At l
 
 Built-in `interior` types ([`js/interiors/types.js`](js/interiors/types.js)): `home`, `apartment`, `hotel`, `generic`, `police`, `museum`, `gallery`, `gym`, `shop`, `cafe`, `bakery`, `bookstore`, `pawn`, `electronics`, `bar`, `cardroom`, `library`, `comedy`, `startup`, `uni_library`, `music_school`, `uni_hall`, `smoothie`. A building registers its own behaviour with `registerType` (see [Add an interior type](#add-an-interior-type)). The club and dog shelter are registered by [`js/club.js`](js/club.js) and [`js/dogs.js`](js/dogs.js).
 
+Dog Circus uses the external `dog_circus` interior with a staffed desk around the clock. [The venue](js/dogs/circus.js) owns boarding dogs and retail stock; [the walk controller](js/dogs.js) owns the checked-out companion, commands and vehicle handoff. Keep the `dog_circus` and `daphne_home` building keys stable: saved walks and Pip's delivery waypoints use them.
+
 **Seattle Gallery** uses a purpose-built `gallery` facade: black front/side walls, windows only at the back, and a front door. Its free-standing plot is at `[-655, 746]` beside Arguello and Fell, on Golden Gate Park's eastern edge; it does not replace an existing building. The two side murals are configured on `seattle_gallery` in `world.json`. The Sasquatch image is original AI-created artwork; the Space Needle drawing is the supplied artwork.
 
 **Oregon Coffee** (`oregon_coffee`) is a free-standing special at `[-583, 368.5]` on McAllister, with `rot` π so the door faces the street. Its `oregon` style draws a solid board-formed concrete facade with side slit windows, a canopy, a parapet and a rooftop satellite dish (the `dish()` helper in `js/world/buildings.js`). The front mural uses `bottom: 3.75` to start above the door. The `oregon_coffee` interior (`js/interiors/oregon.js`) loads `art/OregonCoffee_poster.jpg`.
@@ -193,7 +195,7 @@ Named people are entries in `data/npcs.json` → `named`. They have a fixed plac
 | `raceId` | Adds a "🏁 Race challenge" choice. Must match a `races.json` race `id`. |
 | `friend` | Another named NPC's `id`; used when swapping numbers and for text threads. |
 | `role` | `cop` (patrols, uses cop dialogue) or `karen` (busybody neighbor of either gender who complains about tents; see Gary Brisco). |
-| `pet` | `{ "kind": "dog", "breed": "golden|poodle|dalmatian|pitbull", "name": "…" }`: a dog-walker. |
+| `pet` | A dog-walker, e.g. `{ "kind": "dog", "breed": "bordercollie", "name": "Pip" }`. Breeds: `golden`, `poodle`, `dalmatian`, `pitbull`, `bordercollie`. |
 | `jogger` | `true` for a jogger. |
 | `special` | `"cracker"` (the Cracker app seller; Vinh Tran on the sidewalk outside Fillmore Circuits uses it, while his brother Vic at the counter inside is built in [`js/interiors/shops.js`](js/interiors/shops.js)), `"herb"` (dealer menu; with `sells: "joint"\|"edible"` and a `herb: { pitch, sold, more, no, broke, out }` block), `"mascot"` (Wolfy's "📉 Any market tips?" choice, `wolfyTip()` in `js/apps/adverse.js`). |
 | `pawn` | `true` adds a "Pawn / sell" choice. |

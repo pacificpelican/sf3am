@@ -236,7 +236,9 @@
     ] },
     { "key": "railroad_flat", "near": [300, 900], "style": "victorian", "interior": "party_flat", "type": "apartment", "name": "Rosa's Railroad Flat", "sign": "", "floors": 3, "colors": { "body": 13208170, "trim": 16119280, "roof": 4864364 }, "enterable": true },
     { "key": "haight_victorian", "near": [-540, 1060], "style": "victorian", "interior": "party_victorian", "type": "apartment", "name": "Theo's Victorian", "sign": "", "floors": 3, "colors": { "body": 6976138, "trim": 15258840, "roof": 3816510 }, "enterable": true },
-    { "key": "king_of_snake", "near": [1211, 296], "row": "E", "style": "shop", "interior": "noodle_house", "type": "cafe", "name": "King of Snake Noodle House", "sign": "KING OF SNAKE", "signStyle": "snake", "floors": 3, "colors": { "body": 9338051, "awning": 15774010 }, "enterable": true }
+    { "key": "king_of_snake", "near": [1211, 296], "row": "E", "style": "shop", "interior": "noodle_house", "type": "cafe", "name": "King of Snake Noodle House", "sign": "KING OF SNAKE", "signStyle": "snake", "floors": 3, "colors": { "body": 9338051, "awning": 15774010 }, "enterable": true },
+    { "key": "dog_circus", "near": [680, 875], "style": "shop", "interior": "dog_circus", "type": "shop", "name": "Dog Circus", "sign": "DOG CIRCUS", "enterable": true, "colors": { "body": 14340020, "awning": 4613957, "trim": 15788216 } },
+    { "key": "daphne_home", "near": [25, 830], "style": "victorian", "interior": "home", "type": "apartment", "name": "Daphne Rourke's House", "sign": "", "enterable": true }
   ],
 
   "wharf": {

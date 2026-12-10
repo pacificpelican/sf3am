@@ -93,6 +93,13 @@ function addBuilding(mb, sb, b, atlas) {
   } else walls(y0, top, sp.g, sp.gm, nF);
 
   const doorLat = b.doorLat || 0;
+  if (b.key === 'daphne_home') {
+    const ground = b.door.y, lat = doorLat - Math.sign(doorLat) * 2;
+    solid(trim); box(lat, hd + .08, ground, .72, .9, .16);
+    solid(0x392d29); box(lat, hd + .18, ground, .52, .75, .08);
+    const [x, z] = P(lat, hd + .18);
+    b.dogDoor = { x, z };
+  }
 
   // ---- storefront details
   const door = (w, h, c, glow) => {

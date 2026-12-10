@@ -430,6 +430,7 @@ export function buildStartup(b, api) {
       greet: () => { const f = fl(); if (!f.startup_met) { f.startup_met = true; activateSalary(); G.log?.({ icon: '🚀', cat: 'people', text: `Met ${ceo.name}, CEO of Bloopy Labs` }); return ceo.greetFirst; } return pick(ceo.greet); },
       menu: rec => [
         ...(G.mods.taggers?.daphneMenu?.(rec, converse) || []),
+        ...(G.mods.dogs?.collieMenu(rec, converse) || []),
         { label: '💼 What do I do here?', fn: text(rec, ceo.work) },
         { label: '📈 How are we doing?', fn: () => {
           const f = fl(), s = dealStats();

@@ -148,20 +148,20 @@ These nineteen goals appear one at a time at the top of the screen and in the Li
 | 3 | Say hello | Stand next to a person outside and press **/**. | Counts toward *People met*; people may later offer to swap numbers (Messages). |
 | 4 | Visit Fillmore Circuits | Walk up to the shop door (~10 m) or go in. Buying anything is *not* required. | Meet **Vic Tran** at the counter (or his brother **Vinh Tran** on the sidewalk outside); either sells the **Cracker** app for $120 cash: floating hex codes over people's heads, profiles and their text threads. Cracker then shows under *Cracker installed*, and in the SF3AM Store as SIDELOADED. |
 | 5 | Meet the CEO of Bloopy Labs | Go into Bloopy Labs (South of Market, open 8 AM–11 PM) and talk to **Daphne Rourke**. | You're hired. Your first conversation starts the pay clock: **$500 a week**, first check **seven game days later** (it arrives on the new day, plus a toast and a log entry; if you were away for more than a week, you get every missed check). You also earn **$50 per sales text** and a **$18–45 commission per closed deal** at the sales desk (up to three deals a day), plus a one-time **$100 bonus** from Daphne after your third deal. Plug your phone into the LENNY computer to install **Bloopy**. |
-| 6 | Accept a race challenge | Talk to **Dex Okafor** in the Marina and choose "Race challenge". | Starts the Marina Sprint (see below). |
-| 7 | Finish your race | Follow the light-blue flares to the finish. Any finishing place counts. | Unlocks **Hot Rod rental** in the Car Rental app, and earns the prize if you won. |
-| 8 | Ride the Polo Derby | Talk to **Marguerite Delacroix** at the Polo Field in Golden Gate Park and finish the Derby. | Unlocks **Horse rental** and the **Park Steeplechase**. |
-| 9 | Take a point-and-shoot picture | Phone → Camera → **Point and shoot**, then **Shoot**. | Teaches the camera (saved shots keep the in-game credit bar). |
-| 10 | Find Wolfy | Go to the University of the City on Lone Mountain and finish Wolfy's **Lone Mountain Crit** bike race. | Your first bike race; Wolfy also hands out (questionable) Adverse Incentives tips. |
-| 11 | Talk to Theo | Ask **Theo Park** at the Cervantes Library about the photo archives. | Starts the coyote photo bounty ($500 per coyote). |
-| 12 | Get Padre Whidbey's number | Visit his office in Mission Hall and take his new number. | He joins your Messages contacts. |
-| 13 | Take in some art | Enter the **Seattle Gallery** or the **Magpie Museum** (Fisherman's Wharf, 10 AM–5 PM). | Public-domain paintings (El Greco, Van Gogh, Monet and lesser-known masters) and a student grid portrait after Chuck Close. |
-| 14 | Photograph an animal | Get any wild animal in an in-game photo: pigeons, gulls, sea lions, squirrels and so on. | A coyote also earns Theo's $500 archive bounty (Golden Gate Park or the Presidio around dusk). |
-| 15 | Hit the nightlife | Go into a nightclub (Foundation Nightclub, 8 PM–4 AM, or 111 Pinner), start a DJ set, or attend a party. | The **Plus One** app lists tonight's parties. |
-| 16 | Shelter or library | Stop by the dog shelter in Hayes Green or visit the Golden Sun Public Library. | Visits made before this goal is current don't count. |
-| 17 | Get a new app | Download an app from the **SF3AM Store** app on your phone. | Apps marked "available" in the store aren't installed by default. |
-| 18 | Run the open road | Finish the **Open Road Run** from Marigold Market to Quill Roasters. | Talk to the Customer inside Marigold Market (shop hours 8 AM–10 PM) to unlock it, then find Cass Moreno out front. |
-| 19 | Bloopy Labs stakeout | Accept **Daphne Rourke**'s nighttime taggers mission inside Bloopy Labs, wait in a car across the street from 7:00 PM (taggers arrive 7:30–10:00 PM), tail their SUV to the tall eastern-edge tower on Polk St, and take a **Point and shoot** photo of their parked SUV. | Earns a **$1,000 bonus** and **100 pts**; extra points for photographing the taggers (**+100 pts**) and connecting to a tagger's phone with **Cracker** to acquire their name (**+100 pts**). Last goal: the city is yours. |
+| 6 | Accept Dex's race challenge | Start **Dex Okafor**'s **Marina Sprint** at the Marina. | Unlocks **Hot Rod rental** immediately. You don't have to finish; race prizes still require a win. |
+| 7 | Ride the Polo Derby | Talk to **Marguerite Delacroix** at the Polo Field in Golden Gate Park and finish the Derby. | Unlocks **Horse rental** and the **Park Steeplechase**. |
+| 8 | Take a point-and-shoot picture | Phone → Camera → **Point and shoot**, then **Shoot**. | Teaches the camera (saved shots keep the in-game credit bar). |
+| 9 | Find Wolfy | Go to the University of the City on Lone Mountain and finish Wolfy's **Lone Mountain Crit** bike race. | Your first bike race; Wolfy also hands out (questionable) Adverse Incentives tips. |
+| 10 | Talk to Theo | Ask **Theo Park** at the Cervantes Library about the photo archives. | Starts the coyote photo bounty ($500 per coyote). |
+| 11 | Get Padre Whidbey's number | Visit his office in Mission Hall and take his new number. | He joins your Messages contacts. |
+| 12 | Take in some art | Enter the **Seattle Gallery** or the **Magpie Museum** (Fisherman's Wharf, 10 AM–5 PM). | Public-domain paintings (El Greco, Van Gogh, Monet and lesser-known masters) and a student grid portrait after Chuck Close. |
+| 13 | Photograph an animal | Get any wild animal in an in-game photo: pigeons, gulls, sea lions, squirrels and so on. | A coyote also earns Theo's $500 archive bounty (Golden Gate Park or the Presidio around dusk). |
+| 14 | Hit the nightlife | Go into a nightclub (Foundation Nightclub, 8 PM–4 AM, or 111 Pinner), start a DJ set, or attend a party. | The **Plus One** app lists tonight's parties. |
+| 15 | Shelter or library | Stop by the dog shelter in Hayes Green or visit the Golden Sun Public Library. | Visits made before this goal is current don't count. |
+| 16 | Get a new app | Download an app from the **SF3AM Store** app on your phone. | Apps marked "available" in the store aren't installed by default. |
+| 17 | Run the open road | Finish the **Open Road Run** from Marigold Market to Quill Roasters. | Talk to the Customer inside Marigold Market (shop hours 8 AM–10 PM) to unlock it, then find Cass Moreno out front. |
+| 18 | Bloopy Labs stakeout | Accept **Daphne Rourke**'s nighttime taggers mission inside Bloopy Labs, wait in a car across the street from 7:00 PM (taggers arrive 7:30–10:00 PM), tail their SUV to the tall eastern-edge tower on Polk St, and take a **Point and shoot** photo of their parked SUV. | Earns a **$1,000 bonus** and **100 pts**; extra points for photographing the taggers (**+100 pts**) and connecting to a tagger's phone with **Cracker** to acquire their name (**+100 pts**). |
+| 19 | Bring Pip home | Talk to **Daphne Rourke** at Bloopy Labs, collect her border collie **Pip** at the **Dog Circus**, then escort Pip to Daphne's house on foot or in a car. | Daphne sends **$200** when Pip goes through his dog door. |
 
 ### Milestones and unlocks
 The *Completed events*, *Apps and unlocks* and *Friendships* sections of Life Coach light up for:
@@ -174,7 +174,7 @@ The *Completed events*, *Apps and unlocks* and *Friendships* sections of Life Co
 - **Personal bests:** each race's best time, wins and finished runs, plus your best Foundation crowd and distance travelled.
 
 ### Races
-There are nine authored races: five motor races, two horse races, one bicycle race and one skateboard race. Each has a host you talk to (the 🏁 option in their menu; they also show on the Map app). You borrow the vehicle for the race, race one rival plus one extra racer along light-blue flares and checkpoints, and can hold the **Stop** key for about two seconds to abandon. There is no entry fee. Finishing first pays **cash and points**; finishing at all counts as a completed run and unlocks things. **Replaying a race you already won pays 40%** of the prize, and the host offers a rematch after every run. Abandonment does not earn a finish record or rental unlock, but currently can incorrectly advance the story's finish goal; see the [audit review](docs/Audit_Review_2026-12-04.md#highest-value-remaining-work).
+There are nine authored races: five motor races, two horse races, one bicycle race and one skateboard race. Each has a host you talk to (the 🏁 option in their menu; they also show on the Map app). You borrow the vehicle for the race, race one rival plus one extra racer along light-blue flares and checkpoints, and can hold the **Stop** key for about two seconds to abandon. There is no entry fee. Finishing first pays **cash and points**; finishing at all counts as a completed run. **Replaying a race you already won pays 40%** of the prize, and the host offers a rematch after every run. Abandonment does not earn a finish record or prize.
 
 | Race | Host (where) | Vehicle · course | Win prize | Notes |
 |---|---|---|---|---|
@@ -182,13 +182,13 @@ There are nine authored races: five motor races, two horse races, one bicycle ra
 | **Presidio Hill Climb** | Rae Castellanos (The Presidio) | Race car · point to point, the gate at Presidio Blvd up the hairpins to the ridge | $350 · 60 pts | Brake before the bends. Rae is 0.86. |
 | **Japantown Drift** | Tomo Hayashi (Japantown) | Hot rod · two laps of the pagoda block, tight corners | $400 · 70 pts | Closed loop. Tomo is 0.84. |
 | **Twin Peaks Dash** | Juno Park (Twin Peaks) | Race car · Market Street up to the tower road, steep and twisty | $450 · 80 pts | The toughest road race: Juno is 0.88. |
-| **Polo Derby** | Marguerite Delacroix (Golden Gate Park Polo Field) | Horse (lent to you) · two laps of the polo field | $400 · 70 pts | Goal 8. **Finishing unlocks Horse rental and the Steeplechase.** |
+| **Polo Derby** | Marguerite Delacroix (Golden Gate Park Polo Field) | Horse (lent to you) · two laps of the polo field | $400 · 70 pts | Goal 7. **Finishing unlocks Horse rental and the Steeplechase.** |
 | **Park Steeplechase** | Sal Brunetti (Golden Gate Park) | Horse · eight hurdles from the windmills round the buffalo paddock and back | $550 · 90 pts | **Locked until you finish the Polo Derby.** The best prize. Sal is 0.87. |
-| **Lone Mountain Crit** | Wolfy (University of the City) | Bicycle · one route around the hills, finishing through the campus by the library | $300 · 60 pts | Goal 10. Event bike supplied; Wolfy is 0.74. |
+| **Lone Mountain Crit** | Wolfy (University of the City) | Bicycle · one route around the hills, finishing through the campus by the library | $300 · 60 pts | Goal 9. Event bike supplied; Wolfy is 0.74. |
 | **Wharf Downhill Dash** | Maya Tides (Fisherman's Wharf) | Skateboard · one loop through the Wharf's lower streets | $320 · 65 pts | Board and helmet supplied; finish position only, no trick scoring. Maya is 0.80. |
-| **Open Road Run** | Cass Moreno (outside Marigold Market, Civic Center) | Race car · point to point from Waller St up Van Ness Ave and along Marina Blvd to Quill Roasters by the Wharf | $500 · 85 pts | **Locked until the Customer inside Marigold Market tips you off** (ask "Heard about any races?"). Goal 18. Cass is 0.86. |
+| **Open Road Run** | Cass Moreno (outside Marigold Market, Civic Center) | Race car · point to point from Waller St up Van Ness Ave and along Marina Blvd to Quill Roasters by the Wharf | $500 · 85 pts | **Locked until the Customer inside Marigold Market tips you off** (ask "Heard about any races?"). Goal 17. Cass is 0.86. |
 
-Besides the prize, every finished race adds a News headline (a different one for a win or a loss), a log entry and your best time to Life Coach. Finishing *any* race unlocks the **Hot Rod** rental (the race car and horses use their own handling, set under `vehicles` in `races.json`). Race rewards stack with the weekly Bloopy paycheck, DJ tips and dog walks as the way to earn money.
+Besides the prize, every finished race adds a News headline (a different one for a win or a loss), a log entry and your best time to Life Coach. Accepting Dex's challenge unlocks the **Hot Rod** rental; older saves keep any rental they already earned. Race rewards stack with the weekly Bloopy paycheck, DJ tips and dog walks as the way to earn money.
 
 ## Project layout
 - `index.html`, `css/` — shell, HUD, controller, phone UI

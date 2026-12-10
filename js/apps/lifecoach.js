@@ -44,7 +44,7 @@ export function renderLifeCoach(root) {
         tip.state === 'now' && (tip.hidden || (tip.target && G.mods.apps?.setWaypoint))
           ? el('div', { class: 'row', style: 'gap:6px;margin-top:6px;flex-wrap:wrap' },
             tip.hidden ? el('button', { class: 'btn small', onclick: () => { G.mods.story.showTip(); closePhone(); } }, 'Show on screen') : null,
-            tip.target && G.mods.apps?.setWaypoint ? el('button', { class: 'btn small', onclick: () => G.mods.apps.setWaypoint(tip.target.x, tip.target.z, tip.target.name || 'Current goal') }, '📍 Set waypoint') : null)
+            tip.target && G.mods.apps?.setWaypoint ? el('button', { class: 'btn small', onclick: () => G.mods.apps.setWaypoint(tip.target.x, tip.target.z, tip.target.name || 'Current goal', { source: 'story:' + tip.id }) }, '📍 Set waypoint') : null)
           : null));
     root.append(card);
   }
@@ -58,6 +58,7 @@ export function renderLifeCoach(root) {
     ['Bloopy installed', !!flags.bloopyOwned],
     ['Closed a Bloopy Labs deal', (flags.startup_deals || 0) > 0],
     ['Bloopy Labs stakeout', !!flags.bloopyTaggers?.done],
+    ['Daphne’s collie delivery', flags.collieJob === 'done'],
     ['Foundation friend', !!flags.club_friend],
     ['Read White Fang', !!flags.items_readWhiteFang],
     ['Dog walks', (stats.dogsWalked || 0) > 0],
@@ -87,7 +88,7 @@ export function renderLifeCoach(root) {
     ['Life Coach', true, 'Goals and progress'],
     ['Cracker', !!flags.crackerOwned, 'Profile scanner from Fillmore Circuits'],
     ['Bloopy', !!flags.bloopyOwned, 'AI assistant: plug into LENNY at Bloopy Labs (South of Market)'],
-    ['Hot Rod rental', !!flags.races_firstRaceDone, 'Finish any race'],
+    ['Hot Rod rental', !!flags.races_hotRodUnlocked, 'Accept Dex’s Marina Sprint challenge'],
     ['Horse rental', !!flags.races_firstHorseRaceDone, 'Finish the Polo Derby'],
     ['Foundation guest list', !!flags.club_friend, 'Perform a crowd-pleasing DJ set'],
   ];

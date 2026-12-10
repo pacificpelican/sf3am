@@ -4,7 +4,7 @@ import { G, bus, RNG, hashStr, rng } from './core.js';
 import { setObjective } from './ui.js';
 import { fillText, ensureDaily } from './apps/news.js';
 
-const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 5 });
+const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 6 });
 let checkT = 0, objT = 0, lastText = '', mural = null;
 
 const dist = (x, z) => Math.hypot(x - G.player.pos.x, z - G.player.pos.z);
@@ -39,11 +39,10 @@ const STEPS = [
     done: () => !!G.state.flags.startup_met,
   },
   {
-    id: 'race', text: 'Find Dex Okafor at the Marina and accept his race challenge.',
+    id: 'race', text: 'Find Dex Okafor at the Marina and accept his Marina Sprint challenge to unlock Hot Rod rental.',
     target: () => raceTarget('marina_sprint'),
-    done: () => !!SS().raced,
+    done: () => !!G.state.flags.races_dexAccepted,
   },
-  { id: 'finish', text: 'Follow the light-blue flares and finish your race.', done: () => !!SS().raceDone || !!G.state.flags.races_firstRaceDone },
   {
     id: 'horse', text: 'Ride the Polo Derby with Marguerite at the Polo Field in Golden Gate Park.',
     target: () => raceTarget('polo_derby'),
@@ -110,6 +109,16 @@ const STEPS = [
     },
     done: () => !!G.state.flags.bloopyTaggers?.done,
   },
+  {
+    id: 'collie_delivery', text: 'Talk to Daphne at Bloopy Labs, pick up her border collie Pip at the Dog Circus, and take Pip to Daphne’s home.',
+    target() {
+      const job = G.state.flags.collieJob;
+      const key = job === 'accepted' ? 'dog_circus' : job === 'escort' ? 'daphne_home' : 'bloopy_labs';
+      const b = G.world.byKey?.[key];
+      return b?.door && { x: b.door.x, z: b.door.z, name: b.name };
+    },
+    done: () => G.state.flags.collieJob === 'done',
+  },
 ];
 const SHELTER_LIBRARY = ['dog_shelter', 'golden_sun_library'];
 const isShelterOrLibrary = b => !!b && SHELTER_LIBRARY.includes(b.key);
@@ -137,8 +146,6 @@ export function init() {
     if (e.title === 'Point and Shoot') SS().pointShot = true;
     if (!SS().animalShot && G.mods.animals?.inPhoto?.(null, e.camera).length) SS().animalShot = true;
   });
-  bus.on('race:start', () => { SS().raced = true; });
-  bus.on('race:end', () => { SS().raceDone = true; });
   bus.on('dj:start', () => { SS().nightlife = true; });
   bus.on('state:loaded', () => { lastText = ''; const st = migrateGoals(SS()); if (!st.startDay) st.startDay = G.clock.day; st.next = 0; });
   bus.on('game:start', () => { lastText = ''; });
@@ -157,13 +164,13 @@ function migrateGoals(s) {
   }
   if (s.goalsVersion < 3) {
     // v3 inserted the camera/campus/gallery goals before 'explore'; step back so they show up (finished ones re-tick on their own).
-    const camIndex = STEPS.findIndex(st => st.id === 'camera');
+    const camIndex = 8; // index in v3
     if (s.step > camIndex) s.step = camIndex;
     s.goalsVersion = 3;
   }
   if (s.goalsVersion < 4) {
     // v4 replaced the final 'explore' goal with nightlife, shelter/library, store and Open Road Run goals.
-    const nightIndex = STEPS.findIndex(st => st.id === 'nightlife');
+    const nightIndex = 14; // index in v4
     if (s.step > nightIndex) s.step = nightIndex;
     if (s.explored) s.nightlife = true;
     s.goalsVersion = 4;
@@ -171,6 +178,14 @@ function migrateGoals(s) {
   if (s.goalsVersion < 5) {
     // v5 appended the Bloopy Labs nighttime taggers stakeout as goal #19 (index 18).
     s.goalsVersion = 5;
+  }
+  if (s.goalsVersion < 6) {
+    // Drop v5's finish goal (index 6). A finished list now points to the new delivery.
+    if (s.step >= 6) G.state.flags.races_hotRodUnlocked = true;
+    if (s.step > 6) s.step = Math.min(s.step - 1, STEPS.length - 1);
+    if (s.hidden === 'finish') delete s.hidden;
+    if (s.wp) delete s.wp.finish;
+    s.goalsVersion = 6;
   }
   return s;
 }

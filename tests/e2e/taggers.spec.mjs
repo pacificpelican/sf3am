@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { gameOrigin, serveGameAssets } from './game-assets.mjs';
 
-test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger & SUV photos, $1000 bonus, and Life Coach Goal #19', async ({ page }) => {
+test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger & SUV photos, $1000 bonus, and Life Coach Goal #18', async ({ page }) => {
   test.setTimeout(180_000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -10,10 +10,10 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
   await page.getByRole('button', { name: 'New Game' }).click({ timeout: 60_000 });
   await expect(page.locator('#hud')).toBeVisible();
 
-  // 1. Verify Life Coach has 19 goals and Goal #19 is bloopy_taggers
+  // 1. The delivery follows the stakeout.
   const goals = await page.evaluate(() => window.SF3AM.mods.story.tips().map(t => t.id));
   expect(goals.length).toBe(19);
-  expect(goals[18]).toBe('bloopy_taggers');
+  expect(goals.slice(17)).toEqual(['bloopy_taggers', 'collie_delivery']);
 
   // 2. Enter Bloopy Labs and talk to CEO Daphne Rourke: decline once, then accept
   await page.evaluate(() => {
@@ -22,11 +22,11 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
   });
   await expect.poll(() => page.evaluate(() => {
     const G = window.SF3AM;
-    return G.mode === 'inside' && !!G.interact.list.find(i => /Daphne Rourke/i.test(i.label || ''));
+    return G.mode === 'inside' && G.interact.list.some(i => i.talk && /Daphne Rourke/i.test(i.label || ''));
   }), { timeout: 10_000 }).toBe(true);
   await page.evaluate(() => {
     const G = window.SF3AM;
-    const daphne = G.interact.list.find(i => /Daphne Rourke/i.test(i.label || ''));
+    const daphne = G.interact.list.find(i => i.talk && /Daphne Rourke/i.test(i.label || ''));
     daphne.talk();
   });
   await page.getByRole('button', { name: /Nighttime taggers/i }).click();
@@ -88,8 +88,7 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
       if (seenPhases[seenPhases.length - 1] !== p) seenPhases.push(p);
       if (p === 'photo') break;
     }
-    // Set story step to goal #19 to verify automatic Life Coach completion
-    G.state.flags.story.step = 18;
+    G.state.flags.story.step = G.mods.story.tips().findIndex(t => t.id === 'bloopy_taggers');
     const info = G.mods.taggers.info();
     const s = info.suv;
     const camX = s.x - 10, camZ = s.z;
@@ -121,10 +120,8 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
   expect(finishRes.money - moneyBefore).toBe(1000);
   expect(finishRes.points - ptsBefore).toBe(300); // 100 base + 100 tagger photo + 100 Cracker ID
 
-  // Life Coach Goal #19 should now show as done!
   await expect.poll(() => page.evaluate(() => {
-    const g19 = window.SF3AM.mods.story.tips().find(t => t.id === 'bloopy_taggers');
-    return g19 && g19.state;
-  }), { timeout: 10_000 }).toBe('done');
+    return window.SF3AM.mods.story.tips().find(t => t.state === 'now')?.id;
+  }), { timeout: 10_000 }).toBe('collie_delivery');
   expect(errors).toEqual([]);
 });

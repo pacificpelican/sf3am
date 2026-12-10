@@ -10,7 +10,7 @@ const RENTALS = [
   { kind: 'suv', name: 'SUV', icon: '🚐', price: 35, note: 'Roomy and tall' },
   { kind: 'scooter', name: 'Scooter', icon: '🛵', price: 15, note: 'Nimble on hills' },
   { kind: 'bike', name: 'Bicycle', icon: '🚲', price: 8, note: 'Use the green bike lanes' },
-  { kind: 'hotrod', name: 'Hot Rod', icon: '🔥', price: 60, note: 'Finish any race to unlock', needs: 'races_firstRaceDone' },
+  { kind: 'hotrod', name: 'Hot Rod', icon: '🔥', price: 60, note: 'Accept Dex’s Marina Sprint challenge to unlock', needs: 'races_hotRodUnlocked' },
   { kind: 'horse', name: 'Horse', icon: '🐎', price: 40, note: 'Finish the Polo Derby to unlock', needs: 'races_firstHorseRaceDone' },
 ];
 const FALLBACK_DEF = {

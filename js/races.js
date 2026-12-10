@@ -5,7 +5,7 @@ import { toast, say, fade, closeDialogue } from './ui.js';
 import { input } from './input.js';
 import { buildRoute, sampleRoute, speedProfile, wrapIdx, auditRoute } from './races/route.js';
 import { buildVisuals } from './races/visuals.js';
-import { reconcileRaceUnlocks, raceReward } from './races/progress.js';
+import { acceptRaceChallenge, reconcileRaceUnlocks, raceReward } from './races/progress.js';
 
 export let active = null;
 const defs = new Map();
@@ -321,6 +321,7 @@ function setup(def, route, ret, opts) {
   });
   setHud(true);
   countdownText('', '');
+  acceptRaceChallenge(G.state.flags, def.id);
   bus.emit('race:start', { id: def.id });
   G.mods.npcs?.reactTo?.(ps.x, ps.z, 60, 'race');
   toast(`🏁 ${def.name}: ${kind === 'horse' ? 'mount up' : kind === 'bike' ? 'clip in' : kind === 'skateboard' ? 'helmet on, wheels ready' : 'start your engines'}!`);
