@@ -10,7 +10,7 @@
   },
   "crowdLines": [
     "Go go go!", "Is that a race?!", "Whoa, watch it!", "You've got this!", "Light-blue lights again, must be Tuesday.",
-    "Somebody film this!", "Faster, faster!", "That's the Sunset Special, I bet.", "Only in SF.", "Mind the cable car tracks!"
+    "Somebody film this!", "Faster, faster!", "Somebody's chasing a personal best!", "Only in SF.", "Mind the cable car tracks!"
   ],
   "races": [
     {
@@ -28,7 +28,7 @@
       "reward": { "money": 320, "points": 65 },
       "rival": { "name": "Maya Tides", "skill": 0.8, "color": "#f08a2c", "vehicle": "skateboard", "look": { "female": true, "outfit": "casual", "hairStyle": "ponytail", "hair": 2491153, "skin": 12345600, "hat": "hardhat" } },
       "field": [{ "name": "Pier Kid", "skill": 0.62, "color": "#7fd3ff", "vehicle": "skateboard" }],
-      "intro": "One lap from the seawall, up Telegraph's lower streets, and let gravity bring us home through the Wharf. We provide boards and helmets. No style points - first across wins.",
+      "intro": "One lap from the seawall: along Marina Blvd, up the Octavia hill, across Chestnut, then let gravity bring us home down Webster. We provide boards and helmets. No style points - first across wins.",
       "win": "Clean line! You kept your balance when it counted. The Wharf belongs to you today.",
       "lose": "That last downhill gets everyone. Brake with Down, keep left and right balanced, then try me again.",
       "newsWin": "A newcomer balanced through the Wharf Downhill Dash and beat local racer Maya Tides.",

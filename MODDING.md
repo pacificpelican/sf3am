@@ -49,7 +49,7 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | Named people, and the pool for random people | [`data/npcs.json`](data/npcs.json) | `named` = hand-written characters; the rest are name/job/trait pools for ambient NPCs. |
 | What NPCs say | [`data/dialogue.json`](data/dialogue.json) | Greetings, topics, job lines, text-message threads. |
 | Items, prices, shops' stock, drinks, fortunes | [`data/items.json`](data/items.json) | Item *effects* (`fn`) and *icons* (`shape`) are code; `alwaysStocked` bypasses daily shop rotation. |
-| Races (cars, horses and skateboards), rivals, rewards | [`data/races.json`](data/races.json) | Each race needs an NPC with a matching `raceId`. |
+| Races (cars, horses, bikes and skateboards), rivals, rewards | [`data/races.json`](data/races.json) | Each race needs an NPC with a matching `raceId`. |
 | Comedy club: comedians, hosts, reactions, cop | [`data/comedy.json`](data/comedy.json) | |
 | Evening parties: odds per weekday, venues, hosts, themes, gossip incidents | [`data/parties.json`](data/parties.json) | See [Add a party venue or theme](#add-a-party-venue-or-theme). |
 | Comedy Decentralized's other channels | [`data/comedy_channels.json`](data/comedy_channels.json) | |
