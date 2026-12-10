@@ -15,7 +15,7 @@ test('southern edge seals every step, preserves the city and provides a walkable
     const cfg = await (await fetch('/data/world.json')).json(), oldCfg = structuredClone(cfg);
     const L = buildLayout(cfg, createTerrain(cfg));
     const firstNewRoad = oldCfg.specialRoads.findIndex(r => r.name === 'Funston Dead End');
-    oldCfg.specialRoads.splice(firstNewRoad); delete oldCfg.southEdge;
+    oldCfg.specialRoads.splice(firstNewRoad); delete oldCfg.southEdge; delete oldCfg.derelictMarket;
     const old = buildLayout(oldCfg, createTerrain(oldCfg));
     const changed = old.buildings.filter(b => {
       const next = L.buildings.find(n => n.id === b.id);
@@ -152,5 +152,35 @@ test('southern edge seals every step, preserves the city and provides a walkable
     };
   });
   expect(ufoCheck).toEqual({ hasLm: true, poiName: '3 SF3AM Place', reachedCenter: true, northWallBlocked: true });
+  expect(errors).toEqual([]);
+});
+
+test('derelict Market strip dresses the Baker Hillside dead end without blocking the street', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await serveGameAssets(page);
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 60_000 });
+  await expect(page.locator('#hud')).toBeVisible();
+  const strip = await page.evaluate(() => {
+    const W = window.SF3AM.world, D = W.derelict;
+    const walk = (from, to) => {
+      let p = { ...from };
+      const steps = Math.ceil(Math.hypot(to.x - p.x, to.z - p.z) / 0.3), dx = (to.x - p.x) / steps, dz = (to.z - p.z) / steps;
+      for (let i = 0; i < steps; i++) p = { ...W.collide(p.x + dx, p.z + dz, 0.45) };
+      return p;
+    };
+    const down = walk({ x: -260.2, z: 1190 }, { x: -260.2, z: 1345 });
+    const throughFence = walk({ x: -220, z: 1290 }, { x: -170, z: 1290 });
+    const intoStall = walk({ x: -262, z: 1250 }, { x: -280, z: 1250 });
+    return {
+      keys: D.buildings.map(b => b.key), derelict: D.buildings.every(b => b.derelict && !b.enterable),
+      byKey: !!W.byKey.als_auto_repair, cars: D.cars.length,
+      down: Math.abs(down.z - 1345) < 0.5, fenceStop: throughFence.x, stallStop: intoStall.x,
+    };
+  });
+  expect(strip).toMatchObject({ keys: ['als_auto_repair', 'honest_eds', 'video_kingdom', 'checks_cashed', 'pager_city'], derelict: true, byKey: true, cars: 9, down: true });
+  expect(strip.fenceStop).toBeLessThan(-188);
+  expect(strip.stallStop).toBeGreaterThan(-272);
   expect(errors).toEqual([]);
 });

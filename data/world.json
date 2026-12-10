@@ -324,6 +324,37 @@
     ]
   },
 
+  "derelictMarket": {
+    "_notes": "Run-down 2000s stretch of Market along the Baker Hillside dead end (road centre x=-260.2, z 1180-1358). Built by js/world/derelict.js after the south edge; buildings are appended exact placements (rot: 0 faces +z, PI/2 east, -PI/2 west) and non-enterable. lots = ground rects [x0,z0,x1,z1,color]; rocks = rubble piles [x,z,radius]; stalls = curbside fruit/tees stands {kind, at, rot facing the road}; cars = used-car-lot parked cars [x,z,heading] (drawn/collided by js/traffic.js); bunting = pennant strings [[x,z],...]; signs = {text, at, rot, w, h, y, bg, fg}; fence = jagged tall back fence polyline [x,z] (heights 'height' [min,max] m).",
+    "name": "Lower Market Strip",
+    "lots": [[-318, 1228, -268, 1264, 9207662], [-282, 1274, -267, 1294, 7235164], [-304, 1300, -268, 1344, 3815994]],
+    "rocks": [[-305, 1238, 5], [-290, 1251, 4], [-311, 1256, 3.5], [-284, 1236, 2.8]],
+    "buildings": [
+      { "key": "als_auto_repair", "name": "Al's Auto Repair", "sign": "AL'S AUTO REPAIR", "style": "garage", "at": [-290, 1284], "w": 20, "d": 16, "rot": 1.5707963, "floors": 1, "type": "landmark", "colors": { "body": 10129286, "trim": 14271626, "roof": 3354668, "accent": 11745834, "awning": 11745834 } },
+      { "key": "honest_eds", "name": "Honest Ed's Used Cars", "sign": "HONEST ED'S", "style": "shop", "at": [-309, 1316], "w": 9, "d": 7, "rot": 1.5707963, "floors": 1, "type": "landmark", "colors": { "body": 13218954, "trim": 7031354, "roof": 3354668, "accent": 12868138, "awning": 12868138 } },
+      { "key": "video_kingdom", "name": "Video Kingdom", "sign": "VIDEO KINGDOM", "style": "shop", "at": [-232, 1246], "w": 16, "d": 14, "rot": -1.5707963, "floors": 2, "type": "landmark", "colors": { "body": 6122104, "trim": 14271626, "roof": 3354668, "accent": 12868138, "awning": 11745834 } },
+      { "key": "checks_cashed", "name": "Checks Cashed", "sign": "CHECKS CA$HED", "style": "shop", "at": [-233, 1272], "w": 12, "d": 12, "rot": -1.5707963, "floors": 1, "type": "landmark", "colors": { "body": 10719338, "trim": 4873551, "roof": 3354668, "accent": 4873551, "awning": 4873551 } },
+      { "key": "pager_city", "name": "Pager City", "sign": "PAGER CITY · CELL", "style": "shop", "at": [-232, 1300], "w": 14, "d": 13, "rot": -1.5707963, "floors": 2, "type": "landmark", "colors": { "body": 8220294, "trim": 14271626, "roof": 3354668, "accent": 12868138, "awning": 6122104 } }
+    ],
+    "stalls": [
+      { "kind": "fruit", "at": [-273, 1236], "rot": 1.5707963 },
+      { "kind": "tees", "at": [-273, 1250], "rot": 1.5707963 },
+      { "kind": "fruit", "at": [-273, 1263], "rot": 1.5707963 },
+      { "kind": "tees", "at": [-247.5, 1234], "rot": -1.5707963 },
+      { "kind": "fruit", "at": [-247.5, 1248], "rot": -1.5707963 },
+      { "kind": "tees", "at": [-247.5, 1262], "rot": -1.5707963 }
+    ],
+    "cars": [[-276, 1310, 3.1416], [-282, 1310, 3.1416], [-288, 1310, 3.1416], [-294, 1310, 3.1416], [-276, 1330, 0], [-282, 1330, 0], [-288, 1330, 0], [-294, 1330, 0], [-300, 1330, 0]],
+    "bunting": [[[-269, 1300], [-269, 1311], [-269, 1322], [-269, 1333], [-269, 1344]], [[-269, 1320], [-280, 1320], [-291, 1320], [-302, 1320]]],
+    "signs": [
+      { "text": "HONEST ED'S USED CARS · E-Z CREDIT", "at": [-270.5, 1303], "rot": 1.5707963, "w": 7, "h": 1.4, "y": 4.2, "bg": "#f4d23c", "fg": "#b3241c" },
+      { "text": "NO DUMPING", "at": [-269.5, 1229], "rot": 1.5707963, "w": 2.4, "h": 0.8, "y": 1.8, "bg": "#f1efe6", "fg": "#b3241c" },
+      { "text": "LOT FOR LEASE · 415-555-0123", "at": [-269.5, 1258], "rot": 1.5707963, "w": 3.6, "h": 1, "y": 2.2, "bg": "#2f4c8a", "fg": "#f6f3ea" }
+    ],
+    "fence": [[-198, 1226], [-206, 1240], [-194, 1254], [-203, 1268], [-191, 1283], [-204, 1298], [-196, 1312], [-207, 1326], [-193, 1340], [-200, 1352]],
+    "height": [3.6, 5.6]
+  },
+
   "university": {
     "_notes": "The University of the City, built around the fountain in the small park named by 'park'. Buildings are force-placed with placeFree (rot: 0 faces +z/south, PI north, PI/2 east, -PI/2 west). paved = grey paver plaza rects; studentPoints = extra campus walk points per paved rect (every 'spacing' m). props are drawn by js/world/landmarks.js and get colliders in layout.js: benches [x,z,rot], art {kind armillary|arcs, at, rot}, bollards [x0,z0,x1,z1,count], planters [x,z,w,d,rot], rails [x0,z0,x1,z1] (grind-height handrails), sign {at, rot, text}.",
     "park": "Lone Mountain Green",

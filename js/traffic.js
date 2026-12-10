@@ -133,6 +133,15 @@ function buildParkedSlots() {
       }
     }
   }
+  // used-car-lot stock on the derelict Market strip
+  for (const [x, z, h] of (W.derelict && W.derelict.cars) || []) {
+    const i = slot.n++;
+    slot.x.push(x); slot.z.push(z); slot.h.push(h);
+    slot.k.push(Math.floor(h3(i, 5, 9) * PARK_KINDS.length));
+    slot.c.push(Math.floor(h3(i, 6, 2) * PALETTE.length));
+    slot.y.push(NaN); slot.p.push(0);
+    slot.grid.add(i, x, z);
+  }
 }
 
 function getTemplate(kind, ci) {

@@ -5,6 +5,7 @@ import { buildRoads } from './roads.js';
 import { Colliders, Raster, SURF } from './collide.js';
 import { genLots, finishBuilding } from './lots.js';
 import { buildSouthEdge } from './south.js';
+import { buildDerelict } from './derelict.js';
 
 export const CELL = 200, CELL_X0 = -2000, CELL_Z0 = -1500, NCX = 20, NCZ = 15;
 export const cellIndex = (x, z) => {
@@ -424,6 +425,7 @@ export function buildLayout(cfg, terrain) {
   }
 
   const southEdge = buildSouthEdge(cfg, terrain, { colliders, raster, plazas, placeFree, eastEdge, buildings });
+  const derelict = buildDerelict(cfg, { colliders, raster, plazas, placeFree });
 
   const pyramid = cfg.landmarks.glass_pyramid;
   if (pyramid) {
@@ -646,5 +648,5 @@ export function buildLayout(cfg, terrain) {
   for (const c of crosswalks) put(null, c.x, c.z, 'crosswalks', c);
   for (const n of signalNodes) put(null, n.x, n.z, 'signals', n);
 
-  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge, southEdge, campus };
+  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge, southEdge, derelict, campus };
 }

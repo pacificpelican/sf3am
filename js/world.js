@@ -469,6 +469,7 @@ export async function buildWorld(G) {
     roads, signals, crosswalks: L.crosswalks, sidewalkPoints: swp, randomSidewalkPoint,
     buildings, byKey, byId, landmarks, parks, spawn, pois,
     campus: L.campus ? { name: L.campus.name, x: L.campus.x, z: L.campus.z, bounds: L.campus.bounds } : null,
+    derelict: L.derelict ? { name: L.derelict.name, cars: L.derelict.cars, buildings: L.derelict.buildings } : null,
     lights, sky, fog: sky.fog, trafficLights: signalBulbs, atlas, makeSignTexture,
     buildingAt(x, z) { const id = colliders.pointIn(x, z, true); return id >= 0 && colliders.tag[id] && colliders.tag[id].door ? colliders.tag[id] : null; },
     nearestGrindRail(x, z, maxR = 5) {
