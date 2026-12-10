@@ -1,7 +1,9 @@
 // Golden Gate Park Rose Garden (just inside the park off Fulton at Cherry, across from Foghorn Bakery; finish of the Rose Garden Rush bike race):
 // a clipped hedge square with rose-covered arbors at the four gaps, gravel cross walks, a sundial circle with benches,
-// and quadrants of one-colour rose beds. Data: world.json "roseGarden".
+// and quadrants of one-colour rose beds, plus a thick wood and a concrete sidewalk between the garden and Kennedy Dr.
+// Data: world.json "roseGarden" (woods trees are planted in layout.js).
 import { hash2, TAU } from './util.js';
+import { smooth, segDist, drawRibbon } from './parkgate.js';
 
 const TAG = { landmark: true, roseGarden: true };
 const LIFT = 0.07;
@@ -54,10 +56,18 @@ export function buildRoseGarden(cfg, { colliders }) {
   for (const [x, z] of P.lamps || []) colliders.addCircle(x, z, 0.18, TAG);
 
   const pad = 3;
-  const near = (x, z, m = pad) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m;
+  // sidewalk from the south arbor down to Kennedy Dr, running along the east edge of the woods
+  const W = P.woods || null;
+  const path = W?.path ? { w: W.path.w || 2.6, pts: smooth(W.path.pts) } : null;
+  for (const [x, z, rot] of W?.benches || []) colliders.addOBB(x, z, 0.9, 0.3, rot, TAG);
+  for (const [x, z] of W?.lamps || []) colliders.addCircle(x, z, 0.18, TAG);
+  const onPath = (x, z, m = 2.5) => !!path && path.pts.some((p, i) => i > 0 && segDist(x, z, path.pts[i - 1], p) < path.w / 2 + m);
+  const near = (x, z, m = pad) => (x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m) || onPath(x, z);
+  const inWoods = (x, z) => !!W && (W.rects || []).some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
   const walkPoints = [];
   for (let t = 0.12; t < 1; t += 0.19) walkPoints.push({ x: cx, z: z0 + (z1 - z0) * t }, { x: x0 + (x1 - x0) * t, z: cz });
-  return { ...P, cx, cz, walk, r, depth, hedgeT, hedges, beds, arbors, benches, near, walkPoints };
+  if (path) for (let i = 3; i < path.pts.length; i += 6) walkPoints.push({ x: path.pts[i][0], z: path.pts[i][1] });
+  return { ...P, cx, cz, walk, r, depth, hedgeT, hedges, beds, arbors, benches, near, walkPoints, path, inWoods, woods: W };
 }
 
 export function drawRoseGarden(G, terrain, sm, dm, sign) {
@@ -70,6 +80,7 @@ export function drawRoseGarden(G, terrain, sm, dm, sign) {
   const quad = (ax, az, bx, bz, cx2, cz2, dx, dz, lift) => dm.flat(ax, H(ax, az) + lift, az, bx, H(bx, bz) + lift, bz, cx2, H(cx2, cz2) + lift, cz2, dx, H(dx, dz) + lift, dz);
 
   // gravel cross walks in ~2 m panels so they follow the ground, with a stone edging strip
+  if (G.path) drawRibbon(G.path, H, dm, hex(G.woods.path.concrete ?? '#b4aea3'));
   const hw = walk / 2;
   const strip = (alongZ, a, b, fixed) => {
     const n = Math.max(1, Math.ceil((b - a) / 2));
@@ -147,12 +158,12 @@ export function drawRoseGarden(G, terrain, sm, dm, sign) {
     sm.c = shade(STONE, 1.1); sm.cyl(cx, g + 1.05, cz, 0.55, 0.55, 0.08, 12, 0, true);
     sm.c = 0x8a6a3c; sm.box(cx, g + 1.13, cz + 0.05, 0.04, 0.3, 0.42, 0, true, false); }
 
-  for (const [x, z, rot] of G.benches) { // slatted benches on cast-iron legs
+  for (const [x, z, rot] of [...G.benches, ...(G.woods?.benches || [])]) { // slatted benches on cast-iron legs
     const g = H(x, z) + LIFT, s = Math.sin(rot), c = Math.cos(rot);
     sm.c = 0x5b6b3e; sm.box(x, g + 0.42, z, 1.8, 0.08, 0.5, rot, true, false); sm.box(x - s * 0.25, g + 0.55, z - c * 0.25, 1.8, 0.4, 0.07, rot, true, false);
     sm.c = 0x26262b; for (const o of [-0.8, 0.8]) sm.box(x + c * o, g, z - s * o, 0.08, 0.44, 0.48, rot, true, false);
   }
-  for (const [x, z] of G.lamps || []) { // acorn-globe park lamps, matching the park entrance
+  for (const [x, z] of [...(G.lamps || []), ...(G.woods?.lamps || [])]) { // acorn-globe park lamps, matching the park entrance
     const g = H(x, z);
     sm.c = 0x23302a; sm.cyl(x, g, z, 0.16, 0.1, 0.5, 8, 0, true); sm.cyl(x, g + 0.5, z, 0.07, 0.06, 3.3, 6, 0, true);
     sm.c = 0xf4efe0; sm.cyl(x, g + 3.8, z, 0.24, 0.3, 0.42, 8, 0, false); sm.cyl(x, g + 4.22, z, 0.3, 0.08, 0.2, 8, 0, true);

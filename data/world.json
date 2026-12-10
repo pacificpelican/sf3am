@@ -389,7 +389,17 @@
     "roses": ["#d8344f", "#f28aa6", "#f4ece2", "#f2c14e", "#b02a5e", "#ff9466", "#e8577a", "#fbd3d9"],
     "arborRose": "#e4566f",
     "lamps": [[-1073.6, 469.2], [-1064.4, 469.2], [-1073.6, 522.8], [-1064.4, 522.8]],
-    "sign": { "at": [-1077.5, 469.6], "rot": 3.1415927, "text": "ROSE GARDEN" }
+    "sign": { "at": [-1077.5, 469.6], "rot": 3.1415927, "text": "ROSE GARDEN" },
+    "woods": {
+      "_notes": "Thick wood between the garden and Kennedy Dr. rects [[x0,z0,x1,z1]] are planted on a jittered grid (grid m, density 0..1, kinds [[tree,weight]]) in js/world/layout.js; keep them north of the Steeplechase lane (z ~563+). path {w, pts, concrete} is a smoothed concrete sidewalk decal from the south arbor to Kennedy Dr; trees stay 2.5 m off it. benches [x,z,rot], lamps [[x,z]].",
+      "rects": [[-1320, 527, -1078, 551], [-1132, 551, -1076, 569]],
+      "grid": 5,
+      "density": 0.9,
+      "kinds": [["cypress", 3], ["oak", 3], ["euc", 2], ["pine", 2], ["round", 1]],
+      "path": { "w": 2.6, "concrete": "#b4aea3", "pts": [[-1069, 521], [-1069, 532], [-1071.5, 548], [-1071, 566], [-1068.5, 580], [-1068, 589.5]] },
+      "benches": [[-1067.2, 543, -1.5707963], [-1067.4, 561, -1.5707963]],
+      "lamps": [[-1074.4, 538], [-1066.2, 576]]
+    }
   },
 
   "university": {

@@ -8,7 +8,7 @@ const TAG = { landmark: true, parkGate: true };
 const LIFT = 0.07;
 
 // Catmull-Rom through the control points, resampled roughly every `step` metres
-function smooth(pts, step = 1.5) {
+export function smooth(pts, step = 1.5) {
   const out = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
@@ -23,7 +23,7 @@ function smooth(pts, step = 1.5) {
   return out;
 }
 
-const segDist = (x, z, a, b) => {
+export const segDist = (x, z, a, b) => {
   const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
   const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
   return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
@@ -60,33 +60,37 @@ export function buildParkGate(cfg, { colliders, raster, plazas }) {
   return { ...P, paths, near, walkPoints, trees: P.trees || [] };
 }
 
+// concrete ribbon decal: slab-by-slab so each panel gets a slightly different weathered tint, with dark expansion joints
+export function drawRibbon(p, H, dm, conc = 0xb4aea3) {
+  const JOINT = 0x8d877c;
+  const shade = (c, k) => { const m = v => Math.max(0, Math.min(255, Math.round(v * k))); return (m((c >> 16) & 255) << 16) | (m((c >> 8) & 255) << 8) | m(c & 255); };
+  const pts = p.pts, hw = p.w / 2, L = [], Rr = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const [x, z] = pts[i];
+    L.push([x - dz * hw, z + dx * hw]); Rr.push([x + dz * hw, z - dx * hw]);
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = L[i], b = Rr[i], c = Rr[i + 1], d = L[i + 1], slab = i >> 1;
+    dm.c = shade(conc, 0.9 + hash2(slab, pts[0][0] | 0, 71) * 0.16);
+    dm.flat(a[0], H(a[0], a[1]) + LIFT, a[1], b[0], H(b[0], b[1]) + LIFT, b[1], c[0], H(c[0], c[1]) + LIFT, c[1], d[0], H(d[0], d[1]) + LIFT, d[1]);
+    if (i % 2 === 1) { // joint line across the walk
+      const e = 0.06, ux = (pts[i + 1][0] - pts[i][0]), uz = (pts[i + 1][1] - pts[i][1]), ul = Math.hypot(ux, uz) || 1, ox = ux / ul * e, oz = uz / ul * e;
+      const [lx, lz] = L[i + 1], [rx, rz] = Rr[i + 1];
+      dm.c = JOINT;
+      dm.flat(lx - ox, H(lx, lz) + LIFT + 0.01, lz - oz, rx - ox, H(rx, rz) + LIFT + 0.01, rz - oz, rx + ox, H(rx, rz) + LIFT + 0.01, rz + oz, lx + ox, H(lx, lz) + LIFT + 0.01, lz + oz);
+    }
+  }
+}
+
 export function drawParkGate(G, terrain, sm, dm, sign) {
   if (!G) return;
   const H = (x, z) => terrain.heightAt(x, z);
-  const CONC = G.concrete ?? 0xb4aea3, JOINT = 0x8d877c, STONE = 0x9a948a, BRONZE = 0x4e5f50, WATER = 0x6fb3cf;
+  const CONC = G.concrete ?? 0xb4aea3, STONE = 0x9a948a, BRONZE = 0x4e5f50, WATER = 0x6fb3cf;
   const shade = (c, k) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, m = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return (m(r) << 16) | (m(g) << 8) | m(b); };
 
-  // concrete ribbons: slab-by-slab so each panel gets a slightly different weathered tint, with dark expansion joints
-  for (const p of G.paths) {
-    const pts = p.pts, hw = p.w / 2, L = [], Rr = [];
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-      let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-      const [x, z] = pts[i];
-      L.push([x - dz * hw, z + dx * hw]); Rr.push([x + dz * hw, z - dx * hw]);
-    }
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = L[i], b = Rr[i], c = Rr[i + 1], d = L[i + 1], slab = i >> 1;
-      dm.c = shade(CONC, 0.9 + hash2(slab, pts[0][0] | 0, 71) * 0.16);
-      dm.flat(a[0], H(a[0], a[1]) + LIFT, a[1], b[0], H(b[0], b[1]) + LIFT, b[1], c[0], H(c[0], c[1]) + LIFT, c[1], d[0], H(d[0], d[1]) + LIFT, d[1]);
-      if (i % 2 === 1) { // joint line across the walk
-        const e = 0.06, ux = (pts[i + 1][0] - pts[i][0]), uz = (pts[i + 1][1] - pts[i][1]), ul = Math.hypot(ux, uz) || 1, ox = ux / ul * e, oz = uz / ul * e;
-        const [lx, lz] = L[i + 1], [rx, rz] = Rr[i + 1];
-        dm.c = JOINT;
-        dm.flat(lx - ox, H(lx, lz) + LIFT + 0.01, lz - oz, rx - ox, H(rx, rz) + LIFT + 0.01, rz - oz, rx + ox, H(rx, rz) + LIFT + 0.01, rz + oz, lx + ox, H(lx, lz) + LIFT + 0.01, lz + oz);
-      }
-    }
-  }
+  for (const p of G.paths) drawRibbon(p, H, dm, CONC);
 
   // hub: round concrete plaza (radial slabs) with an old two-tier fountain in a scalloped basin
   const hub = G.hub, [hx, hz] = hub.at, N = 24;

@@ -565,6 +565,18 @@ export function buildLayout(cfg, terrain) {
   }
   // hand-placed trees framing the Golden Gate Park entrance
   if (parkGate) for (const [x, z, k, s] of parkGate.trees) if (treeOK(x, z, 1.2, false)) addTree(x, z, TREE[k] ?? TREE.oak, s || 1.1, hash2(x | 0, z | 0, 74));
+  // thick wood between the Rose Garden and Kennedy Dr: dense jittered grid, no noise gaps
+  const RW = roseGarden?.woods;
+  if (RW) for (const [x0, z0, x1, z1] of RW.rects || []) {
+    const g = RW.grid || 5, kinds = RW.kinds || [['oak', 1]], tot = kinds.reduce((a, k) => a + k[1], 0);
+    for (let x = x0 + g / 2; x < x1; x += g) for (let z = z0 + g / 2; z < z1; z += g) {
+      const px = x + (hash2(x | 0, z | 0, 91) - 0.5) * g * 0.8, pz = z + (hash2(x | 0, z | 0, 92) - 0.5) * g * 0.8;
+      if (!roseGarden.inWoods(px, pz) || hash2(x | 0, z | 0, 93) > (RW.density ?? 0.9)) continue;
+      let r = hash2(x | 0, z | 0, 94) * tot, kind = kinds[0][0];
+      for (const k of kinds) { r -= k[1]; if (r <= 0) { kind = k[0]; break; } }
+      if (treeOK(px, pz, 1.0)) addTree(px, pz, TREE[kind] ?? TREE.oak, 0.95 + hash2(x | 0, z | 0, 95) * 0.6, hash2(x | 0, z | 0, 96));
+    }
+  }
   // grassy woodsy courtyard inside 3 SF3AM Place
   if (ufo) {
     const gr = new RNG(cfg.seed ^ 0x35f3a);

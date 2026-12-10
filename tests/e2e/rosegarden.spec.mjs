@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { gameOrigin, serveGameAssets } from './game-assets.mjs';
 
-test('Rose Garden Rush runs from the Presidio to a walkable Rose Garden off Fulton at Cherry', async ({ page }) => {
+test('Rose Garden Rush runs from the Presidio to a walkable Rose Garden off Fulton at Cherry, with woods and a sidewalk to Kennedy Dr', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await serveGameAssets(page);
@@ -18,6 +18,11 @@ test('Rose Garden Rush runs from the Presidio to a walkable Rose Garden off Fult
     const [x0, z0, x1, z1] = P.rect;
     for (let z = z0 - 2; z <= z1 + 2; z += 0.5) if (Math.abs(z - P.cz) > P.r + 0.6) check(P.cx, z, 'north-south walk');
     for (let x = x0 - 2; x <= x1 + 2; x += 0.5) if (Math.abs(x - P.cx) > P.r + 0.6) check(x, P.cz, 'east-west walk');
+    for (const [x, z] of P.path.pts) check(x, z, 'woods sidewalk');
+    const pathEnd = P.path.pts.at(-1);
+    const woodsTrees = L.trees.filter(t => P.inWoods(t.x, t.z)).length;
+    const woodsArea = P.woods.rects.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0);
+    const steeple = R.previewRoute('gg_park_steeplechase');
     const route = R.previewRoute('rose_garden_rush');
     const host = G.mods.npcs.named.find(n => n.raceId === 'rose_garden_rush');
     const listed = R.list().find(r => r.id === 'rose_garden_rush');
@@ -27,6 +32,9 @@ test('Rose Garden Rush runs from the Presidio to a walkable Rose Garden off Fult
     return {
       blocked,
       treesInGarden: L.trees.filter(t => P.near(t.x, t.z, 1)).length,
+      woodsDensity: woodsTrees / woodsArea,
+      pathReachesDrive: G.world.surfaceAt(pathEnd[0], pathEnd[1] + 2.5)[0] === 'r',
+      steeplechaseBlocked: steeple.blocked,
       poi: !!G.world.pois.find(q => q.name === P.name && q.kind === 'landmark'),
       route: { len: route.len, blocked: route.blocked, water: route.water },
       hostToStart: Math.hypot(host.post.x - route.start.x, host.post.z - route.start.z),
@@ -37,6 +45,9 @@ test('Rose Garden Rush runs from the Presidio to a walkable Rose Garden off Fult
   });
   expect(result.blocked).toEqual([]);
   expect(result.treesInGarden).toBe(0);
+  expect(result.woodsDensity).toBeGreaterThan(1 / 60);
+  expect(result.pathReachesDrive).toBe(true);
+  expect(result.steeplechaseBlocked).toBe(0);
   expect(result.poi).toBe(true);
   expect(result.route).toMatchObject({ blocked: 0, water: 0 });
   expect(result.route.len).toBeGreaterThan(900);
