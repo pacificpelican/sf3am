@@ -71,15 +71,16 @@ test('Scaffold lists channels in order and plays Detroit Fire', async ({ page })
   const names = await page.locator('.sc-ch b').allTextContents();
   expect(names).toEqual([
     'Music for SFO',
-    'Portland Vintage',
-    'Newark Path',
-    'Rock Salt',
-    'LA Pride',
-    'Bruxelles Central',
-    'New Orleans Depot',
     'Detroit Fire',
+    'Portland Vintage',
+    'LA Pride',
     'The Pipeline',
+    'Venice Chamber',
+    'Rock Salt',
     'Classic Literature',
+    'Bruxelles Central',
+    'Newark Path',
+    'New Orleans Depot',
   ]);
 
   await page.evaluate(async () => {
@@ -108,6 +109,15 @@ test('Scaffold lists channels in order and plays Detroit Fire', async ({ page })
   await page.getByRole('button', { name: '⏭ Next', exact: true }).click();
   await expect(page.locator('.sc-title')).toHaveText('Woodward Ignition');
   await expect(page.locator('.sc-meta')).toContainText('A minor · Tech house · acid bass · 128 BPM');
+  await page.getByRole('button', { name: /Venice Chamber/ }).click();
+  await expect(page.locator('.sc-meta')).toContainText('minor · Chamber concerto');
+  await expect.poll(audible, { timeout: 8000 }).toBeGreaterThan(0.05);
+  const trackId = () => page.evaluate(async () => (await import('/js/music/scaffold.js')).nowPlaying().track.id);
+  const first = await trackId();
+  await page.getByRole('button', { name: '⏭ Next', exact: true }).click();
+  expect(await trackId()).not.toBe(first);
+  await expect.poll(() => page.evaluate(async () => (await import('/js/music/scaffold.js')).nowPlaying().progress),
+    { timeout: 10000 }).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 

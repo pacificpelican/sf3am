@@ -9,6 +9,7 @@ const GROOVE_LABELS = { 'nu-jazz': 'nu-jazz', fusion80s: '80s fusion', modal: 'm
 const LEAD_LABELS = { flugel: 'flugelhorn', vibes: 'vibes', flute: 'flute', rhodes: 'Rhodes' };
 
 function trackMeta(ch, t) {
+  if (ch.engine === 'chamber') return `${keyName(t.key)} minor · Chamber concerto · ${t.bpm} BPM`;
   if (ch.engine === 'jazz') return `${keyName(t.key, true)} ${t.form === 'blues' ? 'blues' : t.form === 'minor' ? 'minor' : 'major'} · ${t.bpm} BPM`;
   if (ch.engine === 'portland') return `${keyName(t.key, true)} ${GROOVE_LABELS[t.groove] || 'modern'} · ${LEAD_LABELS[t.lead] || 'keys'} · ${t.bpm} BPM`;
   if (ch.engine === 'newark') return `${keyName(t.key, true)} minor · ${t.beat.label} · ${t.beat.source} · ${t.bpm} BPM`;
