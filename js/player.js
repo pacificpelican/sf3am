@@ -200,7 +200,7 @@ export function updatePlayer(dt) {
     if (mag > 0.05 && P.speed > 0.3) P.heading += angDiff(P.heading, Math.atan2(P.vx, P.vz)) * Math.min(1, 14 * dt);
     if (!P.locked) {
       if (P.dancing && input.manual > 0.2) P.dancing = false;
-      const u = P.obj.userData; if (u.setPose) u.setPose(P.dancing ? 'dance' : P.speed > 0.4 ? 'walk' : 'stand');
+      const u = P.obj.userData; if (u.setPose) u.setPose(P.dancing ? 'dance' : P.speed > 0.4 ? 'walk' : G.mods.kites?.flying?.() ? 'kite' : 'stand');
     }
     distAcc += moved;
     P.obj.position.copy(P.pos); P.obj.rotation.y = P.heading;

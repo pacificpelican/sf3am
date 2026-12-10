@@ -490,10 +490,12 @@ export function buildLayout(cfg, terrain) {
     const id = trees.length; trees.push({ x, z, k, s, v });
     colliders.addCircle(x, z, k === TREE.cypress ? 0.5 * s : 0.42 * s, null); return id;
   };
+  const CF = cfg.landmarks.crissy_field; // open lawn for kites: no trees
   const treeOK = (x, z, margin = 1.8, gateClear = true) => {
     if (x < B.minX + 3 || x > B.maxX - 3 || z < B.minZ + 3 || z > southLimit - 3) return false;
     if (gateClear && parkGate && parkGate.near(x, z)) return false;
     if (roseGarden && roseGarden.near(x, z)) return false;
+    if (CF && ((x - CF.x) / (CF.rx + 6)) ** 2 + ((z - CF.z) / (CF.rz + 6)) ** 2 < 1) return false;
     const s = R.get(x, z);
     if (s === SURF.road || s === SURF.pier || s === SURF.bridge || s === SURF.plaza) return false;
     if (terrain.heightAt(x, z) < 1.4 || terrain.lakeAt(x, z)) return false;

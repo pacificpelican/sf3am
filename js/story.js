@@ -4,7 +4,7 @@ import { G, bus, RNG, hashStr, rng } from './core.js';
 import { setObjective } from './ui.js';
 import { fillText, ensureDaily } from './apps/news.js';
 
-const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 7 });
+const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 8 });
 let checkT = 0, objT = 0, lastText = '', mural = null;
 
 const dist = (x, z) => Math.hypot(x - G.player.pos.x, z - G.player.pos.z);
@@ -119,6 +119,18 @@ const STEPS = [
     },
     done: () => G.state.flags.collieJob === 'done',
   },
+  {
+    id: 'kites', text: 'Ask the clerk at Sky Haight Kites about events, buy a kite, and fly it at the Crissy Field Kite Festival.',
+    target() {
+      if (G.state.flags.kiteFest?.accepted) {
+        const c = G.world.landmarks?.crissy_field;
+        return c && { x: c.x, z: c.z, name: 'Crissy Field Kite Festival' };
+      }
+      const d = door('haight_kites');
+      return d && { x: d.x, z: d.z, name: 'Sky Haight Kites' };
+    },
+    done: () => !!G.state.flags.kiteFest?.flew,
+  },
 ];
 const SHELTER_LIBRARY = ['dog_shelter', 'golden_sun_library'];
 const isShelterOrLibrary = b => !!b && SHELTER_LIBRARY.includes(b.key);
@@ -192,6 +204,7 @@ function migrateGoals(s) {
     if (s.step === 16 || s.step === 17) s.step = 16;
     s.goalsVersion = 7;
   }
+  if (s.goalsVersion < 8) s.goalsVersion = 8;
   return s;
 }
 

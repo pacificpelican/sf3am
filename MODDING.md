@@ -42,14 +42,14 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 |---|---|---|
 | Map size, terrain, hills, lakes, streets, avenues, districts, parks, building styles, traffic, signals | [`data/world.json`](data/world.json) | Read by [`js/world.js`](js/world.js) and [`js/world/`](js/world/). The city is **generated from `seed`** plus these tables. |
 | Named buildings you can enter | `data/world.json` → `specials` | See [Add a building](#add-a-building). |
-| Landmarks, groves, special roads | `data/world.json` → `landmarks`, `groves`, `specialRoads` | Landmark *models* are code in [`js/world/landmarks.js`](js/world/landmarks.js). |
+| Landmarks, groves, special roads | `data/world.json` → `landmarks`, `groves`, `specialRoads` | Landmark *models* are code in [`js/world/landmarks.js`](js/world/landmarks.js). `landmarks.crissy_field` also reserves its ellipse as open lawn and adds a named map POI. |
 | Jagged southern border and the Pinner warehouse pocket | `data/world.json` → `southEdge` | Layout and obstruction meshes in [`js/world/south.js`](js/world/south.js); approach roads in `specialRoads`. |
 | Derelict Lower Market Strip (Baker Hillside dead end) | `data/world.json` → `derelictMarket` | Lots, stalls, fence and car-lot slots in [`js/world/derelict.js`](js/world/derelict.js). |
 | Golden Gate Park east entrance (across Laurel St from the Seattle Gallery) | `data/world.json` → `parkGate` | Apron, hub fountain, concrete ribbons, wolf statue and trees in [`js/world/parkgate.js`](js/world/parkgate.js). |
 | Golden Gate Park Rose Garden (Fulton St at Cherry, across from Foghorn Bakery) | `data/world.json` → `roseGarden` | Hedges, rose beds, arbors, sundial and benches in [`js/world/rosegarden.js`](js/world/rosegarden.js); `roseGarden.woods` adds the thick wood and sidewalk down to Kennedy Dr. |
 | Named people, and the pool for random people | [`data/npcs.json`](data/npcs.json) | `named` = hand-written characters; the rest are name/job/trait pools for ambient NPCs. |
 | What NPCs say | [`data/dialogue.json`](data/dialogue.json) | Greetings, topics, job lines, text-message threads. |
-| Items, prices, shops' stock, drinks, fortunes | [`data/items.json`](data/items.json) | Item *effects* (`fn`) and *icons* (`shape`) are code; `alwaysStocked` bypasses daily shop rotation. |
+| Items, prices, shops' stock, drinks, fortunes | [`data/items.json`](data/items.json) | Item *effects* (`fn`) and *icons* (`shape`) are code; `alwaysStocked` bypasses daily shop rotation. `fn: "kite"` is handled by [`js/kites.js`](js/kites.js). |
 | Races (cars, horses, bikes and skateboards), rivals, rewards | [`data/races.json`](data/races.json) | Each race needs an NPC with a matching `raceId`. |
 | Comedy club: comedians, hosts, reactions, cop | [`data/comedy.json`](data/comedy.json) | |
 | Evening parties: odds per weekday, venues, hosts, themes, gossip incidents | [`data/parties.json`](data/parties.json) | See [Add a party venue or theme](#add-a-party-venue-or-theme). |
@@ -58,6 +58,8 @@ Data loading: [`js/main.js`](js/main.js) reads `world`, `npcs`, `items`, `dialog
 | News headlines and daily events | [`data/news.json`](data/news.json) | |
 | SF3AM Store: which apps are listed, built-in, or not downloaded at the start; offline "AI-built" app seeds | [`data/appstore.json`](data/appstore.json) | See [Add a phone app](#add-a-phone-app). |
 | Story objectives (the tip at the top of the screen) | [`js/story.js`](js/story.js) `STEPS` | Code, not data. |
+| Weekly psychedelic ice-cream menu | [`js/icecream.js`](js/icecream.js), [`js/interiors/icecream.js`](js/interiors/icecream.js) | AI-generated treat and SVG art have procedural fallbacks; weekly rotations reuse the noodle-house helper. |
+| Kite items and Crissy Field festival | [`js/kites.js`](js/kites.js), `data/items.json` → `items`, `data/world.json` → `landmarks.crissy_field` | Kite `fn`, flying pose, festival NPCs and goal completion are implemented in code. |
 | Phone apps | [`js/apps.js`](js/apps.js), [`js/apps/`](js/apps/) | `registerApp(...)`. |
 | Scaffold radio stations and generated track metadata | [`js/music/scaffold.js`](js/music/scaffold.js) | The app UI reads `CHANNELS`; synthesis lives in the music engines. |
 | Foundation Nightclub DJ music, crowd reactions and DJ mode | [`js/club.js`](js/club.js), [`js/club/engine.js`](js/club/engine.js) | The shared `DJEngine` is also used by Scaffold's electronic and rock stations. |
@@ -114,6 +116,7 @@ Named, enterable buildings are entries in `data/world.json` → `specials`. At l
 | `type` | Category used for the map icon and some logic. Usually the same as `interior`. |
 | `shopKind` | For `interior: "shop"` (and cafe/bakery/bookstore): picks the stock. Valid kinds are the `shops` values used in `items.json` (`toy`, `curio`, `electronics`, `hardware`, `camping`, `grocery`, `bakery`, `cafe`, `boutique`, `bookstore`, `record`). |
 | `name`, `sign` | Display name (map, door label) and the text on the sign. |
+| `signStyle` | Optional sign-atlas style; `snake` and `cow` add the King of Snake and Psychedelic Ice Cream mascot logos. |
 | `colors` | Optional `{ body, trim, roof }` as integers (decimal of `0xRRGGBB`). Applies to any style except where the style sets its own palette (`club`, `library`, `hotel`). |
 | `floors` | Optional. |
 | `enterable` | `true` makes a door you can use. |
@@ -259,13 +262,17 @@ Items are in `data/items.json` → `items`:
 | `rarity` | `common`, `uncommon`, `rare`, `epic` (colours in `rarityColors`). |
 | `shape` | The inline-SVG icon, one of the shapes in [`js/items/svg.js`](js/items/svg.js) (`SHAPES`). Missing or unknown names show a generic parcel (kraft box with a green tag) in the bag, in hand and on the ground. A new shape is a small drawing function added there. |
 | `palette` | Colours the shape uses. |
-| `fn` | What "use" does when held. Existing: `bubble`, `camera`, `drone`, `tent`, `eat`, `drink`, `umbrella`, `chime`, `bark`, `squeak`, `sparkle`, `play`, `flashlight`, `fortune`, `joint`, `edible`, `skateboard`. A **new `fn` needs a `case` in the `use` switch in [`js/items.js`](js/items.js)**; items without `fn` are collectibles. |
+| `fn` | What "use" does when held. Existing: `bubble`, `camera`, `drone`, `tent`, `eat`, `drink`, `umbrella`, `chime`, `bark`, `squeak`, `sparkle`, `play`, `flashlight`, `fortune`, `joint`, `edible`, `skateboard`, `kite`. A **new `fn` needs a `case` in the `use` switch in [`js/items.js`](js/items.js)**; items without `fn` are collectibles. |
 | `shops` | Shop kinds that stock it. Each shop shows a daily rotating selection. |
 | `alwaysStocked` | `true` keeps a staple in every matching shop even when the rest of that shop's stock rotates. |
 | `noSell` | `true` stops the pawn shop and data broker buying it. |
 | `useMsg` | Optional toast shown instead of the default message when the item is used (the Jungle Juice smoothies use it with `fn: "drink"`). |
 
 Other keys in the file: `bagCapacity` (bag slots), `markup` per shop kind, `drinks` (bar menu: `id`, `name`, `price`, `desc`, `strength`), `fortunes` (fortune cookie lines) and `gen` (adjectives, nouns and `kindShapes` for the daily **generated** curios, toys and camping items, which the AI can also name).
+
+Kites are items with `fn: "kite"` and a `kite` kind (`diamond`, `dragon` or `octopus`). The use handler delegates to [`js/kites.js`](js/kites.js); add icon drawings in [`js/items/svg.js`](js/items/svg.js), and include `shops` / `alwaysStocked` to control where each kind is sold. Kites can be flown outdoors; the module also handles the timed Crissy Field festival and its NPC flyers.
+
+The weekly treat at Psychedelic Ice Cream follows the weekly rotation pattern from [`js/noodle.js`](js/noodle.js). Add or edit classics and offline fallback treats in `CLASSICS` / `PSYCHEDELIC_FALLBACKS` in [`js/icecream.js`](js/icecream.js); AI requests must still validate their fields and leave a playable procedural fallback when unavailable. The interior builder is registered in [`js/interiors/types.js`](js/interiors/types.js), and the shop's opening hours belong in `HOURS` in [`js/interiors.js`](js/interiors.js).
 
 ### Add a race
 A race is an entry in `data/races.json` → `races`, plus an NPC who offers it. Copy an existing race and edit.
@@ -471,6 +478,7 @@ The tip at the top of the screen is a list of steps in `STEPS` in [`js/story.js`
 { id: 'cafe', text: 'Find a café nearby…', target: () => /* {x,z,name} for the auto waypoint */, done: () => !!SS().visitedCafe }
 ```
 `done()` is checked every half second; steps complete in order. Progress is stored in `G.state.flags`, so keep old step ids stable.
+When inserting or appending objectives, bump `goalsVersion` and add a migration branch in `migrateGoals()`; update the README's Life Coach table and the save-migration e2e test as well.
 
 ### Add a phone app
 In [`js/apps.js`](js/apps.js) `init()`:

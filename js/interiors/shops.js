@@ -86,8 +86,9 @@ export function buildShop(b, api) {
     name: nm, title: cfg.title, x: cx, z: -hd + 0.7, rot: 0, look: { seed: h % 997, outfit: kind === 'bakery' ? 'chef' : (kind === 'cafe' ? 'casual' : pick(['casual', 'hipster', 'coat', 'dress'], h)), female: h % 3 !== 0, hat: null },
     portrait: kind === 'bakery' ? '🥖' : kind === 'cafe' ? '☕' : '🛍️', persona: `A ${cfg.title.toLowerCase()} who runs ${b.name}, a ${kind} shop in San Francisco. Friendly, a bit quirky.`,
     greet: () => pick(GREET[kind] || ['Welcome in!'], (h + G.clock.day) % 7), lines: LINES[kind],
-    menu: () => [{ label: '🛒 Browse wares', fn: browse }], act: browse, actLabel: 'Browse wares',
+    menu: () => [{ label: '🛒 Browse wares', fn: browse }, ...(G.mods.kites?.clerkMenu?.(b) || [])], act: browse, actLabel: 'Browse wares',
   });
+  G.mods.kites?.decorShop?.(S, b, { hw, hd, h: room.h || 3 });
   hotspot(S, 'shop_counter', cx, -hd + 2.4, 2.6, b.name || 'Shop', 'Browse wares', browse);
   if (kind !== 'cafe' && kind !== 'bakery') patrons(S, [{ x: -0.2 + (h % 3), z: 2.9, rot: 2.4, lines: ['Just looking. Don\'t tell the owner I\'ve been here an hour.'], name: 'Customer', ...raceTip(b) }]);
   rec.name = b.name || 'Shop';

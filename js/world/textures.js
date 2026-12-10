@@ -245,7 +245,47 @@ export const SIGN_STYLES = {
   bar: [['#2a1c14', '#f3c46a'], ['#1d2a22', '#f6e7b8']], pawn: [['#f2c230', '#201a10']], library: [['#efe4c8', '#3a2f55']],
   hotel: [['#2b1d44', '#f6c36a']], club: [['#0b0715', '#ff9a3c', true]], electronics: [['#0d2a33', '#6fe8ff', true]], police: [['#1d2a52', '#f4f6ff']],
   cafe: [['#f3e7d0', '#6a3b20'], ['#3a5a4a', '#fff4d8']], museum: [['#e8dcc4', '#2f3d5e']], shelter: [['#d8e8c8', '#3a5a2a']], gym: [['#222233', '#ffd24a']],
-  apartment: [['#d9d2e6', '#3a2f55']], comedy: [['#1a0a2a', '#ffd23c', true]], startup: [['#1d4ed8', '#ffffff', true]], snake: [['#12231b', '#f2c24a', true]], default: [['#f3e1c4', '#4a3470']],
+  apartment: [['#d9d2e6', '#3a2f55']], comedy: [['#1a0a2a', '#ffd23c', true]], startup: [['#1d4ed8', '#ffffff', true]], snake: [['#12231b', '#f2c24a', true]], cow: [['#2a0f46', '#ffe36e', true]], default: [['#f3e1c4', '#4a3470']],
+};
+
+/** Psychedelic Ice Cream's mascot: a purple cow head on a rainbow sunburst medallion with spiral eyes. */
+export function drawCowLogo(g, cx, cy, r) {
+  g.save();
+  g.translate(cx, cy);
+  g.beginPath(); g.arc(0, 0, r * 0.98, 0, Math.PI * 2); g.clip();
+  const rays = ['#ff4fa3', '#ffb13b', '#ffe36e', '#5fe08a', '#4fc3ff', '#a46bff'];
+  for (let i = 0; i < 18; i++) {
+    g.fillStyle = rays[i % rays.length];
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, (i / 18) * Math.PI * 2, ((i + 1) / 18) * Math.PI * 2); g.closePath(); g.fill();
+  }
+  g.restore(); g.save(); g.translate(cx, cy);
+  g.strokeStyle = '#ffe36e'; g.lineWidth = Math.max(1.2, r * 0.08); g.beginPath(); g.arc(0, 0, r * 0.96, 0, Math.PI * 2); g.stroke();
+  const ink = '#2a0f46', purple = '#9b4dff', lilac = '#d7b4ff';
+  g.lineWidth = Math.max(1, r * 0.05); g.strokeStyle = ink;
+  // horns and ears
+  g.fillStyle = '#fff4d6';
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * r * 0.24, -r * 0.42); g.quadraticCurveTo(s * r * 0.5, -r * 0.62, s * r * 0.44, -r * 0.84); g.quadraticCurveTo(s * r * 0.34, -r * 0.6, s * r * 0.14, -r * 0.48); g.closePath(); g.fill(); g.stroke(); }
+  g.fillStyle = purple;
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * r * 0.56, -r * 0.3, r * 0.22, r * 0.1, s * -0.45, 0, Math.PI * 2); g.fill(); g.stroke(); }
+  // head with a lilac patch
+  g.beginPath(); g.ellipse(0, -r * 0.08, r * 0.38, r * 0.44, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = lilac; g.beginPath(); g.ellipse(r * 0.14, -r * 0.3, r * 0.14, r * 0.11, 0.5, 0, Math.PI * 2); g.fill();
+  // pink muzzle
+  g.fillStyle = '#ff8fcf'; g.beginPath(); g.ellipse(0, r * 0.24, r * 0.3, r * 0.19, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = ink; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * r * 0.11, r * 0.24, r * 0.04, r * 0.06, 0, 0, Math.PI * 2); g.fill(); }
+  // spiral eyes
+  for (const s of [-1, 1]) {
+    const ex = s * r * 0.16, ey = -r * 0.12;
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex, ey, r * 0.1, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); for (let k = 0; k <= 24; k++) { const a = k * 0.55, rr = r * 0.085 * (k / 24); const px = ex + Math.cos(a) * rr, py = ey + Math.sin(a) * rr; k ? g.lineTo(px, py) : g.moveTo(px, py); }
+    g.lineWidth = Math.max(0.8, r * 0.03); g.stroke(); g.lineWidth = Math.max(1, r * 0.05);
+  }
+  g.restore();
+}
+
+const SIGN_LOGOS = {
+  snake: { draw: (g, x, y, r) => drawSnakeLogo(g, x, y, r), sub: 'NOODLE HOUSE', subColor: '#9ff0b8' },
+  cow: { draw: (g, x, y, r) => drawCowLogo(g, x, y, r), sub: 'ICE CREAM', subColor: '#ff8fcf' },
 };
 
 export function drawSnakeLogo(g, cx, cy, r) {
@@ -298,9 +338,10 @@ export function drawSign(g, W, H, text, o = {}) {
   g.save();
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.strokeStyle = fg; g.lineWidth = Math.max(2, H * 0.06); g.strokeRect(g.lineWidth, g.lineWidth, W - g.lineWidth * 2, H - g.lineWidth * 2);
-  if (o.logo === 'snake') {
+  const logo = SIGN_LOGOS[o.logo];
+  if (logo) {
     const r = H * 0.38, lx = H * 0.56;
-    drawSnakeLogo(g, lx, H * 0.5, r);
+    logo.draw(g, lx, H * 0.5, r);
     const tx0 = lx + r + H * 0.14, tw = W - tx0 - H * 0.14, tcx = tx0 + tw / 2;
     let fs = H * 0.42; const font = n => `800 ${n}px "Trebuchet MS", "Segoe UI", system-ui, sans-serif`;
     g.font = font(fs);
@@ -309,8 +350,8 @@ export function drawSign(g, W, H, text, o = {}) {
     if (neon) { g.shadowColor = fg; g.shadowBlur = H * 0.25; }
     g.fillStyle = fg; g.fillText(text, tcx, H * 0.4);
     g.shadowBlur = 0;
-    g.fillStyle = '#9ff0b8'; g.font = `700 ${Math.max(7, H * 0.22)}px "Trebuchet MS", system-ui, sans-serif`;
-    g.fillText('NOODLE HOUSE', tcx, H * 0.74);
+    g.fillStyle = logo.subColor; g.font = `700 ${Math.max(7, H * 0.22)}px "Trebuchet MS", system-ui, sans-serif`;
+    g.fillText(logo.sub, tcx, H * 0.74);
     g.restore();
     return;
   }
@@ -343,7 +384,7 @@ export class SignAtlas {
     const list = SIGN_STYLES[style] || SIGN_STYLES.default, st = list[Math.floor(hash2(seed | 0, text.length, 3) * list.length) % list.length];
     this.g.save(); this.g.translate(cx * this.cw, cy * this.ch);
     this.g.beginPath(); this.g.rect(0, 0, this.cw, this.ch); this.g.clip();
-    drawSign(this.g, this.cw, this.ch, text, { bg: st[0], fg: st[1], neon: !!st[2], logo: style === 'snake' ? 'snake' : null });
+    drawSign(this.g, this.cw, this.ch, text, { bg: st[0], fg: st[1], neon: !!st[2], logo: SIGN_LOGOS[style] ? style : null });
     this.g.restore();
     this.texture.needsUpdate = true;
     const e = { u0: (cx * this.cw + 2) / this.W, u1: ((cx + 1) * this.cw - 2) / this.W, v1: 1 - (cy * this.ch + 2) / this.H, v0: 1 - ((cy + 1) * this.ch - 2) / this.H, neon: !!st[2] };

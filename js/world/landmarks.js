@@ -36,6 +36,14 @@ export function buildLandmarks(ctx) {
   if (L.parkGate) lm.park_gate = { x: L.parkGate.hub.at[0], z: L.parkGate.hub.at[1], name: L.parkGate.name || 'Golden Gate Park Entrance' };
   drawRoseGarden(L.roseGarden, terrain, sm, dm, signMesh);
   if (L.roseGarden) lm.rose_garden = { x: L.roseGarden.cx, z: L.roseGarden.cz, name: L.roseGarden.name || 'Rose Garden' };
+  // Crissy Field: an open bayside lawn (layout.js keeps trees off it) with a park sign on two posts at its south edge
+  if (cfg.landmarks.crissy_field) {
+    const c = cfg.landmarks.crissy_field, sx = c.x + 30, sz = c.z + c.rz - 3, gy = H(sx, sz);
+    lm.crissy_field = { x: c.x, z: c.z, rx: c.rx, rz: c.rz, name: c.name || 'Crissy Field' };
+    sm.c = 0x6a4a2c; for (const dx of [-3.1, 3.1]) sm.box(sx + dx, gy + 1.45, sz, 0.22, 2.9, 0.22);
+    addOBB(sx, sz, 3.3, 0.2, 0);
+    signMesh(`${(c.name || 'Crissy Field').toUpperCase()} · GOLDEN GATE N.R.A.`, 6.6, 0.9, sx, gy + 2.0, sz + 0.13, 0, { bg: '#3a4a3a', fg: '#f6ead0' });
+  }
 
   if (cfg.landmarks.glass_pyramid) {
     const { x, z, w, d, h, name } = cfg.landmarks.glass_pyramid, gy = H(x, z) + S_LIFT;

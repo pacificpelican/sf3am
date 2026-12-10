@@ -82,6 +82,13 @@ function mk(geo, color, o = {}) { const m = new THREE.Mesh(geo, new THREE.MeshSt
 function heldModel(it) {
   const g = new THREE.Group();
   switch (it.fn) {
+    case 'kite': { // winder spool; the kite itself lives in kites.js
+      const s = mk(new THREE.CylinderGeometry(0.06, 0.06, 0.07, 12), 0xc89b62); s.rotation.z = Math.PI / 2; g.add(s);
+      const w = mk(new THREE.CylinderGeometry(0.045, 0.045, 0.072, 12), 0xf6f0e0); w.rotation.z = Math.PI / 2; g.add(w);
+      const h = mk(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), 0x6a4a2c); h.position.set(0, -0.06, 0); g.add(h);
+      const tip = new THREE.Object3D(); tip.position.set(0, 0.05, 0); g.add(tip); g.userData.lineTip = tip;
+      g.position.set(0, 0.02, 0.08); break;
+    }
     case 'bubble': { const c = G.models.makeBubbleCannon(); g.add(c); g.userData.muzzle = c.userData.muzzle; break; }
     case 'camera': { g.add(mk(new THREE.BoxGeometry(0.16, 0.1, 0.07), 0x3a2a4a)); const l = mk(new THREE.CylinderGeometry(0.035, 0.04, 0.05, 12), 0xc8a050, { metal: 0.6 }); l.rotation.x = Math.PI / 2; l.position.set(0, 0, 0.06); g.add(l); g.position.set(0, 0.02, 0.1); break; }
     case 'drone': { g.add(mk(new THREE.BoxGeometry(0.1, 0.035, 0.1), 0x2f2c3c)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const r = mk(new THREE.CylinderGeometry(0.05, 0.05, 0.005, 10), 0xf08a2c); r.position.set(sx * 0.085, 0.03, sz * 0.085); g.add(r); } g.position.set(0, 0.04, 0.12); break; }
@@ -130,10 +137,10 @@ function refreshHeld() {
   if (hb) {
     if (!it) { if (!hb.classList.contains('hidden')) { hb.classList.add('hidden'); hb.innerHTML = ''; } }
     else {
-      const hbk = it.id + (it.fn === 'flashlight' ? (flashlightOn ? ':on' : ':off') : '');
+      const hbk = it.id + (it.fn === 'flashlight' ? (flashlightOn ? ':on' : ':off') : it.fn === 'kite' ? (G.mods.kites?.flying?.() ? ':up' : ':down') : '');
       if (hb.dataset.k !== hbk) {
         hb.dataset.k = hbk; hb.classList.remove('hidden');
-        const hint = it.fn === 'flashlight' ? ` · <b>.</b> ${flashlightOn ? 'off' : 'on'}` : (it.fn ? ' · <b>.</b> use' : '');
+        const hint = it.fn === 'flashlight' ? ` · <b>.</b> ${flashlightOn ? 'off' : 'on'}` : it.fn === 'kite' ? ` · <b>.</b> ${G.mods.kites?.flying?.() ? 'reel in' : 'fly'}` : (it.fn ? ' · <b>.</b> use' : '');
         hb.innerHTML = `${svgOf(it, { bg: false, size: 28 })}<span>${esc(it.name)}${hint}</span>`;
       }
     }
@@ -164,6 +171,7 @@ export function useHeld() {
   if (P.vehicle) { toast("Can't use that while riding."); return false; }
   switch (it.fn) {
     case 'skateboard': return G.mods.skateboard?.mount(it) || false;
+    case 'kite': return G.mods.kites?.toggle?.(it) || false;
     case 'bubble': return fireBubbles();
     case 'camera': return shoot('bw', 'Vintage Camera');
     case 'drone': return flyDrone();

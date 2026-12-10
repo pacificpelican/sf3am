@@ -304,7 +304,7 @@ function accessories(b, a, HY, hipY, shY, skin) {
 }
 
 // ------------------------------------------------------------------ pose / animate
-const POSES = { stand: 1, walk: 1, sit: 1, ride: 1, cycle: 1, drive: 1, skateboard: 1, sleep: 1, dance: 1, wave: 1, talk: 1, drum: 1 };
+const POSES = { stand: 1, walk: 1, sit: 1, ride: 1, cycle: 1, drive: 1, skateboard: 1, sleep: 1, dance: 1, wave: 1, talk: 1, drum: 1, kite: 1 };
 
 function makeState(bones, hipY) {
   return { bones, hipY, t: Math.random() * 10, ph: 0, pose: 'stand', amp: 0, R: new Float32Array(NB * 3), cur: new Float32Array(NB * 3), ry: 0, rx: 0, rootY: hipY, rootZ: 0, curY: hipY, curZ: 0, curRX: 0, curRY: 0, seed: 0, armK: 1 };
@@ -403,6 +403,14 @@ function targets(st, speed, a) {
       R[ARU * 3 + 2] = -2.6; R[ARU * 3] = -0.2; R[ARL * 3 + 2] = -0.35 + Math.sin(t * 9) * 0.55; R[ARL * 3] = -0.4;
       R[HEAD * 3 + 2] = -0.1; R[CHEST * 3 + 2] = 0.04; R[HEAD * 3 + 1] = -0.1;
       R[HIPS * 3 + 2] = Math.sin(t * 0.45) * 0.018;
+      break;
+    }
+    case 'kite': { // both hands up on the line, gazing up at the kite, small tugs now and then
+      const tug = Math.max(0, Math.sin(t * 1.3)) ** 4 * 0.25;
+      R[ARU * 3] = -1.45 + tug; R[ARL * 3] = -0.35; R[ARU * 3 + 2] = -0.12;
+      R[ALU * 3] = -1.05 + tug * 0.6; R[ALL * 3] = -0.7; R[ALU * 3 + 2] = 0.22;
+      R[HEAD * 3] = -0.42 + Math.sin(t * 0.7) * 0.05; R[HEAD * 3 + 1] = Math.sin(t * 0.4) * 0.12; R[CHEST * 3] = -0.06;
+      R[HIPS * 3 + 2] = Math.sin(t * 0.45) * 0.02; R[HAIR * 3] = Math.sin(t * 1.9) * 0.08;
       break;
     }
     case 'talk': {

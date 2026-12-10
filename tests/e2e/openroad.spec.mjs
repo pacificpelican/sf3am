@@ -17,14 +17,14 @@ test('the Marigold Market customer tips off the Open Road Run to Quill Roasters'
     const host = R.list().find(r => r.id === 'open_road_run');
     R.offer(G.mods.npcs.named.find(n => n.raceId === 'open_road_run'));
     return {
-      goals: G.mods.story.tips().map(t => t.id).slice(-6),
+      goals: G.mods.story.tips().map(t => t.id).slice(-7),
       unlocked: host.unlocked, locked: document.querySelector('#dialogue').textContent,
       hostToMarket: Math.hypot(host.x - market.door.x, host.z - market.door.z),
       startToMarket: Math.hypot(route.start.x - market.door.x, route.start.z - market.door.z),
       len: route.len, blocked: route.blocked, water: route.water, quillDoor: quill.door,
     };
   });
-  expect(setup.goals).toEqual(['nightlife', 'shelter', 'store', 'bloopy_taggers', 'openroad', 'collie_delivery']);
+  expect(setup.goals).toEqual(['nightlife', 'shelter', 'store', 'bloopy_taggers', 'openroad', 'collie_delivery', 'kites']);
   expect(setup.unlocked).toBe(false);
   expect(setup.locked).toContain('Marigold Market');
   expect(setup.hostToMarket).toBeLessThan(8);
@@ -99,7 +99,7 @@ test('old saves that finished the explore goal pick up the four new goals, and t
     return { v5, migrated, earlyLibrary, cervantes };
   });
   expect(result).toEqual({
-    v5: ['race', 'horse', 'horse', 'bloopy_taggers', 'collie_delivery'].map(id => [id, 7, false, false]),
+    v5: ['race', 'horse', 'horse', 'bloopy_taggers', 'collie_delivery'].map(id => [id, 8, false, false]),
     migrated: 'nightlife', earlyLibrary: false, cervantes: false,
   });
   await expect.poll(() => page.evaluate(() => window.SF3AM.mods.story.tips().find(t => t.state === 'now')?.id), { timeout: 15_000 }).toBe('bloopy_taggers');
@@ -116,7 +116,7 @@ test('version 6 saves recheck the swapped goals without losing completed mission
     const cases = [
       { step: 15 }, { step: 16 }, { step: 17, road: true },
       { step: 16, taggers: true }, { step: 17, road: true, taggers: true },
-      { step: 18 }, { step: 19 },
+      { step: 18 }, { step: 19 }, { step: 20 },
     ];
     return cases.map(({ step, road = false, taggers = false }) => {
       G.state.flags.story = { step, wp: {}, goalsVersion: 6 };
@@ -133,12 +133,13 @@ test('version 6 saves recheck the swapped goals without losing completed mission
     });
   });
   expect(result).toEqual([
-    { current: 'store', version: 7, road: 0, taggers: false },
-    { current: 'bloopy_taggers', version: 7, road: 0, taggers: false },
-    { current: 'bloopy_taggers', version: 7, road: 1, taggers: false },
-    { current: 'openroad', version: 7, road: 0, taggers: true },
-    { current: 'collie_delivery', version: 7, road: 1, taggers: true },
-    { current: 'collie_delivery', version: 7, road: 0, taggers: false },
-    { current: null, version: 7, road: 0, taggers: false },
+    { current: 'store', version: 8, road: 0, taggers: false },
+    { current: 'bloopy_taggers', version: 8, road: 0, taggers: false },
+    { current: 'bloopy_taggers', version: 8, road: 1, taggers: false },
+    { current: 'openroad', version: 8, road: 0, taggers: true },
+    { current: 'collie_delivery', version: 8, road: 1, taggers: true },
+    { current: 'collie_delivery', version: 8, road: 0, taggers: false },
+    { current: 'kites', version: 8, road: 0, taggers: false },
+    { current: null, version: 8, road: 0, taggers: false },
   ]);
 });
