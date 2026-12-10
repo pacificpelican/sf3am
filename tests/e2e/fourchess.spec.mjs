@@ -119,3 +119,62 @@ test('promotion chooser works and closing the phone pauses a pending computer tu
   await expect(page.locator('.fc-status')).toContainText('Cream to move');
   expect(await page.evaluate(() => window.SF3AM.state.flags.fourchess.game.positions.length)).toBe(3);
 });
+
+test('computer asks available AI for a legal move and falls back when it suggests an illegal one', async ({ page }) => {
+  const warnings = [];
+  page.on('console', message => { if (message.type() === 'warning') warnings.push(message.text()); });
+  await serveGameAssets(page);
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game', exact: true }).click({ timeout: 30_000 });
+  await page.evaluate(async () => {
+    const G = window.SF3AM;
+    G.renderer.render = () => {};
+    (await import('/js/apps/appstore.js')).install('fourchess');
+    const { ai } = await import('/js/ai.js');
+    Object.defineProperty(ai, 'available', { configurable: true, get: () => true });
+    window.__chessReply = { from: 'a4', to: 'a3' };
+    ai.chat = async ({ messages }) => {
+      window.__chessRequests = (window.__chessRequests || 0) + 1;
+      window.__chessLegalChoices = JSON.parse(messages[0].content).legalMoves;
+      return { text: JSON.stringify(window.__chessReply) };
+    };
+    (await import('/js/phoneshell.js')).openPhone('fourchess');
+  });
+  await page.getByRole('button', { name: 'Start game', exact: true }).click();
+  await page.getByRole('button', { name: 'a1 Cream Rook', exact: true }).click();
+  await page.getByRole('button', { name: 'a2 empty, legal move', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'a3 Terracotta Rook', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.__chessLegalChoices)).toContainEqual({ from: 'a4', to: 'a3' });
+  await expect(page.locator('.fc-status')).toContainText('Cream to move');
+
+  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await page.getByRole('button', { name: 'Start game', exact: true }).click();
+  await page.evaluate(() => { window.__chessReply = { from: 'a1', to: 'a2' }; });
+  await page.getByRole('button', { name: 'a1 Cream Rook', exact: true }).click();
+  await page.getByRole('button', { name: 'a2 empty, legal move', exact: true }).click();
+  const before = await page.evaluate(async () => {
+    const { computerMove } = await import('/js/apps/fourchess-rules.js');
+    const game = window.SF3AM.state.flags.fourchess.game;
+    const move = computerMove(game);
+    return { from: move.from, to: move.to };
+  });
+  await expect.poll(() => page.evaluate(() => {
+    const { from, to } = window.SF3AM.state.flags.fourchess.game.last;
+    return { from, to };
+  })).toEqual(before);
+  await expect(page.locator('.fc-status')).toContainText('Cream to move');
+  expect(warnings).toContain('[Four Piece Chess] AI move was invalid; local engine moved.');
+  await expect(page.locator('.fc-status')).toContainText('AI move was invalid; local engine moved.');
+
+  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  const requestsBeforeOffline = await page.evaluate(async () => {
+    const { ai } = await import('/js/ai.js');
+    Object.defineProperty(ai, 'available', { configurable: true, get: () => false });
+    return window.__chessRequests;
+  });
+  await page.getByRole('button', { name: 'Start game', exact: true }).click();
+  await page.getByRole('button', { name: 'a1 Cream Rook', exact: true }).click();
+  await page.getByRole('button', { name: 'a2 empty, legal move', exact: true }).click();
+  await expect(page.locator('.fc-status')).toContainText('AI unavailable; local engine moved.');
+  expect(await page.evaluate(() => window.__chessRequests)).toBe(requestsBeforeOffline);
+});

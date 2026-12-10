@@ -1,8 +1,9 @@
 import { G, el } from '../core.js';
+import { ai } from '../ai.js';
 import { NAMES, SUPPLY, STANDARD, randomRoster, validRoster, newGame, legalMoves, inCheck, outcome, playMove, computerMove } from './fourchess-rules.js';
 
-let timer = null, artId = 0;
-export function closeFourChess() { clearTimeout(timer); timer = null; }
+let timer = null, artId = 0, turnToken = 0;
+export function closeFourChess() { clearTimeout(timer); timer = null; turnToken++; }
 const sideName = side => side === 'w' ? 'Cream' : 'Terracotta';
 const squareName = i => 'abcd'[i % 4] + (4 - Math.floor(i / 4));
 const ART = {
@@ -23,7 +24,7 @@ export function renderFourChess(root) {
   closeFourChess();
   injectCss();
   const saved = G.state.flags.fourchess ||= { mode: 'standard', opponent: 'computer', game: null };
-  let setup = !saved.game, selected = null, promoting = null;
+  let setup = !saved.game, selected = null, promoting = null, computerNote = '';
   let modeChoice = saved.mode, opponentChoice = saved.opponent;
   const rosters = { w: STANDARD.slice(), b: STANDARD.slice() };
   const app = el('section', { class: 'fc-app' });
@@ -34,12 +35,13 @@ export function renderFourChess(root) {
     const white = saved.mode === 'vegas' ? randomRoster() : saved.mode === 'pick' ? rosters.w : STANDARD;
     const black = saved.mode === 'vegas' || saved.mode === 'pick' && saved.opponent === 'computer' ? randomRoster() : saved.mode === 'pick' ? rosters.b : STANDARD;
     saved.game = newGame(white, black);
-    setup = false; selected = null; promoting = null;
+    setup = false; selected = null; promoting = null; computerNote = '';
     draw();
     root.scrollTop = 0;
   }
 
   function commit(move) {
+    if (saved.opponent === 'computer' && saved.game.turn === 'w') computerNote = '';
     saved.game = playMove(saved.game, move);
     selected = null; promoting = null;
     draw();
@@ -52,8 +54,9 @@ export function renderFourChess(root) {
     const g = saved.game, moves = legalMoves(g), result = outcome(g, moves);
     const thinking = !result && saved.opponent === 'computer' && g.turn === 'b';
     const endings = { stalemate: 'Draw by stalemate.', 'bare-kings': 'Draw: only kings remain.', repetition: 'Draw by threefold repetition.', 'fifty-move': 'Draw by the fifty-move rule.' };
+    const waiting = thinking ? (ai.available ? ' AI thinking...' : ' Local opponent thinking...') : computerNote ? ` ${computerNote}` : '';
     const status = result ? result.kind === 'mate' ? `${sideName(result.winner)} wins by checkmate!` : endings[result.kind] :
-      `${sideName(g.turn)} to move${inCheck(g.board, g.turn) ? ' - check!' : '.'}${thinking ? ' Thinking...' : ''}`;
+      `${sideName(g.turn)} to move${inCheck(g.board, g.turn) ? ' - check!' : '.'}${waiting}`;
     app.append(el('div', { class: 'fc-status', role: 'status', 'aria-live': 'polite' }, status));
     const board = el('div', { class: 'fc-board', role: 'group', 'aria-label': 'Four by four chessboard' });
     for (let i = 0; i < 16; i++) {
@@ -84,10 +87,46 @@ export function renderFourChess(root) {
     app.append(el('p', { class: 'fc-sub' }, `${{ standard: 'Standard', vegas: 'Las Vegas', pick: "Pick 'em" }[saved.mode]} / ${saved.opponent === 'computer' ? 'You: Cream / Computer: Terracotta' : 'Local two-player'}`),
       el('button', { class: 'btn', onclick: () => { setup = true; selected = null; promoting = null; draw(); root.scrollTop = 0; } }, 'New game'),
       el('p', { class: 'fine' }, 'Tap a piece, then a marked square. The horse-shaped knight jumps in an L.'));
-    if (thinking) timer = setTimeout(() => {
-      timer = null;
-      if (root.isConnected && G.state.flags.fourchess === saved && saved.game === g) commit(computerMove(g));
-    }, 250);
+    if (thinking) {
+      const token = turnToken;
+      timer = setTimeout(() => {
+        timer = null;
+        void computerTurn(g, saved, root, token, commit);
+      }, 250);
+    }
+  }
+
+  async function computerTurn(g, gameState, root, token, makeMove) {
+    let move = null;
+    if (!ai.available) computerNote = 'AI unavailable; local engine moved.';
+    else {
+      const legal = legalMoves(g);
+      const choices = legal.map(m => ({
+        move: m,
+        option: { from: squareName(m.from), to: squareName(m.to), ...(m.promotion ? { promotion: m.promotion } : {}) },
+      }));
+      const result = await ai.chat({
+        system: 'You play chess. Select exactly one move from the supplied legal move list. Return only a JSON object with string fields "from" and "to", and include "promotion" only when listed. Never invent or alter a move.',
+        messages: [{ role: 'user', content: JSON.stringify({
+          position: g.board.map((_, i) => i % 4 === 0 ? g.board.slice(i, i + 4).map(p => p ? p.side + p.type : '--') : null).filter(row => row !== null),
+          turn: 'b',
+          legalMoves: choices.map(c => c.option),
+        }) }],
+        json: true,
+        max_tokens: 60,
+        timeout: 10000,
+      });
+      if (result) {
+        const answer = ai.parseJSON(result.text);
+        const chosen = choices.find(c => answer && answer.from === c.option.from &&
+          answer.to === c.option.to && (answer.promotion || undefined) === c.option.promotion);
+        if (chosen) move = chosen.move;
+        else computerNote = 'AI move was invalid; local engine moved.';
+      } else computerNote = 'AI did not respond; local engine moved.';
+    }
+    if (computerNote) console.warn(`[Four Piece Chess] ${computerNote}`);
+    move ||= computerMove(g);
+    if (token === turnToken && root.isConnected && G.state.flags.fourchess === gameState && gameState.game === g && move) makeMove(move);
   }
 
   function drawSetup() {
