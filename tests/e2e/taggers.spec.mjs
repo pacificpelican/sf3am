@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { gameOrigin, serveGameAssets } from './game-assets.mjs';
 
-test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger & SUV photos, $1000 bonus, and Life Coach Goal #18', async ({ page }) => {
+test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger & SUV photos, $1000 bonus, and Life Coach Goal #17', async ({ page }) => {
   test.setTimeout(180_000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -10,10 +10,10 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
   await page.getByRole('button', { name: 'New Game' }).click({ timeout: 60_000 });
   await expect(page.locator('#hud')).toBeVisible();
 
-  // 1. The delivery follows the stakeout.
+  // 1. Open Road follows the stakeout, then the delivery.
   const goals = await page.evaluate(() => window.SF3AM.mods.story.tips().map(t => t.id));
   expect(goals.length).toBe(19);
-  expect(goals.slice(17)).toEqual(['bloopy_taggers', 'collie_delivery']);
+  expect(goals.slice(16)).toEqual(['bloopy_taggers', 'openroad', 'collie_delivery']);
 
   // 2. Enter Bloopy Labs and talk to CEO Daphne Rourke: decline once, then accept
   await page.evaluate(() => {
@@ -122,6 +122,6 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
 
   await expect.poll(() => page.evaluate(() => {
     return window.SF3AM.mods.story.tips().find(t => t.state === 'now')?.id;
-  }), { timeout: 10_000 }).toBe('collie_delivery');
+  }), { timeout: 10_000 }).toBe('openroad');
   expect(errors).toEqual([]);
 });

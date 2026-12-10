@@ -77,6 +77,7 @@ test('Scaffold lists channels in order and plays Detroit Fire', async ({ page })
     'The Pipeline',
     'Venice Chamber',
     'Rock Salt',
+    'Division Street',
     'Classic Literature',
     'Bruxelles Central',
     'Newark Path',
@@ -255,6 +256,52 @@ test('The Pipeline reads local feeds, plays AI commentary, and stops when switch
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.pipelineSpeech.spoken.length)).toBe(count);
   expect(await page.evaluate(() => window.pipelineSpeech.current)).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('Division Street plays audible driving rock, speaks vocal songs and steps through the rotation', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await serveGameAssets(page);
+  await page.addInitScript(() => {
+    window.divisionSpeech = { spoken: [], current: null };
+    Object.defineProperty(window, 'speechSynthesis', { value: {
+      getVoices: () => [{ name: 'Singer', lang: 'en-US', localService: true }],
+      speak(u) { window.divisionSpeech.spoken.push(u.text); window.divisionSpeech.current = u; },
+      cancel() { window.divisionSpeech.current = null; },
+    } });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(text) { this.text = text; } } });
+  });
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 30_000 });
+  await page.evaluate(async () => {
+    window.SF3AM.renderer.render = () => {};
+    const { storage } = await import('/js/storage.js');
+    storage.aiTier = 'Fallback Mode';
+  });
+  await page.getByRole('button', { name: 'Phone', exact: true }).click();
+  await page.getByRole('button', { name: /Scaffold/ }).click();
+  await page.getByRole('button', { name: /Division Street/ }).click();
+  await expect(page.locator('.sc-meta')).toContainText(/BPM · generated live/);
+  await expect.poll(() => page.evaluate(async () => {
+    const { nowPlaying } = await import('/js/music/scaffold.js');
+    return nowPlaying().level?.all || 0;
+  }), { timeout: 8000 }).toBeGreaterThan(0.04);
+  const metas = [];
+  for (let i = 0; i < 3; i++) {
+    metas.push(await page.locator('.sc-meta').textContent());
+    if (i < 2) await page.getByRole('button', { name: '⏭ Next', exact: true }).click();
+  }
+  expect(metas.filter(m => m.includes('Vocals'))).toHaveLength(1);
+  expect(metas.filter(m => m.includes('Guitar & drum solos'))).toHaveLength(1);
+  expect(metas.filter(m => m.includes('Instrumental,'))).toHaveLength(1);
+  while (!(await page.locator('.sc-meta').textContent()).includes('Vocals')) {
+    await page.getByRole('button', { name: '⏭ Next', exact: true }).click();
+  }
+  await expect.poll(() => page.evaluate(() => window.divisionSpeech.spoken.length), { timeout: 20_000 }).toBeGreaterThan(0);
+  await expect(page.getByRole('status')).toContainText('🎤');
+  await page.evaluate(async () => { const { setChannel } = await import('/js/music/scaffold.js'); setChannel('sfo'); });
+  expect(await page.evaluate(() => window.divisionSpeech.current)).toBeNull();
   expect(errors).toEqual([]);
 });
 

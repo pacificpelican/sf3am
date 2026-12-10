@@ -4,7 +4,7 @@ import { G, bus, RNG, hashStr, rng } from './core.js';
 import { setObjective } from './ui.js';
 import { fillText, ensureDaily } from './apps/news.js';
 
-const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 6 });
+const SS = () => (G.state.flags.story ||= { step: 0, wp: {}, next: 0, mural: false, rain: false, rainAt: -9, goalsVersion: 7 });
 let checkT = 0, objT = 0, lastText = '', mural = null;
 
 const dist = (x, z) => Math.hypot(x - G.player.pos.x, z - G.player.pos.z);
@@ -91,15 +91,6 @@ const STEPS = [
     done: () => !!SS().storeInstall,
   },
   {
-    id: 'openroad', text: 'Ask the customer browsing in Marigold Market about races, then win or finish the Open Road Run to Quill Roasters.',
-    target() {
-      if (G.state.flags.races_openRoadTip) return raceTarget('open_road_run');
-      const b = (G.world.buildings || []).find(q => q.name === 'Marigold Market' && q.door);
-      return b && { x: b.door.x, z: b.door.z, name: 'Marigold Market · Customer' };
-    },
-    done: () => (G.state.flags.races?.done?.open_road_run || 0) > 0,
-  },
-  {
     id: 'bloopy_taggers', text: 'Talk to Daphne Rourke at Bloopy Labs about the nighttime taggers, stake out the street in a car after 7 PM, follow their SUV to the east edge, and photograph their car.',
     target() {
       const t = G.mods.taggers?.goalTarget?.();
@@ -108,6 +99,15 @@ const STEPS = [
       return d && { x: d.x, z: d.z, name: 'Bloopy Labs · Daphne Rourke' };
     },
     done: () => !!G.state.flags.bloopyTaggers?.done,
+  },
+  {
+    id: 'openroad', text: 'Ask the customer browsing in Marigold Market about races, then win or finish the Open Road Run to Quill Roasters.',
+    target() {
+      if (G.state.flags.races_openRoadTip) return raceTarget('open_road_run');
+      const b = (G.world.buildings || []).find(q => q.name === 'Marigold Market' && q.door);
+      return b && { x: b.door.x, z: b.door.z, name: 'Marigold Market · Customer' };
+    },
+    done: () => (G.state.flags.races?.done?.open_road_run || 0) > 0,
   },
   {
     id: 'collie_delivery', text: 'Talk to Daphne at Bloopy Labs, pick up her border collie Pip at the Dog Circus, and take Pip to Daphne’s home.',
@@ -186,6 +186,11 @@ function migrateGoals(s) {
     if (s.hidden === 'finish') delete s.hidden;
     if (s.wp) delete s.wp.finish;
     s.goalsVersion = 6;
+  }
+  if (s.goalsVersion < 7) {
+    // Recheck the swapped pair; completed missions still tick off from their saved flags.
+    if (s.step === 16 || s.step === 17) s.step = 16;
+    s.goalsVersion = 7;
   }
   return s;
 }

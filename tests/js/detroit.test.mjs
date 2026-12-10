@@ -10,15 +10,17 @@ test('Scaffold channels appear in the requested order with updated names', () =>
     CHANNELS.map(c => c.name),
     [
       'Music for SFO',
-      'Portland Vintage',
-      'Newark Path',
-      'Rock Salt',
-      'LA Pride',
-      'Bruxelles Central',
-      'New Orleans Depot',
       'Detroit Fire',
+      'Portland Vintage',
+      'LA Pride',
       'The Pipeline',
+      'Venice Chamber',
+      'Rock Salt',
+      'Division Street',
       'Classic Literature',
+      'Bruxelles Central',
+      'Newark Path',
+      'New Orleans Depot',
     ],
   );
   assert.equal(CHANNELS.find(c => c.id === 'detroit').engine, 'detroit');

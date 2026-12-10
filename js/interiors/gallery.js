@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { G } from '../core.js';
 import { say } from '../ui.js';
-import { collection, inspect, openCounter } from '../gallery.js';
+import { collection, inspect, openCounter, HANG_DAYS } from '../gallery.js';
 import { scaffold, person, hotspot, box, cyl } from './kit.js';
 
 export function buildGallery(b, api) {
@@ -93,7 +93,7 @@ export function buildGallery(b, api) {
       "We go from the camera obscura to photography to generated images. Art history is full of people announcing that the newest tool has killed painting.",
       "Chuck Close is the GOAT. Stand close and it's a field of marks; step back and a person appears. That's a whole theory of a city right there.",
       "Seattle rain has a different rhythm. I miss the ferries, the hills, and arguing about coffee within sight of the Space Needle.",
-      "Every three game days, one wall gets a fresh photograph captured inside this game, and every third hanging is generative art. The collection changes; the empty space stays.",
+      "Every three and a half game days, one wall gets a fresh photograph captured inside this game, alternating times of day, and every third hanging is generative art. The collection changes; the empty space stays.",
     ],
     topics: {
       'seattle|needle|ferr(y|ies)': "I'm from Seattle. Ferries, wet pavement, coffee, the Space Needle. I put my hometown on the wall so I could visit it without closing the shop.",
@@ -109,10 +109,14 @@ export function buildGallery(b, api) {
   const updateDan = () => { dan.obj.visible = onDuty(); };
   updateDan();
   hotspot(S, 'gallery_counter', 0, -2.8, 2.6, 'Coffee & print stand', 'Coffee & prints', openCounter);
-  hotspot(S, 'gallery_notes', -1.8, 4.9, 1.8, 'Exhibition notes', 'Read', () => say('Seattle Gallery',
-    `Six works, room to breathe. One is replaced every three in-game days with a fresh in-game photograph; every third new work is generative art, drawn by the city's AI when it is awake and by the gallery's own algorithm when it is not. Next hanging: day ${collection().lastDay + 3}.`
-      + ' Dan usually works 9 AM-9 PM, with every seventh day off. The coffee and print stand is self-service when he is away.',
-    { tag: 'The city is a work in progress' }));
+  hotspot(S, 'gallery_notes', -1.8, 4.9, 1.8, 'Exhibition notes', 'Read', () => {
+    const next = Math.round((collection().lastDay + HANG_DAYS) * 1440);
+    const time = `${String(Math.floor(next / 60) % 24).padStart(2, '0')}:${String(next % 60).padStart(2, '0')}`;
+    say('Seattle Gallery',
+      `Six works, room to breathe. One is replaced every 84 in-game hours (three and a half days), alternating times of day, with a fresh in-game photograph; every third new work is generative art, drawn by the city's AI when it is awake and by the gallery's own algorithm when it is not. Next hanging: day ${Math.floor(next / 1440)} at ${time}.`
+        + ' Dan usually works 9 AM-9 PM, with every seventh day off. The coffee and print stand is self-service when he is away.',
+      { tag: 'The city is a work in progress' });
+  });
   rec.update = () => { hang(); updateDan(); };
   rec.dispose = () => {
     disposed = true;

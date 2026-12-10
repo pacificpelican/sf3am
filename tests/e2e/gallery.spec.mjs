@@ -93,22 +93,30 @@ test('Seattle Gallery occupies the vacant plot, displays real art, sells prints 
   const rotated = await page.evaluate(async () => {
     const G = window.SF3AM;
     const opening = G.mods.gallery.collection().works.map(w => w.id);
+    const state = G.mods.gallery.collection();
+    G.clock.day = Math.floor(state.lastDay);
+    G.clock.hour = (state.lastDay % 1) * 24;
     G.advanceTime(72);
     G.mods.gallery.update();
+    const at72 = state.rotations;
+    G.advanceTime(11.99);
+    G.mods.gallery.update();
+    const before84 = state.rotations;
+    G.advanceTime(0.01);
+    G.mods.gallery.update();
     G.interior.update();
-    const state = G.mods.gallery.collection();
     await G.actions.save(true);
     const { loadGame } = await import('/js/storage.js');
     const saved = await loadGame();
     return {
-      changed: state.works.filter((w, i) => w.id !== opening[i]).length,
+      at72, before84, changed: state.works.filter((w, i) => w.id !== opening[i]).length,
       count: state.works.length, rotations: state.rotations,
       image: state.works[0].image.slice(0, 23),
       savedSame: saved.flags.seattleGallery.works[0].image === state.works[0].image,
       savedPrint: saved.inventory.find(i => i.id === 'print_space_needle').image,
     };
   });
-  expect(rotated).toEqual({ changed: 1, count: 6, rotations: 1, image: 'data:image/jpeg;base64,', savedSame: true, savedPrint: 'art/IMG_4652--compressed.jpg' });
+  expect(rotated).toEqual({ at72: 0, before84: 0, changed: 1, count: 6, rotations: 1, image: 'data:image/jpeg;base64,', savedSame: true, savedPrint: 'art/IMG_4652--compressed.jpg' });
   await expect.poll(() => page.evaluate(() => window.SF3AM.interior.group.getObjectByName('gallery_image_0').material.map.image.src.startsWith('data:image/jpeg'))).toBe(true);
   await page.evaluate(() => {
     const G = window.SF3AM;

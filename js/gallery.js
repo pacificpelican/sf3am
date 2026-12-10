@@ -1,10 +1,11 @@
-// Seattle Gallery's saved, six-work collection and its three-game-day hanging schedule.
+// Seattle Gallery's saved, six-work collection and its 84-game-hour hanging schedule.
 import { G, bus, el, money, WATERMARK, RNG, hashStr } from './core.js';
 import { ai } from './ai.js';
 import { openModal, say, toast, lightbox } from './ui.js';
 
 // Every ART_EVERY-th hanging is generative art (an AI-drawn SVG, or the procedural painter); the rest are in-game photos.
 export const ART_EVERY = 3;
+export const HANG_DAYS = 3.5;
 export const isGenerative = serial => serial % ART_EVERY === ART_EVERY - 1;
 export const ART_SUBJECTS = [
   'the Golden Gate Bridge in fog', 'a cable car climbing a steep hill', 'the Painted Ladies at dusk',
@@ -29,21 +30,21 @@ export const INITIAL_WORKS = [
 
 export function collection() {
   return G.state.flags.seattleGallery ||= {
-    lastDay: G.clock.day, rotations: 0, works: INITIAL_WORKS.map(w => ({ ...w })),
+    lastDay: G.clock.day + G.clock.hour / 24, rotations: 0, works: INITIAL_WORKS.map(w => ({ ...w })),
   };
 }
 
 export function rotateCollection(state, day, capture) {
-  const due = Math.floor((day - state.lastDay) / 3);
+  const due = Math.floor((day - state.lastDay) / HANG_DAYS);
   if (due < 1) return false;
   const works = state.works.slice();
   // Only the last six missed hangings survive a long sleep or time jump.
   for (let i = Math.max(0, due - works.length); i < due; i++) {
     const serial = state.rotations + i;
-    works[serial % works.length] = capture(state.lastDay + (i + 1) * 3, serial);
+    works[serial % works.length] = capture(state.lastDay + (i + 1) * HANG_DAYS, serial);
   }
   state.works = works;
-  state.lastDay += due * 3;
+  state.lastDay += due * HANG_DAYS;
   state.rotations += due;
   return true;
 }
@@ -281,9 +282,10 @@ export function update() {
   let next = state.rotations;
   while (!isGenerative(next)) next++;
   if (!preparing && pending?.serial !== next && now >= askAfter && ai.available) prepareArt(next);
-  if (G.clock.day - state.lastDay < 3 || now < retryAfter) return;
+  const day = G.clock.day + G.clock.hour / 24;
+  if (day - state.lastDay < HANG_DAYS || now < retryAfter) return;
   try {
-    if (rotateCollection(state, G.clock.day, makeWork)) {
+    if (rotateCollection(state, day, makeWork)) {
       if (pending && pending.serial < state.rotations) pending = null;
       bus.emit('gallery:changed', state);
       const hung = state.works[(state.rotations - 1) % state.works.length];

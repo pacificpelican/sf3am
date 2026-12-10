@@ -24,7 +24,7 @@ test('the Marigold Market customer tips off the Open Road Run to Quill Roasters'
       len: route.len, blocked: route.blocked, water: route.water, quillDoor: quill.door,
     };
   });
-  expect(setup.goals).toEqual(['nightlife', 'shelter', 'store', 'openroad', 'bloopy_taggers', 'collie_delivery']);
+  expect(setup.goals).toEqual(['nightlife', 'shelter', 'store', 'bloopy_taggers', 'openroad', 'collie_delivery']);
   expect(setup.unlocked).toBe(false);
   expect(setup.locked).toContain('Marigold Market');
   expect(setup.hostToMarket).toBeLessThan(8);
@@ -99,8 +99,46 @@ test('old saves that finished the explore goal pick up the four new goals, and t
     return { v5, migrated, earlyLibrary, cervantes };
   });
   expect(result).toEqual({
-    v5: ['race', 'horse', 'horse', 'bloopy_taggers', 'collie_delivery'].map(id => [id, 6, false, false]),
+    v5: ['race', 'horse', 'horse', 'bloopy_taggers', 'collie_delivery'].map(id => [id, 7, false, false]),
     migrated: 'nightlife', earlyLibrary: false, cervantes: false,
   });
-  await expect.poll(() => page.evaluate(() => window.SF3AM.mods.story.tips().find(t => t.state === 'now')?.id), { timeout: 15_000 }).toBe('openroad');
+  await expect.poll(() => page.evaluate(() => window.SF3AM.mods.story.tips().find(t => t.state === 'now')?.id), { timeout: 15_000 }).toBe('bloopy_taggers');
+});
+
+test('version 6 saves recheck the swapped goals without losing completed missions', async ({ page }) => {
+  await serveGameAssets(page);
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 60_000 });
+  await expect(page.locator('#hud')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const G = window.SF3AM, { bus } = await import('/js/core.js');
+    G.paused = true;
+    const cases = [
+      { step: 15 }, { step: 16 }, { step: 17, road: true },
+      { step: 16, taggers: true }, { step: 17, road: true, taggers: true },
+      { step: 18 }, { step: 19 },
+    ];
+    return cases.map(({ step, road = false, taggers = false }) => {
+      G.state.flags.story = { step, wp: {}, goalsVersion: 6 };
+      G.state.flags.races = { done: { open_road_run: Number(road) } };
+      G.state.flags.bloopyTaggers = { done: taggers };
+      bus.emit('state:loaded');
+      G.mods.story.update(1);
+      const tips = G.mods.story.tips();
+      return {
+        current: tips.find(t => t.state === 'now')?.id || null,
+        version: G.state.flags.story.goalsVersion,
+        road: G.state.flags.races.done.open_road_run, taggers: G.state.flags.bloopyTaggers.done,
+      };
+    });
+  });
+  expect(result).toEqual([
+    { current: 'store', version: 7, road: 0, taggers: false },
+    { current: 'bloopy_taggers', version: 7, road: 0, taggers: false },
+    { current: 'bloopy_taggers', version: 7, road: 1, taggers: false },
+    { current: 'openroad', version: 7, road: 0, taggers: true },
+    { current: 'collie_delivery', version: 7, road: 1, taggers: true },
+    { current: 'collie_delivery', version: 7, road: 0, taggers: false },
+    { current: null, version: 7, road: 0, taggers: false },
+  ]);
 });

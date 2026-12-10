@@ -12,6 +12,7 @@ import { ChamberEngine, CHAMBER_BARS } from './chamber.js';
 import { makeClubMix, stepClubMix, clubMixPrompt, timbreAt } from './clubmix.js';
 import { Pipeline } from './pipeline.js';
 import { Literature } from './literature.js';
+import { DivisionStreet } from './division.js';
 
 export const DEFAULT_CHANNEL = 'sfo';
 export const CHANNELS = [
@@ -54,6 +55,7 @@ export const CHANNELS = [
     words: ['Voltage', 'Aftershock', 'Static', 'Redline', 'Feedback', 'Midnight', 'Open Road', 'Riptide', 'Last Exit', 'Salt Stain'],
     artists: ['The Fault Lines', 'Mercury Static', 'June & the Breakers', 'Redwood Riot', 'Signal Fires', 'Motel Comet'],
   },
+  { id: 'division', name: 'Division Street', genre: 'Driving alt rock', icon: '🎸', color: '#3f5fa8', blurb: 'Fast 80s and early-90s alt rock: verses, big choruses, bridges and solos. Rocker DJs Duke & Raven chime in when AI is on.' },
   { id: 'literature', name: 'Classic Literature', genre: 'Dramatic readings', icon: '📚', color: '#80603b', blurb: 'Fifty classic excerpts, device-voice performances, optional literary host chatter and short New Orleans Depot jazz interludes.' },
   {
     id: 'bruxelles', name: 'Bruxelles Central', genre: 'Trance', icon: '🚉', color: '#3a63d8', blurb: 'Night-train trance: rolling arps, long builds, huge drops.',
@@ -101,7 +103,9 @@ const S = { channel: DEFAULT_CHANNEL, volume: 0.8, engine: null, engineChannel: 
 const isClubMix = ch => !!ch && (ch.id === 'lapride' || ch.id === 'bruxelles');
 const pipeline = new Pipeline();
 const literature = new Literature();
-const spokenStation = () => S.channel === 'pipeline' ? pipeline : S.channel === 'literature' ? literature : null;
+const division = new DivisionStreet();
+const spokenStation = () => ({ pipeline, literature, division })[S.channel] || null;
+const stopSpoken = () => { pipeline.stop(); literature.stop(); division.stop(); };
 
 const flagsOf = () => (G.state && G.state.flags ? (G.state.flags.scaffold ||= { channel: DEFAULT_CHANNEL, volume: 0.8 }) : null);
 
@@ -250,15 +254,14 @@ function dropEngine(fade = 1.2) {
 }
 
 export function init() {
-  const sync = () => { pipeline.stop(); literature.stop(); dropEngine(); const f = flagsOf(); if (f) { S.channel = byId(f.channel).id; S.volume = typeof f.volume === 'number' ? f.volume : 0.8; } S.queue = []; if (G.audio) G.audio.setDrone(S.channel === DEFAULT_CHANNEL ? 1 : 0, 1.2); };
+  const sync = () => { stopSpoken(); dropEngine(); const f = flagsOf(); if (f) { S.channel = byId(f.channel).id; S.volume = typeof f.volume === 'number' ? f.volume : 0.8; } S.queue = []; if (G.audio) G.audio.setDrone(S.channel === DEFAULT_CHANNEL ? 1 : 0, 1.2); };
   bus.on('state:loaded', sync);
   bus.on('game:start', sync);
 }
 
 export function setChannel(id) {
   const ch = byId(id); S.channel = ch.id;
-  pipeline.stop();
-  literature.stop();
+  stopSpoken();
   const f = flagsOf(); if (f) f.channel = ch.id;
   if (G.audio && G.audio.sfx) G.audio.sfx('ui');
   G.log({ icon: '🎧', cat: 'tech', text: `Tuned Scaffold to ${ch.name}`, key: 'scaffold', gap: 0.05 });
