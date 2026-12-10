@@ -355,6 +355,28 @@
     "height": [3.6, 5.6]
   },
 
+  "parkGate": {
+    "_notes": "Golden Gate Park's east entrance across Laurel St from the Seattle Gallery (Fell St T-junction), drawn by js/world/parkgate.js. apron = [x0,z0,x1,z1] concrete plaza off the sidewalk; hub = round concrete plaza {at, r} with a fountain {r, tiers}; paths = curved concrete ribbons {w, pts} (Catmull-Rom through pts, start them at the hub edge); fountains = extra basins {at, r, tiers 0|1|2}; benches [x,z,rot]; posts [x,z] stone gateposts; walls [x0,z0,x1,z1] low stone walls; sign {at, rot, text}; lamps [x,z]; wolf {at, rot, plaque} (rot faces the snout); trees [x,z,kind,scale]; clear = [x0,z0,x1,z1] lawn kept free of random woods. Every prop gets a collider; random trees also stay off the hub and ribbons.",
+    "name": "Golden Gate Park Entrance",
+    "concrete": 11841187,
+    "apron": [-697, 755, -680.8, 767],
+    "clear": [-735, 734, -681, 800],
+    "hub": { "at": [-704, 761], "r": 7.5, "fountain": { "r": 3.4, "tiers": 2 } },
+    "paths": [
+      { "w": 2.8, "pts": [[-707.9, 754.6], [-712, 748], [-722, 730], [-736, 705], [-748, 684], [-751, 672]] },
+      { "w": 2.6, "pts": [[-711.3, 762.6], [-718, 764], [-731, 770], [-745, 779]] },
+      { "w": 2.8, "pts": [[-705.9, 768.2], [-708, 776], [-716, 795], [-722, 815], [-728, 835], [-732, 855]] }
+    ],
+    "fountains": [{ "at": [-721, 744], "r": 1.6, "tiers": 1 }],
+    "benches": [[-699.6, 765.9, -2.4086], [-708.9, 765.4, 2.3038], [-709.7, 757.7, 1.0472], [-700.5, 755.4, -0.5585], [-713.5, 795.8, -1.865], [-733.7, 703.7, -1.058]],
+    "posts": [[-683, 753.2], [-683, 768.8]],
+    "walls": [[-683, 752.3, -683, 739], [-683, 769.7, -683, 783]],
+    "sign": { "at": [-682.6, 745.6], "rot": 1.5707963, "text": "GOLDEN GATE PARK" },
+    "lamps": [[-694, 753.4], [-694, 768.6], [-712.4, 757.8], [-701.1, 769.3]],
+    "wolf": { "at": [-693, 744], "rot": 1.5707963, "plaque": "LOBO · HOWLING SINCE 1967" },
+    "trees": [[-687.5, 741, "cypress", 1.1], [-687.5, 781, "cypress", 1.1], [-700, 738, "oak", 1.3], [-702, 786, "oak", 1.25], [-713, 738, "round", 1.1], [-726, 754, "oak", 1.35], [-730, 790, "euc", 1.2], [-697, 796, "round", 1.1], [-740, 720, "cypress", 1.1]]
+  },
+
   "university": {
     "_notes": "The University of the City, built around the fountain in the small park named by 'park'. Buildings are force-placed with placeFree (rot: 0 faces +z/south, PI north, PI/2 east, -PI/2 west). paved = grey paver plaza rects; studentPoints = extra campus walk points per paved rect (every 'spacing' m). props are drawn by js/world/landmarks.js and get colliders in layout.js: benches [x,z,rot], art {kind armillary|arcs, at, rot}, bollards [x0,z0,x1,z1,count], planters [x,z,w,d,rot], rails [x0,z0,x1,z1] (grind-height handrails), sign {at, rot, text}.",
     "park": "Lone Mountain Green",

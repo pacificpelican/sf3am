@@ -153,7 +153,7 @@ While skateboarding, **Up/.** paddles, **Down** brakes, **Left/Right** steer unt
 ### Exploring the expanded map
 - **Fisherman's Wharf:** a rebuilt waterfront with a paved promenade, shops, the Magpie Museum, piers and sea-lion floats; Maya Tides hosts the Wharf Downhill Dash.
 - **Lone Mountain:** the University of the City campus, Wolfy's bike race, Cervantes Library and Mission Hall connect exploration with photography and contact goals.
-- **Golden Gate Park:** the Seattle Gallery on the eastern edge complements the park's riding, wildlife and hidden meadow activities; Windmill Road now has a garage turnaround for traffic.
+- **Golden Gate Park:** the Seattle Gallery on the eastern edge complements the park's riding, wildlife and hidden meadow activities. Across Laurel St from the gallery, at the foot of Fell, an old concrete park entrance has stone gateposts, a two-tier fountain ringed by benches, a small bowl fountain, globe lamps, a bronze howling wolf facing the gallery, and ribbons of weathered sidewalk curving toward Kennedy Dr, Sharon Meadow and Park Presidio South ([`js/world/parkgate.js`](js/world/parkgate.js), `parkGate` in [`data/world.json`](data/world.json)). Windmill Road now has a garage turnaround for traffic.
 - **Eastern and southern borders:** towers, capped streets and Central Fwy frame the east; the jagged southern boundary opens additional SoMa pockets without regenerating the original city grid.
 - **Street art:** building murals and posters use original artwork from [`art/`](art/), including bird, longhorn and chicken sketches. Map and border definitions live in [`data/world.json`](data/world.json); placement recipes are in [MODDING.md](MODDING.md).
 
