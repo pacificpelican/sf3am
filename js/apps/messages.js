@@ -70,6 +70,17 @@ export function postToContact(id, text, o = {}) {
   return true;
 }
 
+/** Sends a text from the player to a contact (used by the Helper agent); the contact answers like a typed message. */
+export function sendText(id, text) {
+  const c = S().contacts[id];
+  text = String(text || '').trim().slice(0, 160);
+  if (!c || c.sys || c.blocked || !text) return false;
+  addMsg(c, { me: true, text, ai: false });
+  if (live && live.id === id) live.drawStream();
+  reply(c, text);
+  return true;
+}
+
 function deliver(c, msg, silent) {
   if (!S().contacts[c.id] || c.blocked) return;
   addMsg(c, { me: false, text: msg.text, ai: !!msg.ai });

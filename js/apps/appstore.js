@@ -60,6 +60,9 @@ function entries() {
   return out;
 }
 
+/** Store listings that are not installed yet: [{id, name, category, desc}]. */
+export const available = () => entries().filter(e => e.app && !isInstalled(e.id)).map(e => ({ id: e.id, name: e.app.name, category: e.category, desc: e.desc || '' }));
+
 // ------------------------------------------------------------------ store app
 let tab = 'all';
 

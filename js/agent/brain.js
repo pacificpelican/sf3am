@@ -5,9 +5,10 @@ import { ai } from '../ai.js';
 import { storage } from '../storage.js';
 import { runAction, observe, tick as tickJobs, halt, isAction } from './tools.js';
 import { knownPlaces, resolvePlace } from './places.js';
+import { insight, placeLine } from './phone.js';
 
 export const AGENT_NAME = 'Karl';
-const MAX_STEPS = 6, MAX_ACTIONS = 4;
+const MAX_STEPS = 6, MAX_ACTIONS = 4, MAX_MSG = 3900;
 
 /** Who is answering: the Helper app (Karl) or the Bloopy app from Bloopy Labs. They share the same actions and loop. */
 export const PERSONAS = {
@@ -18,46 +19,67 @@ export const PERSONAS = {
   },
 };
 
-const systemFor = p => `You are ${p.name}, the ${p.app} app on the player's phone in SF3AM, a game set in a simplified western San Francisco. The player types requests and you carry them out by controlling the player's character with actions.
-Reply with ONE JSON object only: {"say":"short friendly reply, max 140 chars","actions":[...],"done":true}
-- "done":true means nothing more is needed after these actions. Use "done":false if you must see how things turned out first.
-- If the request is impossible or outside the game (leaving San Francisco, other cities or countries, flying, real-world tasks, cheating, hurting people, anything the actions cannot do) set "refuse":true, politely say so in "say" (e.g. "That is out of the scope of what I can do for you."), and give no actions.
-- If the request is vague, make a sensible choice. Only ask a question in "say" (no actions) when you truly cannot proceed.
-Actions ({"do":name, ...args}):
-- taxi_to {place}: call a robotaxi, get in and ride to the place. Use it for anything farther than ~250 m.
-- walk_to {place}: walk to a place, a nearby person or object.
-- enter {place?}: walk to a building and go inside. Only use it when the player asked to go inside or to get something from a shop; omit place only for the nearest door.
-- leave: exit the current building, or get out of a vehicle.
-- talk {target?}: walk up to a nearby person (by name) and start a conversation.
-- say {text}: type a line to the person in the open conversation.
-- choose {option}: pick a dialogue option by its number (1-based) or its text.
-- end_dialogue: close the conversation.
-- use {target?}: walk up to a nearby object, door or person and press the interact button on it.
-- press {button}: talk, act, stop or bag, like the on-screen buttons.
-- waypoint {place}: put a waypoint beacon on the map.
-- wait {seconds}: wait up to 20 s.
-"place" is the name the player used, such as "Golden Gate Park", "Painted Ladies", "Haight Street Flat" or "home"; a kind word such as cafe, bar, bakery, park, hotel, gym, library or museum picks the nearest one, optionally with a district ("cafe in Japantown").
-Use 1-4 actions per turn and only the actions listed. After your actions run you get their results and the new game state; continue if needed. If you talked to someone, include what they said in "say" when you finish.
+const systemFor = p => `You are ${p.name}, the ${p.app} app on the player's phone in SF3AM, a game set in a simplified western San Francisco. You are the player's assistant for the whole game: answer questions about their phone, life and the city, operate the phone, and move their character.
+Reply with ONE JSON object only: {"say":"short friendly reply, max 160 chars","actions":[...],"done":true}
+- Work out what the request is about. Answer questions ("any texts?", "what's on tonight?", "is the bakery open?") in "say" from the Phone and Game state, with no actions. Use phone actions for phone things. Only travel when the player wants to go somewhere.
+- "done":false means you must see results first (e.g. after check or info), then answer.
+- If the request is outside the game or the actions (leaving San Francisco, real-world tasks, cheating, hurting people) set "refuse":true, say so politely, no actions.
+- If vague, make a sensible choice. Ask a question (no actions) only when you truly cannot proceed.
+Phone actions ({"do":name,...args}):
+- check {what, from?}: read more: texts (from a contact), news, gossip, parties, goals, bag, apps, radio.
+- info {place}: opening hours, open now, district and distance of a place.
+- open_app {app}: open an installed phone app. install_app {app}: download an app from the SF3AM Store.
+- send_text {to, message}: text a contact; the player confirms first.
+- radio {station?, skip?, volume?}: Scaffold radio: station name or genre, skip:true for the next track, volume 0-100.
+- hold {item}: take a bag item in hand ("nothing" puts it away). use_item {item?}: use an item (eat, drink, flashlight...).
+- photo {mode?}: photo of the scene now ("bw" = black and white), or mode "point" to open the camera for the player to aim.
+World actions:
+- taxi_to {place}: ride a robotaxi; for anything farther than ~250 m. walk_to {place}: walk to a place, nearby person or object.
+- enter {place?}: go inside (only when asked to, or to get something from a shop). leave: exit the building or vehicle.
+- talk {target?}, say {text}, choose {option}, end_dialogue: converse with a nearby person; choose by number or text.
+- use {target?}: interact with a nearby object, door or person. press {button}: talk, act, stop or bag.
+- waypoint {place}: map beacon. wait {seconds}: up to 20 s.
+"place": a name ("Golden Gate Park", "home"), "goal" for the current Life Coach goal, or a kind (cafe, bar, park, gym...) optionally with a district ("cafe in Japantown").
+Use 1-4 actions per turn. If you talked to someone or read something, include what it said in "say".
 Examples:
-Player request: take a robo taxi to Golden Gate Park
-{"say":"ok, calling a robotaxi","actions":[{"do":"taxi_to","place":"Golden Gate Park"}],"done":true}
-Player request: get me a coffee
-{"say":"Heading to the closest cafe.","actions":[{"do":"walk_to","place":"cafe"},{"do":"enter"}],"done":true}
-Player request: drive me to Italy
-{"say":"That is out of the scope of what I can do for you.","refuse":true,"actions":[]}${p.extra}`;
+take a robo taxi to Golden Gate Park -> {"say":"Calling a robotaxi.","actions":[{"do":"taxi_to","place":"Golden Gate Park"}],"done":true}
+play some rock -> {"say":"Turning it up!","actions":[{"do":"radio","station":"rock"}],"done":true}
+what should I do next? -> {"say":"Your goal: visit Bloopy Labs. Want a ride?","actions":[],"done":true}
+drive me to Italy -> {"say":"That is out of the scope of what I can do for you.","refuse":true,"actions":[]}${p.extra}`;
 for (const p of Object.values(PERSONAS)) if (systemFor(p).length > 3900) console.warn('[agent] system prompt exceeds the PHP proxy limit', p.name, systemFor(p).length);
 
 let current = null;
+let pending = null;  // a risky action (send_text) waiting for the player's "yes"
 const memory = [];   // one-line summaries of earlier requests so "and then go home" works
+const YES = /^\s*(y|yes|yeah|yep|yup|sure|ok|okay|confirm(ed)?|do it|send( it)?|go ahead|please do)\b/i;
+const NO = /^\s*(n|no|nope|nah|cancel|don'?t|never ?mind|stop)\b/i;
 
 /** Whether an AI engine is reachable at all (Ollama or a cloud key). */
 export const online = () => storage.aiTier !== 'Fallback Mode';
 export const running = () => !!current;
+export const awaitingConfirm = () => (pending ? pending.question : null);
 export function cancel() { if (current) current.cancelled = true; halt(); }
 export const tick = dt => tickJobs(dt);
 
-bus.on('state:loaded', cancel);
-bus.on('game:start', cancel);
+const reset = () => { cancel(); pending = null; };
+bus.on('state:loaded', reset);
+bus.on('game:start', reset);
+
+const clip = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '?' : String(s));
+const bytes = s => new TextEncoder().encode(s).length;
+/** First prompt: request, phone/life snapshot and body state, with as many well-known places as fit the proxy limit. */
+function firstMessage(prompt) {
+  const hit = resolvePlace(prompt);
+  const hint = hit ? `Best match for the request in this game: ${placeLine(hit)}\n` : '';
+  const earlier = memory.length ? `Earlier this session: ${memory.join(' | ')}\n` : '';
+  const head = `${earlier}Player request: ${prompt}\n${hint}`;
+  const tail = `\nPhone: ${JSON.stringify(insight())}\nGame state: ${JSON.stringify(observe())}`;
+  const room = Math.min(900, MAX_MSG - bytes(head) - bytes(tail) - 16);
+  return `${head}${room > 40 ? `Known places: ${knownPlaces(room)}` : ''}${tail}`;
+}
+
+const NOT_ACTIONS = new Set(['say', 'text', 'message', 'reply', 'mood', 'done', 'refuse']);  // reply keys a model may misuse
+const READS = new Set(['check', 'info']);  // results the model should see before it answers
 
 /** Small models drift from the schema; accept {"walk_to":"X"}, {"actions":["walk_to X"]} and {"action":"taxi_to","place":"X"}. */
 function normalize(plan) {
@@ -70,7 +92,7 @@ function normalize(plan) {
   }).filter(a => a && typeof a === 'object');
   if (!acts.length) {
     for (const k of Object.keys(plan)) {
-      if (k === 'say' || !isAction(k)) continue;
+      if (NOT_ACTIONS.has(k) || !isAction(k)) continue;
       const v = plan[k];
       acts.push(v && typeof v === 'object' ? { do: k, ...v } : { do: k, place: v, target: v, text: v, option: v, seconds: v, button: v });
     }
@@ -90,9 +112,53 @@ async function ask(msgs, system) {
   return { say: 'My wires got crossed. Could you rephrase that?', actions: [], done: true };
 }
 
+/** The observe -> act loop for one request; returns {outcome, spoken}. */
+async function think(prompt, ui, ctx, system) {
+  let msgs = [{ role: 'user', content: firstMessage(prompt) }], spoken = '';
+  for (let step = 0; ; step++) {
+    if (ctx.cancelled) return { outcome: 'cancelled', spoken };
+    if (step >= MAX_STEPS) return { outcome: 'limit', spoken };
+    ui.status('thinking?');
+    const plan = await ask(msgs, system);
+    if (ctx.cancelled) return { outcome: 'cancelled', spoken };
+    if (!plan) return { outcome: 'offline', spoken };
+    msgs = [...msgs, { role: 'assistant', content: JSON.stringify(plan).slice(0, 1500) }];
+    if (ui.mood && plan.mood) ui.mood(String(plan.mood).toLowerCase());
+    if (plan.say) { spoken = String(plan.say).slice(0, 220); ui.say(spoken); }
+    const acts = Array.isArray(plan.actions) ? plan.actions.slice(0, MAX_ACTIONS) : [];
+    if (plan.refuse) return { outcome: 'refused', spoken };
+    if (!acts.length) return { outcome: 'done', spoken };
+    const results = [];
+    for (const a of acts) {
+      if (ctx.cancelled) break;
+      const { confirm, pending: action, ...r } = await runAction(a, ctx);
+      results.push(r); ui.note(r);
+      if (confirm) {
+        pending = { action, question: confirm };
+        spoken = `${confirm} (yes / no)`; ui.say(spoken);
+        if (ui.mood) ui.mood('thinking');
+        return { outcome: 'confirm', spoken };
+      }
+      if (!r.ok) break;
+    }
+    if (ctx.cancelled) return { outcome: 'cancelled', spoken };
+    if (plan.done !== false && results.every(r => r.ok) && !results.some(r => READS.has(r.do))) return { outcome: 'done', spoken };
+    msgs = [...msgs, { role: 'user', content: `Results: ${JSON.stringify(results)}\nGame state: ${JSON.stringify(observe())}\nFinish with "done":true (answer the player in "say"), or continue. If something failed, say so briefly or try another way.` }];
+  }
+}
+
+/** Runs the action the player was asked to confirm ("yes"), or drops it ("no"). */
+async function settle(asked, prompt, ui, ctx) {
+  if (NO.test(prompt)) return 'Okay, I won\'t.';
+  const r = await runAction(asked.action, { ...ctx, confirmed: true });
+  ui.note(r);
+  if (ui.mood) ui.mood(r.ok ? 'happy' : 'sad');
+  return r.ok ? clip(r.note, 200) : `That did not work: ${clip(r.note, 180)}`;
+}
+
 /**
  * run(prompt, ui, who = 'karl') with ui = {say(text), status(text), note(result), end(outcome), mood?(name)} and who a key of PERSONAS.
- * outcome: 'done' | 'refused' | 'offline' | 'cancelled' | 'limit'.
+ * outcome: 'done' | 'refused' | 'offline' | 'cancelled' | 'limit' | 'confirm' (a risky action waits for the player's yes/no).
  */
 export async function run(prompt, ui, who = 'karl') {
   if (current) cancel();
@@ -100,35 +166,10 @@ export async function run(prompt, ui, who = 'karl') {
   const system = systemFor(PERSONAS[who] || PERSONAS.karl);
   current = ctx;
   let outcome = 'done', spoken = '';
+  const asked = pending; pending = null;
   try {
-    const hit = resolvePlace(prompt);
-    const hint = hit ? `Best match for the request in this game: "${hit.name}" (${hit.kind})\n` : '';
-    const earlier = memory.length ? `Earlier this session: ${memory.join(' | ')}\n` : '';
-    let msgs = [{ role: 'user', content: `${earlier}Player request: ${prompt}\n${hint}Known places: ${knownPlaces(900)}\nGame state: ${JSON.stringify(observe())}` }];
-    for (let step = 0; ; step++) {
-      if (ctx.cancelled) { outcome = 'cancelled'; break; }
-      if (step >= MAX_STEPS) { outcome = 'limit'; break; }
-      ui.status('thinking…');
-      const plan = await ask(msgs, system);
-      if (ctx.cancelled) { outcome = 'cancelled'; break; }
-      if (!plan) { outcome = 'offline'; break; }
-      msgs = [...msgs, { role: 'assistant', content: JSON.stringify(plan).slice(0, 1500) }];
-      if (ui.mood && plan.mood) ui.mood(String(plan.mood).toLowerCase());
-      if (plan.say) { spoken = String(plan.say).slice(0, 220); ui.say(spoken); }
-      const acts = Array.isArray(plan.actions) ? plan.actions.slice(0, MAX_ACTIONS) : [];
-      if (plan.refuse) { outcome = 'refused'; break; }
-      if (!acts.length) break;
-      const results = [];
-      for (const a of acts) {
-        if (ctx.cancelled) break;
-        const r = await runAction(a, ctx);
-        results.push(r); ui.note(r);
-        if (!r.ok) break;
-      }
-      if (ctx.cancelled) { outcome = 'cancelled'; break; }
-      if (plan.done !== false && results.every(r => r.ok)) break;
-      msgs = [...msgs, { role: 'user', content: `Results: ${JSON.stringify(results)}\nGame state: ${JSON.stringify(observe())}\nFinish with "done":true, or continue. If something failed, say so briefly or try another way.` }];
-    }
+    if (asked && (YES.test(prompt) || NO.test(prompt))) { spoken = await settle(asked, prompt, ui, ctx); ui.say(spoken); }
+    else ({ outcome, spoken } = await think(prompt, ui, ctx, system));
   } catch (e) {
     console.error('[agent]', e); outcome = 'offline';
   } finally {

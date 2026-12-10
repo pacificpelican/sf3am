@@ -93,7 +93,7 @@ export function renderHelper(root) {
     el('div', { class: 'hl-head' }, el('span', {}, `${AGENT_NAME.toUpperCase()} // HELPER`), state),
     out,
     el('div', { class: 'hl-row' }, el('span', { class: 'hl-ps' }, '>'), input, stop, el('button', { class: 'hl-btn', type: 'button', title: 'Send', onclick: send }, '⏎')),
-    el('div', { class: 'hl-hint' }, `Ask ${AGENT_NAME} to do things: "walk to the Painted Ladies", "find me a cafe in Japantown", "go home".`)));
+    el('div', { class: 'hl-hint' }, `Ask ${AGENT_NAME} anything about your phone or the city: "any new texts?", "what's my next goal?", "play some jazz", "taxi to the Painted Ladies".`)));
   if (!lines.length) lines = [{ c: 'k', t: `${AGENT_NAME.toLowerCase()}: hi${G.state?.player?.name ? ' ' + G.state.player.name : ''}. what do you need?` }];
   draw();
   setTimeout(() => input.focus({ preventScroll: true }), 60);

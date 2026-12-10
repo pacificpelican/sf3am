@@ -17,6 +17,8 @@ let installedGate = null;
 export function setInstalledGate(fn) { installedGate = fn; }
 const installed = a => !installedGate || installedGate(a.id);
 export function getApp(id) { return apps.get(id); }
+/** Apps on the home screen right now (registered, installed and not hidden). */
+export function homeApps() { return [...apps.values()].filter(a => !(a.hidden && a.hidden()) && installed(a)); }
 export function phoneOpen() { return !$('#phone-root').classList.contains('hidden'); }
 export function overlayOpen() { return phoneOpen() && !!(current && apps.get(current)?.overlay); }
 /** True while the phone covers the game and should block movement/interaction (not for overlay apps). */

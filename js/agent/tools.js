@@ -5,6 +5,8 @@ import { closeDialogue, dialogueState, dialogueCtl } from '../ui.js';
 import { setWaypoint } from '../apps/waypoint.js';
 import { resolvePlace } from './places.js';
 import { findPath, pathLength, follower, stopWalking } from './walker.js';
+import { PHONE_ACTIONS, PHONE_ALIAS } from './phone.js';
+import { weekday } from '../parties/plan.js';
 
 // ------------------------------------------------------------------------------------------------ per-frame jobs
 // Waiting is frame-driven so it freezes with the game (pause) and never outlives it.
@@ -45,11 +47,12 @@ function nearbyIts(radius) {
 export function observe() {
   const p = P(), s = G.state, d = dialogueState();
   const near = nearbyIts(25).slice(0, 8).map(({ it, d: m }) => `${it.label} (${itKind(it)}, ${Math.round(m)}m)`);
-  const v = p.vehicle;
+  const v = p.vehicle, w = G.weather || {};
   return {
     where: G.mode === 'inside' ? `inside ${G.interior?.name || 'a building'}` : `outside in ${G.placeName || 'San Francisco'}`,
     position: [Math.round(p.pos.x), Math.round(p.pos.z)],
-    time: `${clockStr(G.clock.hour)}, day ${G.clock.day}`,
+    time: `${clockStr(G.clock.hour)}, ${weekday(G.clock.day)}, day ${G.clock.day}`,
+    weather: w.rain > 0.15 ? 'raining' : w.target > 0.15 ? 'rain on the way' : 'dry',
     money: money(s.player.money),
     transport: v ? (v.kind === 'robotaxi' ? 'riding a robotaxi' : `in a ${v.kind || 'vehicle'}`) : 'on foot',
     nearby: near,
@@ -278,16 +281,19 @@ const ALIAS = {
   go_to: 'walk_to', goto: 'walk_to', walk: 'walk_to', go: 'walk_to', run_to: 'walk_to', taxi: 'taxi_to', robotaxi: 'taxi_to', robotaxi_to: 'taxi_to', call_taxi: 'taxi_to',
   go_inside: 'enter', enter_building: 'enter', exit: 'leave', get_out: 'leave', exit_building: 'leave', interact: 'use', talk_to: 'talk', speak: 'say', reply: 'say',
   select: 'choose', pick: 'choose', option: 'choose', close_dialogue: 'end_dialogue', set_waypoint: 'waypoint', navigate: 'waypoint', press_button: 'press', sleep: 'wait',
+  ...PHONE_ALIAS,
 };
+Object.assign(ACTIONS, PHONE_ACTIONS);
 export const ACTION_NAMES = Object.keys(ACTIONS);
 export const isAction = k => typeof k === 'string' && !!(ACTIONS[k.toLowerCase()] || ALIAS[k.toLowerCase()]);
+const helpers = { until, sleep };
 
-/** Runs one action object from the model. Never throws. */
+/** Runs one action object from the model. Never throws. ctx.confirmed lets a risky action (send_text) go through. */
 export async function runAction(a, ctx) {
   const raw = String(a?.do ?? a?.action ?? a?.type ?? a?.name ?? '').toLowerCase().replace(/[\s-]+/g, '_');
   const name = ACTIONS[raw] ? raw : ALIAS[raw];
   if (!name) return { do: raw || '?', ...fail('unknown action; use only the listed actions') };
-  try { return { do: name, ...(await ACTIONS[name](a, ctx)) }; }
+  try { return { do: name, ...(await ACTIONS[name](a, ctx, helpers)) }; }
   catch (e) { console.error('[agent]', name, e); return { do: name, ...fail('something went wrong') }; }
 }
 

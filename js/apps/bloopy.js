@@ -121,6 +121,7 @@ const ui = {
     sess.busy = false; sess.note = '';
     const E = D().end || {};
     if (outcome === 'done') { sess.mood = 'proud'; if (!sess.spoke) sess.bubble = E.done || 'All done, boss!'; }
+    else if (outcome === 'confirm') sess.mood = 'thinking';
     else { sess.mood = outcome === 'limit' ? 'dizzy' : outcome === 'cancelled' ? 'worried' : 'sad'; if (!(outcome === 'refused' && sess.spoke)) sess.bubble = E[outcome] || sess.bubble; }
     paint();
   },
@@ -160,7 +161,7 @@ export function renderBloopy(root) {
     el('div', { class: 'bl-head' }, el('span', {}, 'BLOOPY'), state),
     el('div', { class: 'bl-box' }, input, stop, el('button', { class: 'bl-btn', type: 'button', title: 'Send', onclick: send }, '➤')),
     mon.root, note,
-    el('div', { class: 'bl-hint' }, '"take a robotaxi to Golden Gate Park", "find me a cafe in Japantown", "go home"'));
+    el('div', { class: 'bl-hint' }, '"any new texts?", "play some jazz", "take me to my next goal", "is the bakery open?"'));
   root.append(rootEl);
   view = { root: rootEl, mon, note, state, stop, input };
   if (!sess.bubble && !sess.busy) sess.bubble = pick(D().idle || ["I'm ready when you are!"]);

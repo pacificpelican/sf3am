@@ -59,6 +59,11 @@ export function resolvePlace(text, from = G.player.pos) {
   if (/\b(home|my (apartment|place|flat|house)|the flat)\b/.test(q)) {
     const h = pois.find(p => p.kind === 'home'); if (h) return h;
   }
+  if (/\b(goal|objective|quest|mission|life coach)\b/.test(q)) {
+    let t = null;
+    try { t = G.mods.story?.tips?.().find(s => s.state === 'now')?.target; } catch { t = null; }
+    if (t) return { x: t.x, z: t.z, name: t.name || 'Current goal', kind: 'goal' };
+  }
   const qt = toks(q); if (!qt.length) return null;
   const all = [...pois, ...districts()];
   const generic = qt.every(t => Object.values(KINDS).some(ws => ws.includes(t))); // "a park", "coffee shop": pick by kind, not by name
