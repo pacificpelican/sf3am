@@ -196,6 +196,26 @@
       "lose": "Long road, long lead. The trick is holding your speed through the crossings. Run it again?",
       "newsWin": "A newcomer won the underground Open Road Run from Marigold Market to Quill Roasters, beating Cass Moreno.",
       "newsLose": "Cass Moreno won the Open Road Run again, finishing outside Quill Roasters before the coffee cooled."
+    },
+    {
+      "id": "rose_garden_rush",
+      "name": "Rose Garden Rush",
+      "npcName": "Flora Bautista",
+      "district": "The Presidio",
+      "vehicle": "bike",
+      "unlock": null,
+      "laps": 1,
+      "route": { "mode": "road", "cornerRadius": 12, "head": [[-1480, -322]], "anchors": [[-1480, -274], [-1480, 454], [-1069, 454]], "tail": [[-1069, 461], [-1069, 467.5]] },
+      "halfWidth": 7,
+      "cpEvery": 110,
+      "reward": { "money": 340, "points": 65 },
+      "rival": { "name": "Flora Bautista", "skill": 0.78, "color": "#d8344f", "vehicle": "bike", "look": { "female": true, "outfit": "casual", "hairStyle": "bun", "hair": 1708040, "skin": 13216600, "hat": null } },
+      "field": [{ "name": "Fulton Commuter", "skill": 0.6, "color": "#3fa7d6", "vehicle": "bike" }],
+      "intro": "Rose Garden Rush! From the bottom of the Presidio straight down Park Presidio Blvd, left on Fulton past Funston and Arguello, then at Cherry, just past the Foghorn Bakery, cut across into the park and in under the arbor at the Rose Garden. It's mostly downhill, so pedal early and brake late. I'll lend you a bike.",
+      "win": "You beat me to the roses! Go on, stop and smell them. You've earned it.",
+      "lose": "The roses are mine today. Hold your line on the long downhill and brake before the turn onto Fulton, not in it.",
+      "newsWin": "A newcomer won the Rose Garden Rush from the Presidio to Golden Gate Park's Rose Garden, beating volunteer gardener Flora Bautista.",
+      "newsLose": "Volunteer gardener Flora Bautista won the Rose Garden Rush and was back deadheading the hybrid teas within minutes."
     }
   ]
 }

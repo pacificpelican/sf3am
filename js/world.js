@@ -353,6 +353,7 @@ export async function buildWorld(G) {
   addPoi('Market Street Streetcar', 0, lmP.market_street.z, 'landmark');
   if (L.campus) addPoi(L.campus.name, L.campus.x, L.campus.z, 'landmark');
   if (lmP.park_gate) addPoi(lmP.park_gate.name, lmP.park_gate.x, lmP.park_gate.z, 'landmark');
+  if (lmP.rose_garden) addPoi(lmP.rose_garden.name, lmP.rose_garden.x, lmP.rose_garden.z, 'landmark');
   for (const p of L.parks) addPoi(p.name, p.x, p.z, 'park', { w: p.w, d: p.d });
   for (const b of buildings) {
     if (!b.enterable) continue;

@@ -7,6 +7,7 @@ import { genLots, finishBuilding } from './lots.js';
 import { buildSouthEdge } from './south.js';
 import { buildDerelict } from './derelict.js';
 import { buildParkGate } from './parkgate.js';
+import { buildRoseGarden } from './rosegarden.js';
 
 export const CELL = 200, CELL_X0 = -2000, CELL_Z0 = -1500, NCX = 20, NCZ = 15;
 export const cellIndex = (x, z) => {
@@ -428,6 +429,7 @@ export function buildLayout(cfg, terrain) {
   const southEdge = buildSouthEdge(cfg, terrain, { colliders, raster, plazas, placeFree, eastEdge, buildings });
   const derelict = buildDerelict(cfg, { colliders, raster, plazas, placeFree });
   const parkGate = buildParkGate(cfg, { colliders, raster, plazas });
+  const roseGarden = buildRoseGarden(cfg, { colliders });
 
   const pyramid = cfg.landmarks.glass_pyramid;
   if (pyramid) {
@@ -491,6 +493,7 @@ export function buildLayout(cfg, terrain) {
   const treeOK = (x, z, margin = 1.8, gateClear = true) => {
     if (x < B.minX + 3 || x > B.maxX - 3 || z < B.minZ + 3 || z > southLimit - 3) return false;
     if (gateClear && parkGate && parkGate.near(x, z)) return false;
+    if (roseGarden && roseGarden.near(x, z)) return false;
     const s = R.get(x, z);
     if (s === SURF.road || s === SURF.pier || s === SURF.bridge || s === SURF.plaza) return false;
     if (terrain.heightAt(x, z) < 1.4 || terrain.lakeAt(x, z)) return false;
@@ -636,6 +639,7 @@ export function buildLayout(cfg, terrain) {
   }
   for (const p of parks) if (p.kind === 'big') { const n = Math.floor(p.w * p.d / 14000); for (let k = 0; k < n; k++) { const x = p.x + (trng.next() - 0.5) * p.w, z = p.z + (trng.next() - 0.5) * p.d; if (R.get(x, z) === SURF.park && !colliders.overlaps(x, z, 0.5, 0.5, 0, 0.5) && terrain.heightAt(x, z) > 1.5 && !terrain.lakeAt(x, z)) spt(x, z, 'park'); } }
   if (parkGate) for (const p of parkGate.walkPoints) spt(p.x, p.z, 'park');
+  if (roseGarden) for (const p of roseGarden.walkPoints) spt(p.x, p.z, 'park');
   for (const p of plazas) if (!p.closed) for (let x = p.x0 + 5; x < p.x1 - 3; x += 13) for (let z = p.z0 + 4; z < p.z1 - 3; z += 11) spt(x, z, 'plaza');
   if (campus) { // denser campus walk points so students can mill about the quad
     const sp = campus.spacing;
@@ -654,5 +658,5 @@ export function buildLayout(cfg, terrain) {
   for (const c of crosswalks) put(null, c.x, c.z, 'crosswalks', c);
   for (const n of signalNodes) put(null, n.x, n.z, 'signals', n);
 
-  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge, southEdge, derelict, parkGate, campus };
+  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge, southEdge, derelict, parkGate, roseGarden, campus };
 }
