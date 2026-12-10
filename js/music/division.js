@@ -341,8 +341,8 @@ export class DivisionEngine {
     const loud = ['chorus', 'solo', 'outro', 'pre'].includes(name) || (name === 'intro' && sec.bar >= 2);
     if (!s) {
       const vocal = song.kind === 'vocal' && ['verse', 'chorus', 'bridge'].includes(name);
-      this.rhythmDuck.gain.setTargetAtTime((vocal ? 0.12 : name === 'solo' ? 0.15 : 0.2) * (name === 'verse' ? 0.85 : 1), t, 0.05);
-      this.keysDuck.gain.setTargetAtTime(vocal ? 0.6 : 1, t, 0.05);
+      this.rhythmDuck.gain.setTargetAtTime((vocal ? 0.16 : name === 'solo' ? 0.15 : 0.2) * (name === 'verse' ? 0.85 : 1), t, 0.05);
+      this.keysDuck.gain.setTargetAtTime(vocal ? 0.8 : 1, t, 0.05);
       if (!sec.bar && name !== 'verse' && name !== 'intro' || (name === 'verse' && !sec.bar && sec.index > 1) || (name === 'intro' && sec.bar === 2)) this.crash(t, 0.32);
     }
     if (finalBar) {
@@ -721,10 +721,10 @@ export class DivisionStreet extends Pipeline {
 
   configureUtterance(u, line, pool) {
     super.configureUtterance(u, line, pool);
-    // Duke growls low and fast, Raven is quick and bright; vocals are pushed hard over the band.
+    // Duke growls low and fast, Raven is quick and bright; vocals sit back in the band mix.
     u.pitch = line.vocal ? (line.host ? 1.3 : 0.9) : line.host ? 1.18 : 0.72;
     u.rate = line.vocal ? 1.08 : line.host ? 1.12 : 1.06;
-    u.volume = Math.min(1, this.volume * (line.vocal ? 1.1 : 0.85));
+    u.volume = Math.min(1, this.volume * (line.vocal ? 0.7 : 0.85));
   }
 
   snapshot() {
