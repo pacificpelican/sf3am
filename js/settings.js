@@ -142,7 +142,7 @@ const TAB_RENDER = {
       };
       b.append(u, p, el('div', { class: 'row' }, el('button', { class: 'btn primary', onclick: () => go(login) }, 'Log in'), el('button', { class: 'btn', onclick: () => go(register) }, 'Register')), msg);
     } else {
-      b.append(el('button', { class: 'btn', onclick: async () => { await logout(); bus.emit('account:changed'); toast('Logged out.'); refresh(); } }, 'Log out'),
+      b.append(el('button', { class: 'btn', onclick: async () => { const r = await logout(); if (!r.ok) { toast(r.error); return; } bus.emit('account:changed'); toast('Logged out.'); refresh(); } }, 'Log out'),
         el('button', { class: 'btn danger', onclick: deleteFlow }, 'Delete account & data…'));
     }
   },

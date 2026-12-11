@@ -126,9 +126,13 @@ export async function login(username, password) {
   return { ok: true };
 }
 export async function logout() {
-  if (storage.php) await post('auth.php', { action: 'logout' });
+  if (storage.php) {
+    const r = await post('auth.php', { action: 'logout' });
+    if (!r?.ok) return { ok: false, error: r?.error || 'Server logout unavailable. Please retry.' };
+  }
   try { localStorage.removeItem(LS + 'session'); } catch { /* ignore */ }
   storage.user = null; bus.emit('auth', null);
+  return { ok: true };
 }
 export async function deleteAccount(password) {
   const name = storage.user; if (!name) return { ok: false, error: 'Not logged in.' };
@@ -189,6 +193,12 @@ export async function loadGame() {
     return newestSave(r && r.ok ? r.state : null, local);
   }
   return local;
+}
+export async function checkServerSave() {
+  if (!storage.php || !storage.user) return { ok: true, exists: false };
+  const r = await post('save.php', { action: 'load' }, 6000);
+  if (!r?.ok) return { ok: false, error: r?.error || 'Could not check your server save. Please retry.' };
+  return { ok: true, exists: !!r.state };
 }
 export async function hasSave() { return !!(await loadGame()); }
 export async function deleteLocalSave() { await kvDel(saveKey()); }

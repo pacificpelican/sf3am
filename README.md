@@ -41,6 +41,8 @@ The splash panel's octopus links to the project on GitHub. Its 18+ Terms, Privac
 
 Startup checks for a saved game while building the city. After the feature modules load, **Preparing city view** compiles graphics shaders and renders the first city view before revealing the launch menu; **Checking saved game** covers any remaining save lookup. Audio requires a click/tap or a keyboard-activated launch button because browsers restrict autoplay.
 
+If you are signed in to a server account with an existing server save, **New Game** asks before replacing it. Choose **Yes, replace my save** to start over, or **No, keep my save** to choose between loading the saved game and logging out to start a new guest game. Closing either prompt cancels without starting or saving. If the save check or logout fails, the game stays on the menu rather than risking the account save. Guest games and accounts without a server save start without this prompt.
+
 The policies describe current game data flows and possible third-party hosting or analytics. Site operators must disclose the services they actually use and provide any legally required privacy choices or consent mechanisms; the shipped game does not include analytics or a tracking-consent system.
 
 **Static mode (no PHP):** any static server works — `npx serve`, `python -m http.server`, or Vite (`npx vite dev`; [`vite.config.mjs`](vite.config.mjs) aliases `three` to the vendored copy because Vite ignores the page's import map). In static mode the Debug tab shows *PHP Unavailable (static host)* and *Browser (localStorage/IndexedDB)*, and the game can still reach a local Ollama directly from the browser if it allows the origin (set `OLLAMA_ORIGINS`).

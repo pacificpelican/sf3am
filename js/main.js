@@ -1,12 +1,12 @@
 // SF3AM — boot, game loop, state, pause/title flow. Feature modules are loaded defensively so one failing module never kills the game.
 import * as THREE from 'three';
-import { G, $, bus, smoothstep } from './core.js';
+import { G, $, el, bus, smoothstep } from './core.js';
 import * as models from './models.js';
 import { initInput, pollInput, input } from './input.js';
 import { initPhone, openPhone, closePhone, phoneOpen, phoneBlocksGame } from './phoneshell.js';
 import { openSettings, openSettingsInfo, takeScreenshot } from './settings.js';
-import { toast, modalOpen, closeModal, dialogueOpen, closeDialogue, updateHud, setBadge } from './ui.js';
-import { storage, probe, saveGame, loadGame, hasSave } from './storage.js';
+import { toast, openModal, modalOpen, closeModal, dialogueOpen, closeDialogue, updateHud, setBadge } from './ui.js';
+import { storage, probe, saveGame, loadGame, hasSave, checkServerSave, logout } from './storage.js';
 import { audio } from './audio.js';
 import { initPlayer, updatePlayer, updateCamera, titleCamera, player } from './player.js';
 import { pointAndShootOpen, closePointAndShoot } from './apps/camera.js';
@@ -144,20 +144,63 @@ async function boot() {
   $('#title-load').classList.add('hidden'); $('#title-menu').classList.remove('hidden');
 }
 
-async function startGame(cont) {
+function confirmNewGame() {
+  const launch = (cont, opts) => { closeModal(); startGame(cont, opts); };
+  const keepSave = () => {
+    openModal('Keep your saved game', el('p', {}, 'Log out and start a new guest game, or load your saved game? Your account save will be kept.'), {
+      buttons: [
+        { label: 'Load saved game', close: false, fn: () => launch(true) },
+        { label: 'Log out and start new game', close: false, fn: () => launch(false, { guest: true }) },
+      ],
+      onClose: () => $('#title-new').focus(),
+    });
+    $('#modal-foot button').focus();
+  };
+  openModal('Replace your saved game?', el('p', {}, 'Starting a new game while signed in will replace your existing account save when the game saves. Do you want to replace it?'), {
+    buttons: [
+      { label: 'No, keep my save', close: false, fn: keepSave },
+      { label: 'Yes, replace my save', cls: 'danger', close: false, fn: () => launch(false, { replace: true }) },
+    ],
+    onClose: () => $('#title-new').focus(),
+  });
+  $('#modal-foot button').focus();
+}
+
+let starting = false;
+async function startGame(cont, { replace = false, guest = false } = {}) {
+  if (!G.booted || G.started || starting || modalOpen()) return;
+  starting = true;
+  const buttons = ['#title-new', '#title-continue', '#title-settings'].map(id => $(id));
+  buttons.forEach(b => { b.disabled = true; });
   audio.init(); audio.resume();
-  if (cont) { const ok = await G.actions.load(); if (!ok) await G.actions.reset(); }
-  else {
-    await G.actions.reset();
-    const n = $('#title-name').value.trim(); G.state.player.name = n ? n.slice(0, 24) : (storage.user || 'Player 1');
+  try {
+    if (guest) {
+      const r = await logout();
+      if (!r.ok) { toast(r.error); return; }
+      $('#title-name').value = '';
+      bus.emit('account:changed');
+    } else if (!cont && !replace) {
+      const r = await checkServerSave();
+      if (!r.ok) { toast(r.error); return; }
+      if (r.exists) { confirmNewGame(); return; }
+    }
+    if (cont) {
+      if (!(await G.actions.load())) { toast('Could not load a saved game. No new game was started. Please retry.'); return; }
+    } else {
+      await G.actions.reset();
+      const n = $('#title-name').value.trim(); G.state.player.name = n ? n.slice(0, 24) : (storage.user || 'Player 1');
+    }
+    if (storage.user) G.state.player.name = storage.user;
+    setBadge(storage.user || G.state.player.name);
+    $('#title').classList.add('hidden'); $('#hud').classList.remove('hidden');
+    G.started = true; G.paused = false;
+    input.cam.lastDrag = -99;
+    bus.emit('game:start', { cont });
+    if (!cont) { toast('Welcome to SF3AM! Walk with WASD or the D-pad.'); setTimeout(() => toast("Press ' for your bag, P for your phone."), 2500); }
+  } finally {
+    starting = false;
+    buttons.forEach(b => { b.disabled = false; });
   }
-  if (storage.user) G.state.player.name = storage.user;
-  setBadge(storage.user || G.state.player.name);
-  $('#title').classList.add('hidden'); $('#hud').classList.remove('hidden');
-  G.started = true; G.paused = false;
-  input.cam.lastDrag = -99;
-  bus.emit('game:start', { cont });
-  if (!cont) { toast('Welcome to SF3AM! Walk with WASD or the D-pad.'); setTimeout(() => toast("Press ' for your bag, P for your phone."), 2500); }
 }
 
 $('#title-continue').addEventListener('click', () => startGame(true));
