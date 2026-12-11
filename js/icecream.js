@@ -152,7 +152,7 @@ export async function requestAiTreat(week, existingNames = []) {
 
 let aiPending = null;
 function maybeUpgradeWithAi(week) {
-  if (!ai.available || aiPending === week) return;
+  if (!G.started || !ai.available || aiPending === week) return;
   aiPending = week;
   const st = iceState();
   requestAiTreat(week, [...CLASSICS.map(d => d.name), ...st.specials.map(d => d.name)]).then(t => {

@@ -13,6 +13,7 @@ import { pointAndShootOpen, closePointAndShoot } from './apps/camera.js';
 
 G.models = models;
 G.mods = {};
+G.bootMetrics = { modules: {}, phases: {} };
 G.weather = { rain: 0, target: 0 };
 G.clock = {
   hour: 9.5, day: 1, secPerDay: 600,
@@ -102,20 +103,24 @@ addEventListener('resize', resize); resize();
 // ---------------------------------------------------------------- boot
 const bar = $('#title-bar span'), status = $('#title-status');
 const step = (p, msg) => { bar.style.width = (p * 100) + '%'; status.textContent = msg; };
-const paint = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const paint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+const bootMark = (key, fn) => {
+  const started = performance.now();
+  return Promise.resolve(fn()).finally(() => { G.bootMetrics.phases[key] = performance.now() - started; });
+};
 
 async function boot() {
   initInput(); initPhone();
   step(0.05, 'Checking server…');
-  await probe();
+  await bootMark('probe', probe);
   const savedGame = hasSave();
   setBadge(storage.user || 'Player 1');
   step(0.12, 'Reading city plans…');
-  await Promise.all(DATA.map(async n => { try { const r = await fetch(`data/${n}.json`); G.data[n] = r.ok ? await r.json() : {}; } catch { G.data[n] = {}; } }));
+  await bootMark('data', () => Promise.all(DATA.map(async n => { try { const r = await fetch(`data/${n}.json`); G.data[n] = r.ok ? await r.json() : {}; } catch { G.data[n] = {}; } })));
   step(0.25, 'Pouring concrete and hills…');
   await new Promise(r => setTimeout(r, 30));
   const { buildWorld } = await import('./world.js');
-  G.world = await buildWorld(G);
+  G.world = await bootMark('world', () => buildWorld(G));
   G.mods.world = G.world;
   initPlayer();
   startPosition();
@@ -123,23 +128,29 @@ async function boot() {
   for (const name of MODULES) {
     step(0.4 + 0.55 * (i++ / MODULES.length), `Waking up ${name}…`);
     await new Promise(r => setTimeout(r, 10));
+    const started = performance.now();
     try {
       const mod = await import(/* @vite-ignore */ `./${name}.js`);
       if (mod.init) await mod.init(G);
       G.mods[name] = mod;
     } catch (e) { console.warn(`[sf3am] module ${name} unavailable:`, e); }
+    finally { G.bootMetrics.modules[name] = performance.now() - started; }
   }
   step(0.96, 'Preparing city view…');
   await paint();
   titleCamera(G.time);
   if (G.world.update) G.world.update(0);
-  await renderer.compileAsync(scene, camera);
+  await bootMark('shaderCompile', () => renderer.compileAsync(scene, camera));
+  const firstRender = performance.now();
   renderer.render(scene, camera);
+  G.bootMetrics.phases.firstRender = performance.now() - firstRender;
   await paint();
+  G.bootMetrics.phases.firstPresentation = performance.now() - firstRender;
   step(0.99, 'Checking saved game…');
   $('#title-continue').classList.toggle('hidden', !(await savedGame));
   $('#title-name').value = storage.user || '';
   G.booted = true;
+  G.bootMetrics.readyAt = performance.now();
   step(1, 'Ready');
   $('#title-load').classList.add('hidden'); $('#title-menu').classList.remove('hidden');
 }

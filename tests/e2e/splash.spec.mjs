@@ -1,6 +1,29 @@
 import { expect, test } from '@playwright/test';
 import { gameOrigin, serveGameAssets } from './game-assets.mjs';
 
+test('PHP AI upgrades wait until launch instead of blocking the final module', async ({ page }) => {
+  const errors = [];
+  const aiRequests = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await serveGameAssets(page);
+  await page.route('**/api/probe.php', route => route.fulfill({
+    json: { ok: true, php: true, version: 'test', driver: 'file', ai: 'ollama', aiModel: 'test-model' },
+  }));
+  await page.route('**/api/auth.php', route => route.fulfill({ json: { ok: true, username: null } }));
+  await page.route('**/api/ai.php', async route => {
+    aiRequests.push(route.request().postDataJSON());
+    await route.fulfill({ json: { ok: false, tier: 'fallback' } });
+  });
+  await page.goto(gameOrigin);
+  await expect(page.locator('#title-menu')).toBeVisible({ timeout: 60_000 });
+  expect(aiRequests).toEqual([]);
+  expect(await page.evaluate(() => window.SF3AM.bootMetrics.modules.kites)).toBeLessThan(1000);
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect.poll(() => aiRequests.length).toBe(2);
+  expect(errors).toEqual([]);
+});
+
 test('splash keeps the menu hidden until graphics are prepared, then launches with audio', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -35,6 +58,11 @@ test('splash keeps the menu hidden until graphics are prepared, then launches wi
     rendered: window.SF3AM.renderer.info.render.calls > 0,
     started: window.SF3AM.started,
   }))).toEqual({ booted: true, rendered: true, started: false });
+  const bootMetrics = await page.evaluate(() => window.SF3AM.bootMetrics);
+  expect(bootMetrics.modules.kites).toBeLessThan(1000);
+  expect(bootMetrics.phases.firstRender).toBeGreaterThan(0);
+  expect(bootMetrics.phases.firstPresentation).toBeGreaterThanOrEqual(bootMetrics.phases.firstRender);
+  expect(bootMetrics.phases.shaderCompile).toBeGreaterThanOrEqual(0);
   await expect(page.locator('#title-continue')).toBeHidden();
   const launch = page.getByRole('button', { name: 'New Game', exact: true });
   await launch.focus();

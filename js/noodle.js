@@ -196,7 +196,7 @@ export async function requestAiWeeklyDish(week, existingNames = []) {
 }
 
 function maybeUpgradeWithAi(week) {
-  if (!ai.available || aiPending === week) return;
+  if (!G.started || !ai.available || aiPending === week) return;
   aiPending = week;
   const st = noodleState();
   const existing = [...BASE_DISHES.map(d => d.name), ...st.specials.map(d => d.name)];
