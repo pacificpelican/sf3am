@@ -102,11 +102,13 @@ addEventListener('resize', resize); resize();
 // ---------------------------------------------------------------- boot
 const bar = $('#title-bar span'), status = $('#title-status');
 const step = (p, msg) => { bar.style.width = (p * 100) + '%'; status.textContent = msg; };
+const paint = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
 async function boot() {
   initInput(); initPhone();
   step(0.05, 'Checking server…');
   await probe();
+  const savedGame = hasSave();
   setBadge(storage.user || 'Player 1');
   step(0.12, 'Reading city plans…');
   await Promise.all(DATA.map(async n => { try { const r = await fetch(`data/${n}.json`); G.data[n] = r.ok ? await r.json() : {}; } catch { G.data[n] = {}; } }));
@@ -127,11 +129,19 @@ async function boot() {
       G.mods[name] = mod;
     } catch (e) { console.warn(`[sf3am] module ${name} unavailable:`, e); }
   }
-  step(1, 'Ready');
-  $('#title-load').classList.add('hidden'); $('#title-menu').classList.remove('hidden');
-  if (!(await hasSave())) $('#title-continue').classList.add('hidden');
+  step(0.96, 'Preparing city view…');
+  await paint();
+  titleCamera(G.time);
+  if (G.world.update) G.world.update(0);
+  await renderer.compileAsync(scene, camera);
+  renderer.render(scene, camera);
+  await paint();
+  step(0.99, 'Checking saved game…');
+  $('#title-continue').classList.toggle('hidden', !(await savedGame));
   $('#title-name').value = storage.user || '';
   G.booted = true;
+  step(1, 'Ready');
+  $('#title-load').classList.add('hidden'); $('#title-menu').classList.remove('hidden');
 }
 
 async function startGame(cont) {

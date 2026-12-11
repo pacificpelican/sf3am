@@ -1,6 +1,89 @@
 import { expect, test } from '@playwright/test';
 import { gameOrigin, serveGameAssets } from './game-assets.mjs';
 
+test('splash keeps the menu hidden until graphics are prepared, then launches with audio', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await serveGameAssets(page);
+  await page.addInitScript(() => {
+    let game;
+    window.graphicsStarted = false;
+    const graphicsGate = new Promise(resolve => { window.releaseGraphics = resolve; });
+    Object.defineProperty(window, 'SF3AM', {
+      get: () => game,
+      set: g => {
+        game = g;
+        const compile = g.renderer.compileAsync.bind(g.renderer);
+        g.renderer.compileAsync = async (...args) => {
+          window.graphicsStarted = true;
+          await graphicsGate;
+          return compile(...args);
+        };
+      },
+    });
+  });
+  await page.goto(gameOrigin);
+  await page.waitForFunction(() => window.graphicsStarted, { timeout: 60_000 });
+  await expect(page.locator('#title-status')).toHaveText('Preparing city view…');
+  await expect(page.locator('#title-load')).toBeVisible();
+  await expect(page.locator('#title-menu')).toBeHidden();
+  expect(await page.evaluate(() => !!window.SF3AM.booted)).toBe(false);
+  await page.evaluate(() => window.releaseGraphics());
+  await expect(page.locator('#title-menu')).toBeVisible({ timeout: 60_000 });
+  expect(await page.evaluate(() => ({
+    booted: window.SF3AM.booted,
+    rendered: window.SF3AM.renderer.info.render.calls > 0,
+    started: window.SF3AM.started,
+  }))).toEqual({ booted: true, rendered: true, started: false });
+  await expect(page.locator('#title-continue')).toBeHidden();
+  const launch = page.getByRole('button', { name: 'New Game', exact: true });
+  await launch.focus();
+  await launch.press('Enter');
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#title')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.SF3AM.audio.ctx?.state)).toBe('running');
+  expect(await page.evaluate(async () => {
+    const { ctx, master } = window.SF3AM.audio;
+    const analyser = ctx.createAnalyser();
+    master.connect(analyser);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const samples = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(samples);
+    master.disconnect(analyser);
+    return samples.some(value => Math.abs(value) > 0.001);
+  })).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('saved-game discovery overlaps city loading and configures Continue before revealing the menu', async ({ page }) => {
+  await serveGameAssets(page);
+  let releaseWorld, releaseSave;
+  const worldGate = new Promise(resolve => { releaseWorld = resolve; });
+  const saveGate = new Promise(resolve => { releaseSave = resolve; });
+  await page.route('**/data/world.json', async route => { await worldGate; await route.fallback(); });
+  await page.route('**/api/probe.php', route => route.fulfill({ json: { ok: true, php: true } }));
+  await page.route('**/api/auth.php', route => route.fulfill({ json: { ok: true, username: 'LoadingTest' } }));
+  let saveRequested = false;
+  await page.route('**/api/save.php', async route => {
+    saveRequested = true;
+    await saveGate;
+    await route.fulfill({ json: { ok: true, state: { savedAt: 123, player: { name: 'LoadingTest' } } } });
+  });
+  await page.goto(gameOrigin);
+  try {
+    await expect.poll(() => saveRequested, { timeout: 3000 }).toBe(true);
+    await expect(page.locator('#title-load')).toBeVisible();
+    await expect(page.locator('#title-menu')).toBeHidden();
+  } finally {
+    releaseSave();
+    releaseWorld();
+  }
+  await expect(page.locator('#title-menu')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#title-continue')).toBeVisible();
+  await expect(page.locator('#title-name')).toHaveValue('LoadingTest');
+  expect(await page.evaluate(() => window.SF3AM.booted)).toBe(true);
+});
+
 for (const width of [960, 360]) {
   test(`splash information links work during loading without changing game state (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
