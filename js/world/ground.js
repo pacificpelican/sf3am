@@ -4,7 +4,7 @@ import { fbm, sstep, lerp, clamp } from './util.js';
 import { CELL, CELL_X0, CELL_Z0, NCX, NCZ } from './layout.js';
 import { SURF } from './collide.js';
 
-export const R_LIFT = 0.1, S_LIFT = 0.22;
+export const R_LIFT = 0.12, S_LIFT = 0.22;
 
 export class GB {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.k = 0; }
@@ -81,7 +81,7 @@ export function buildGround(cfg, terrain, L) {
   }
 
   // ---------------------------------------------------------------- roads
-  const ribbon = (gb, ax, az, dx, dz, t0, t1, o0, o1, lift, col, uvs = 6, step = 5.5, surf = null) => {
+  const ribbon = (gb, ax, az, dx, dz, t0, t1, o0, o1, lift, col, uvs = 6, step = 5.5, surf = null, across = 1) => {
     // lateral offsets o0..o1 (positive = left normal n=(-dz,dx)), distance t0..t1 along the edge from a
     if (t1 - t0 < 0.05) return null;
     const nx = -dz, nz = dx;
@@ -105,44 +105,53 @@ export function buildGround(cfg, terrain, L) {
       ts = [];
       for (let r = 0; r <= rows; r++) ts.push(t0 + (t1 - t0) * (r / rows));
     }
-    const rows = ts.length - 1, idx = [], yL = surf ? null : [], yR = surf ? null : [];
+    const rows = ts.length - 1, idx = [], ys = surf ? null : [];
     for (let r = 0; r <= rows; r++) {
       const t = ts[r], px = ax + dx * t, pz = az + dz * t;
-      const x0 = px + nx * o0, z0 = pz + nz * o0, x1 = px + nx * o1, z1 = pz + nz * o1;
-      const y0 = (surf ? surf.yAt(t, o0) : terrain.heightAt(x0, z0)) + lift;
-      const y1 = (surf ? surf.yAt(t, o1) : terrain.heightAt(x1, z1)) + lift;
-      if (yL) { yL.push(y0); yR.push(y1); }
+      const row = [];
+      for (let c = 0; c <= across; c++) {
+        const o = o0 + (o1 - o0) * c / across, x = px + nx * o, z = pz + nz * o;
+        const y = (surf ? surf.yAt(t, o) : terrain.heightAt(x, z)) + lift;
+        row.push([x, y, z]);
+        if (ys) ys.push(y);
+      }
       // normal from cross slope + along slope (approx via next row sampled lazily)
-      idx.push([x0, y0, z0, x1, y1, z1]);
+      idx.push(row);
     }
     for (let r = 0; r <= rows; r++) {
       const q = idx[r], qn = idx[Math.min(rows, r + 1)], qp = idx[Math.max(0, r - 1)];
-      const wx = q[3] - q[0], wy = q[4] - q[1], wz = q[5] - q[2];
-      const tx = (qn[0] + qn[3]) / 2 - (qp[0] + qp[3]) / 2, ty = (qn[1] + qn[4]) / 2 - (qp[1] + qp[4]) / 2, tz = (qn[2] + qn[5]) / 2 - (qp[2] + qp[5]) / 2;
-      let ux = wy * tz - wz * ty, uy = wz * tx - wx * tz, uz = wx * ty - wy * tx; const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
-      if (uy < 0) { ux = -ux; uy = -uy; uz = -uz; }
-      q.push(ux, uy, uz);
+      for (let c = 0; c <= across; c++) {
+        const l = q[Math.max(0, c - 1)], qx = q[Math.min(across, c + 1)];
+        const wx = qx[0] - l[0], wy = qx[1] - l[1], wz = qx[2] - l[2];
+        const tx = qn[c][0] - qp[c][0], ty = qn[c][1] - qp[c][1], tz = qn[c][2] - qp[c][2];
+        let ux = wy * tz - wz * ty, uy = wz * tx - wx * tz, uz = wx * ty - wy * tx; const ul = Math.hypot(ux, uy, uz) || 1;
+        const sign = uy < 0 ? -1 : 1;
+        q[c].push(sign * ux / ul, sign * uy / ul, sign * uz / ul);
+      }
     }
     const base = gb.k;
     for (let r = 0; r <= rows; r++) {
-      const q = idx[r];
-      gb.v(q[0], q[1], q[2], q[6], q[7], q[8], q[0] / uvs, q[2] / uvs, col); gb.v(q[3], q[4], q[5], q[6], q[7], q[8], q[3] / uvs, q[5] / uvs, col);
+      for (let c = 0; c <= across; c++) {
+        const q = idx[r][c];
+        gb.v(q[0], q[1], q[2], q[3], q[4], q[5], q[0] / uvs, q[2] / uvs, col);
+      }
     }
-    // winding: with left normal n=(-dz,dx), o0<o1 => (o1-o0) points left; up-facing needs (right x forward) ordering; verified visually via double check below
-    for (let r = 0; r < rows; r++) {
-      const a = base + r * 2, b = a + 1, c = a + 3, d = a + 2;
-      gb.triUp(a, b, c); gb.triUp(a, c, d);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < across; c++) {
+      const a = base + r * (across + 1) + c, b = a + 1, c2 = base + (r + 1) * (across + 1) + c + 1, d = c2 - 1;
+      gb.triUp(a, b, c2); gb.triUp(a, c2, d);
     }
-    if (!yL) return null;
+    if (!ys) return null;
     const len = t1 - t0, hw = o1;
     return {
       len, hw, rows,
       yAt(t, o) {
         const u = clamp(t / len, 0, 1) * rows;
         const r = Math.min(rows - 1, Math.floor(u)), f = u - r;
-        const s = clamp((o + hw) / (2 * hw), 0, 1);
-        const a = yL[r], b = yR[r], c = yR[r + 1], d = yL[r + 1];
-        return s >= f ? a + s * (b - a) + f * (c - b) : a + f * (d - a) + s * (c - d);
+        const v = clamp((o + hw) / (2 * hw), 0, 1) * across;
+        const c = Math.min(across - 1, Math.floor(v)), s = v - c;
+        const at = (rr, cc) => ys[rr * (across + 1) + cc];
+        const a = at(r, c), b = at(r, c + 1), c2 = at(r + 1, c + 1), d = at(r + 1, c);
+        return s >= f ? a + s * (b - a) + f * (c2 - b) : a + f * (d - a) + s * (c2 - d);
       },
     };
   };
@@ -157,7 +166,8 @@ export function buildGround(cfg, terrain, L) {
     const A = roads.nodes[e2.a], Bn = roads.nodes[e2.b];
     const ci = cellOf((A.x + Bn.x) / 2, (A.z + Bn.z) / 2); if (ci < 0) continue;
     const hw = e2.width / 2, gbR = gbOf(cellsR, ci), gbP = gbOf(cellsP, ci);
-    const roadSurf = ribbon(gbR, A.x, A.z, e2.dx, e2.dz, 0, e2.len, -hw, hw, R_LIFT, WHITE, 8, 5);
+    // Dense rows and columns keep asphalt above curved terrain rather than bridging across hills.
+    const roadSurf = ribbon(gbR, A.x, A.z, e2.dx, e2.dz, 0, e2.len, -hw, hw, R_LIFT, WHITE, 8, 2, null, 8);
     // special joints: fan disc to hide bend wedges
     // markings
     if (e2.type === 'alley' || !roadSurf) continue;
