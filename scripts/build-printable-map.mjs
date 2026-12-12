@@ -150,12 +150,11 @@ const svg = `<?xml version="1.0" encoding="UTF-8"?>
   <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#f1e6d4"/></linearGradient>
   <linearGradient id="bay" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#356d8a"/><stop offset="1" stop-color="#7cb7c0"/></linearGradient>
   <clipPath id="mapClip"><rect x="${map.x}" y="${map.y}" width="${map.w}" height="${map.h}" rx="14"/></clipPath>
-  <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#2d1840" flood-opacity=".18"/></filter>
 </defs>
 <style>
-  text{font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif}.street-label{font-size:8px;font-weight:700;letter-spacing:1.4px;fill:#8e735e;text-anchor:middle;paint-order:stroke;stroke:#f7f0e4;stroke-width:2px}
-  .park-label{font-size:12px;font-weight:800;letter-spacing:2px;fill:#315b3d;text-anchor:middle;paint-order:stroke;stroke:#c9e1bb;stroke-width:3px}
-  .landmark-label{font-size:10px;font-weight:700;fill:#4c3b65;paint-order:stroke;stroke:#fff9ef;stroke-width:3px;stroke-linejoin:round}
+  text{font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif}.street-label{font-size:8px;font-weight:800;letter-spacing:1.4px;fill:#826953;text-anchor:middle}
+  .park-label{font-size:12px;font-weight:900;letter-spacing:2px;fill:#315b3d;text-anchor:middle}
+  .landmark-label{font-size:10px;font-weight:800;fill:#3e2f58}
   .marker{font-size:9px;font-weight:900;fill:#fff;text-anchor:middle}.directory{font-size:11px;font-weight:700;fill:#342149}
 </style>
 <rect width="${W}" height="${H}" fill="url(#paper)"/>
@@ -165,7 +164,8 @@ const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <text x="46" y="91" font-size="13" font-weight="700" fill="#6c557f" letter-spacing="4">A SIMPLIFIED SAN FRANCISCO</text>
 <text x="808" y="61" font-size="12" font-weight="800" fill="#2b1749" text-anchor="end">VISITOR’S MAP</text>
 <text x="808" y="83" font-size="10" font-weight="600" fill="#745f82" text-anchor="end">STREETS · SHOPS · HILLS · HAUNTS</text>
-<rect x="${map.x}" y="${map.y}" width="${map.w}" height="${map.h}" rx="14" fill="#f4eadb" stroke="#2b1749" stroke-width="3" filter="url(#shadow)"/>
+<rect x="${map.x + 3}" y="${map.y + 5}" width="${map.w}" height="${map.h}" rx="14" fill="#d9cfc1"/>
+<rect x="${map.x}" y="${map.y}" width="${map.w}" height="${map.h}" rx="14" fill="#f4eadb" stroke="#2b1749" stroke-width="3"/>
 <g clip-path="url(#mapClip)">
   <rect x="${map.x}" y="${map.y}" width="${map.w}" height="${map.h}" fill="#f7f0e4"/>
   <path d="${coastPath}" fill="url(#bay)"/>
