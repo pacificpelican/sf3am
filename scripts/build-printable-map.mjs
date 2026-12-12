@@ -102,6 +102,8 @@ const parksSvg = world.bigParks.map(p =>
 const lakesSvg = world.terrain.lakes.map(l =>
   `<ellipse cx="${f(sx(l.x))}" cy="${f(sy(l.z))}" rx="${f(l.rx / (b.maxX - b.minX) * map.w)}" ry="${f(l.rz / (b.maxZ - b.minZ) * map.h)}" fill="#69aeb8" opacity=".82"/>`
 ).join('');
+const coastPoints = world.terrain.coastNorth.map(([x, z]) => `${f(sx(x))},${f(sy(z))}`);
+const coastPath = `M${f(map.x)} ${f(map.y)}H${f(map.x + map.w)}L${[...coastPoints].reverse().join(' L')}Z`;
 
 const streetLabels = [
   ['Marina Blvd', 0, -1100], ['Lombard St', 250, axes.z[2]], ['California St', 520, axes.z[7]],
@@ -126,8 +128,9 @@ const mapLandmarks = [
 ];
 const landmarkSvg = mapLandmarks.map(([name, x, z, kind]) => {
   const color = kind === 'park' ? '#3e7651' : kind === 'bridge' ? '#c74e3f' : '#5a477f';
+  const textY = sy(z) < map.y + 12 ? sy(z) + 13 : sy(z) - 5;
   return `<g><circle cx="${f(sx(x))}" cy="${f(sy(z))}" r="${kind === 'park' ? 4 : 5}" fill="${color}" stroke="#fffaf0" stroke-width="2"/>
-  <text class="landmark-label" x="${f(sx(x) + 7)}" y="${f(sy(z) - 5)}">${esc(name)}</text></g>`;
+  <text class="landmark-label" x="${f(sx(x) + 7)}" y="${f(textY)}">${esc(name)}</text></g>`;
 }).join('');
 
 const markerSvg = featured.map((p, i) => `<g><circle cx="${f(sx(p.x))}" cy="${f(sy(p.z))}" r="9" fill="#ef6f35" stroke="#fffaf0" stroke-width="2.5"/>
@@ -165,8 +168,8 @@ const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <rect x="${map.x}" y="${map.y}" width="${map.w}" height="${map.h}" rx="14" fill="#f4eadb" stroke="#2b1749" stroke-width="3" filter="url(#shadow)"/>
 <g clip-path="url(#mapClip)">
   <rect x="${map.x}" y="${map.y}" width="${map.w}" height="${map.h}" fill="#f7f0e4"/>
-  <path d="M42 132H808V170C704 190 615 178 520 196C390 220 300 170 190 184C115 195 76 188 42 207Z" fill="url(#bay)"/>
-  <path d="M42 184C145 154 238 197 344 174C445 151 558 205 808 171" fill="none" stroke="#d7edf0" stroke-width="2" opacity=".7"/>
+  <path d="${coastPath}" fill="url(#bay)"/>
+  <polyline points="${coastPoints.join(' ')}" fill="none" stroke="#d7edf0" stroke-width="2" opacity=".75"/>
   ${parksSvg}${lakesSvg}${roadSvg}${specialSvg}${labelSvg}${landmarkSvg}${markerSvg}
   <g transform="translate(775 148)"><path d="M0 19L8 0L16 19L8 14Z" fill="#2b1749"/><text x="8" y="-4" font-size="10" font-weight="900" fill="#2b1749" text-anchor="middle">N</text></g>
 </g>
@@ -179,7 +182,7 @@ ${directorySvg}
 <text x="42" y="1068" font-size="14" font-weight="900" fill="#2b1749">An open-world game of foggy hills, Victorians and robotaxis.</text>
 <text x="808" y="1068" font-size="13" font-weight="900" fill="#ef6f35" text-anchor="end">AVAILABLE WINTER 2027 AT SF3AM.COM</text>
 <text x="42" y="1090" font-size="11" font-weight="700" fill="#6c557f">Walk, ride, race, shop, take photos, make friends, and explore after dark.</text>
-<a href="https://sf3am.com"><text x="808" y="1090" font-size="14" font-weight="900" fill="#2b1749" text-anchor="end">SF3AM.COM</text></a>
+<a href="https://danieljmckeown.com"><text x="808" y="1090" font-size="14" font-weight="900" fill="#2b1749" text-anchor="end">DANIELJMCKEOWN.COM</text></a>
 </svg>`;
 
 await mkdir(dirname(out), { recursive: true });
