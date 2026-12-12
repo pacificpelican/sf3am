@@ -10,6 +10,15 @@ import { allDishes, buyDish, openMenuModal } from '../noodle.js';
 
 const P2 = Math.PI / 2;
 
+function fitText(ctx, text, x, y, maxWidth, weight, size) {
+  ctx.font = `${weight} ${size}px "Trebuchet MS",system-ui,sans-serif`;
+  while (ctx.measureText(text).width > maxWidth && size > 10) {
+    size -= 1;
+    ctx.font = `${weight} ${size}px "Trebuchet MS",system-ui,sans-serif`;
+  }
+  ctx.fillText(text, x, y);
+}
+
 function orderMenu(ctl, intro) {
   const { base, specials } = allDishes();
   const latest = specials[0];
@@ -29,10 +38,8 @@ function makeSnakeBanner() {
   g.strokeStyle = '#f2c24a'; g.lineWidth = 6; g.strokeRect(5, 5, 502, 150);
   drawSnakeLogo(g, 82, 80, 54);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#f2c24a'; g.font = '800 40px "Trebuchet MS",system-ui,sans-serif';
-  g.fillText('KING OF SNAKE', 316, 62);
-  g.fillStyle = '#9ff0b8'; g.font = '700 22px "Trebuchet MS",system-ui,sans-serif';
-  g.fillText('NOODLE HOUSE · EST. VAN NESS', 316, 114);
+  g.fillStyle = '#f2c24a'; fitText(g, 'KING OF SNAKE', 316, 62, 350, 800, 40);
+  g.fillStyle = '#9ff0b8'; fitText(g, 'NOODLE HOUSE · EST. VAN NESS', 316, 114, 350, 700, 22);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }

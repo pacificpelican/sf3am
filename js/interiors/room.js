@@ -164,9 +164,15 @@ export function textSign(text, o = {}) {
   if (o.bg) { x.fillStyle = o.bg; const r = 10; x.beginPath(); x.moveTo(r, 0); x.arcTo(W, 0, W, H, r); x.arcTo(W, H, 0, H, r); x.arcTo(0, H, 0, 0, r); x.arcTo(0, 0, W, 0, r); x.fill(); if (o.border) { x.strokeStyle = o.border; x.lineWidth = 4; x.stroke(); } }
   x.textAlign = 'center'; x.textBaseline = 'middle';
   const lines = String(text).split('\n'); const fs = o.fs || Math.min(H / (lines.length + 0.4), W / (Math.max(...lines.map(l => l.length)) * 0.62));
-  x.font = `${o.weight || 800} ${fs}px ${o.font || "'Trebuchet MS',system-ui,sans-serif"}`;
+  let size = fs;
+  const font = () => `${o.weight || 800} ${size}px ${o.font || "'Trebuchet MS',system-ui,sans-serif"}`;
+  x.font = font();
+  while (Math.max(...lines.map(line => x.measureText(line).width)) > W - 16 && size > 8) {
+    size -= 1;
+    x.font = font();
+  }
   lines.forEach((ln, i) => {
-    const y = H / 2 + (i - (lines.length - 1) / 2) * fs * 1.1;
+    const y = H / 2 + (i - (lines.length - 1) / 2) * size * 1.1;
     if (o.glow) { x.shadowColor = o.glow; x.shadowBlur = 14; x.fillStyle = o.fg || '#fff'; x.fillText(ln, W / 2, y); x.fillText(ln, W / 2, y); x.shadowBlur = 0; } else { x.fillStyle = o.fg || '#fff'; x.fillText(ln, W / 2, y); }
   });
   return c;

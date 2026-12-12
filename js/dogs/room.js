@@ -17,8 +17,13 @@ function signTex(text, sub) {
   return canvasTex(1024, 256, (x, w, h) => {
     x.fillStyle = '#2d6a4f'; x.beginPath(); x.roundRect ? x.roundRect(8, 8, w - 16, h - 16, 40) : x.rect(8, 8, w - 16, h - 16); x.fill();
     x.strokeStyle = '#ffe27a'; x.lineWidth = 8; x.stroke();
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fbf3e6'; x.font = '800 92px "Segoe UI",system-ui,sans-serif'; x.fillText(text, w / 2 + 40, 100);
-    x.font = '600 46px "Segoe UI",system-ui,sans-serif'; x.fillStyle = '#ffe27a'; x.fillText(sub, w / 2 + 40, 187);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fbf3e6';
+    let titleSize = 92;
+    do { x.font = `800 ${titleSize}px "Segoe UI",system-ui,sans-serif`; } while (x.measureText(text).width > 760 && --titleSize > 36);
+    x.fillText(text, w / 2 + 40, 100);
+    let subSize = 46;
+    do { x.font = `600 ${subSize}px "Segoe UI",system-ui,sans-serif`; } while (x.measureText(sub).width > 760 && --subSize > 18);
+    x.fillStyle = '#ffe27a'; x.fillText(sub, w / 2 + 40, 187);
     paw(x, 110, 128, 56, '#ffb454');
   });
 }

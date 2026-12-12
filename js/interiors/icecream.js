@@ -24,13 +24,22 @@ function canvasTex(w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+function fitText(g, text, x, y, maxWidth, weight, size) {
+  g.font = `${weight} ${size}px "Trebuchet MS",system-ui,sans-serif`;
+  while (g.measureText(text).width > maxWidth && size > 10) {
+    size -= 1;
+    g.font = `${weight} ${size}px "Trebuchet MS",system-ui,sans-serif`;
+  }
+  g.fillText(text, x, y);
+}
+
 const drawBanner = (g, W, H) => {
   g.fillStyle = '#2a0f46'; g.fillRect(0, 0, W, H);
   g.strokeStyle = '#ffe36e'; g.lineWidth = 6; g.strokeRect(5, 5, W - 10, H - 10);
   drawCowLogo(g, 82, H / 2, 58);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#ffe36e'; g.font = '800 44px "Trebuchet MS",system-ui,sans-serif'; g.fillText('PSYCHEDELIC', 320, 62);
-  g.fillStyle = '#ff8fcf'; g.font = '700 24px "Trebuchet MS",system-ui,sans-serif'; g.fillText('ICE CREAM · HAIGHT ST · EST. 1967', 320, 114);
+  g.fillStyle = '#ffe36e'; fitText(g, 'PSYCHEDELIC', 320, 62, 350, 800, 44);
+  g.fillStyle = '#ff8fcf'; fitText(g, 'ICE CREAM · HAIGHT ST · EST. 1967', 320, 114, 350, 700, 24);
 };
 
 const drawSwirl = (g, W, H) => {

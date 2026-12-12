@@ -347,7 +347,7 @@ function addBuilding(mb, sb, b, atlas) {
       const dw = 1.4;
       door(dw, 2.4, style === 'pawn' ? 0xf2c230 : DOORS[Math.floor(seed * 7) % 7], 1);
       if (!(b.upper === 'japanese')) awning(b.w - 0.8, awn, y0 + 2.75, 1.4); else awning(b.w - 0.8, 0x2f3a44, y0 + 2.75, 1.4);
-      signBoard(Math.min(b.w - 1, 5.2), 0.95, y0 + 2.95, 0.12);
+      signBoard(Math.min(b.w - 1, 5.2), 0.95, y0 + 3.45, 0.12);
       if (b.upper === 'victorian' && nF > 1 && b.w > 9) {
         const bayL = (b.bayLat || ((b.seed * 7 | 0) % 2 ? 1 : -1)) * (hw - 2.3);
         bay([[bayL - 1.7, hd], [bayL - 0.85, hd + 0.9], [bayL + 0.85, hd + 0.9], [bayL + 1.7, hd]], y0 + fh + 0.1, top - 0.2, nF - 1, true, TILE.vict);
