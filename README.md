@@ -273,6 +273,7 @@ The next gaps are completion regressions (race abandonment and interior conversa
 
 ## Playthroughs and Audits
 - **[Audit review and consolidated priorities](docs/Audit_Review_2026-12-04.md)** — start here for what is implemented, partially addressed, still open, unverified or better deferred.
+- [Accessibility Audit](docs/Accessibility_Audit_2026-12-11.md) — keyboard, focus, zoom/reflow, screen-reader, motion, contrast, timing and input-access findings with an implementation plan.
 - [Observed Limitations and Test Gaps](docs/observed_limitations.md) — dated observations and tradeoffs, not a current bug list.
 - [Mobile and Small-Screen Audit](docs/Mobile_Audit.md) — historical portrait, landscape and tablet browser checks.
 - [December 2026 Playthrough and Replayability Audit](docs/Playthrough_2026-12-01.md) — historical presentation/gameplay findings, accelerated calendar testing and longer-term proposals.
