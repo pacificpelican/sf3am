@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:print-map": "node scripts/build-printable-map.mjs",
     "test": "npm run test:frontend && npm run test:php",
     "test:frontend": "node --test tests/js",
     "test:php": "php tests/php/run.php",
