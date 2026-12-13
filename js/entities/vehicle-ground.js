@@ -1,6 +1,6 @@
 import { clamp, damp } from '../core.js';
 
-const CARS = new Set(['sedan', 'taxi', 'hatch', 'suv', 'van', 'robotaxi', 'truck', 'bus', 'cart', 'racer', 'hotrod']);
+const CARS = new Set(['sedan', 'taxi', 'hatch', 'suv', 'van', 'robotaxi', 'pickup', 'truck', 'bus', 'cart', 'racer', 'hotrod']);
 
 export function followCrossSlope(v, world, height, dt) {
   if (!CARS.has(v.kind)) return height;

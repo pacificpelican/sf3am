@@ -1,4 +1,4 @@
-// Vehicles: cars, taxis, robotaxi, truck, bus, streetcar, bike, scooter, cart, racer, hotrod.
+// Vehicles: cars, taxis, robotaxi, pickup, truck, bus, streetcar, bike, scooter, cart, racer, hotrod.
 // Per vehicle: opaque paint mesh (vertex coloured, cached per colour), transparent glass, lamp meshes (per-instance
 // emissive materials), and one merged mesh per axle (spun via userData.wheels, steered via userData.steerWheels).
 import * as THREE from 'three';
@@ -7,7 +7,7 @@ import { Builder, mkRng, col, shade, mixCol, canvasTex, TAU } from './util.js';
 const PAINT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.32 });
 const GLASS = new THREE.MeshStandardMaterial({ color: 0x24323f, roughness: 0.08, metalness: 0.7, transparent: true, opacity: 0.58, depthWrite: false });
 const WHEEL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.25 });
-const DEF = { sedan: 0x7b3fd0, hatch: 0xff8a2a, suv: 0x2f5f6b, van: 0xd8d2c4, taxi: 0xf2b705, robotaxi: 0xf3f5f8, truck: 0xe6e0d2, bus: 0xf0eaf8, streetcar: 0xe9e0bb, bike: 0x2f9a58, scooter: 0xb9a3e3, cart: 0xf0e6d0, racer: 0x6b3fa0, hotrod: 0xff7a1c, skateboard: 0x6b3fa0 };
+const DEF = { sedan: 0x7b3fd0, hatch: 0xff8a2a, suv: 0x2f5f6b, van: 0xd8d2c4, taxi: 0xf2b705, robotaxi: 0xf3f5f8, pickup: 0x8a2a24, truck: 0xe6e0d2, bus: 0xf0eaf8, streetcar: 0xe9e0bb, bike: 0x2f9a58, scooter: 0xb9a3e3, cart: 0xf0e6d0, racer: 0x6b3fa0, hotrod: 0xff7a1c, skateboard: 0x6b3fa0 };
 const DEF2 = { taxi: 0x1c1822, robotaxi: 0x7fd3ff, truck: 0xff8a2a, bus: 0x6b3fa0, streetcar: 0x2f6d4f, racer: 0xff8a2a, hotrod: 0x7b3fd0, cart: 0x2f7f86, scooter: 0x2c2c3a, van: 0x6b3fa0, sedan: 0xf5f0e6, hatch: 0x1c1822, suv: 0xd9d9de };
 const TRIM = 0x1b1a20, CHROME = 0xd5d8e2, SEAT = 0x2a2630;
 
@@ -197,6 +197,37 @@ function buildVan(P, P2) {
   for (const sd of [1, -1]) box(tl, sd * 0.85, 0.95, -2.58, 0.2, 0.34, 0.05, 0xffffff, { ao: 0 });
   const axg = axle(0.36, 0.26, 0.86, { axle: true });
   return { paint: b.build(false), glass: gl.build(false), head: hd.build(false), tail: tl.build(false), axles: [{ geo: axg, z: 1.65, y: 0.36, steer: true }, { geo: axg, z: -1.55, y: 0.36 }] };
+}
+
+// full-size crew-cab pickup: tall hood, four-door cab, open bed with tailgate
+function buildPickup(P, P2) {
+  const b = new Builder(), gl = new Builder(), hd = new Builder(), tl = new Builder(), trim = TRIM;
+  // hood + cab lower body
+  rows(b, [[-1.25, .55, 1.25, 1.0, P], [2.45, .55, 1.25, 1.0, P], [2.8, .55, 1.2, .97, P], [2.95, .58, 1.1, .92, trim]], 12, { n: 3.6 });
+  // cab glass + roof
+  rows(gl, [[-1.22, 1.25, 1.9, .93], [0.25, 1.25, 1.9, .93], [0.6, 1.25, 1.62, .91], [0.85, 1.25, 1.3, .9]], 10, { n: 4 });
+  rows(b, [[-1.24, 1.86, 1.96, .95, P], [0.28, 1.86, 1.96, .95, P], [0.42, 1.82, 1.9, .92, P]], 10, { n: 4 });
+  for (const sd of [1, -1]) for (const z of [0.55, -0.35, -1.2]) box(b, sd * 0.92, 1.58, z, 0.06, 0.66, 0.1, P, { ao: 0.05 });
+  // bed: floor, sides, front wall, tailgate
+  box(b, 0, 0.72, -2.1, 1.96, 0.34, 1.7, P, { ao: 0.08 });
+  box(b, 0, 0.9, -2.1, 1.8, 0.04, 1.66, 0x2a2a30, { ao: 0.1 }); // bed liner
+  for (const sd of [1, -1]) { box(b, sd * 0.96, 1.1, -2.1, 0.08, 0.5, 1.72, P, { ao: 0.05 }); box(b, sd * 0.96, 1.37, -2.1, 0.11, 0.04, 1.72, trim, { ao: 0 }); }
+  box(b, 0, 1.1, -1.27, 1.9, 0.5, 0.06, P);
+  box(b, 0, 1.0, -2.94, 1.9, 0.7, 0.07, P);
+  box(b, 0, 0.5, 0, 1.7, 0.18, 5.6, trim, { ao: 0.1 }); // frame
+  // chrome bumpers, big grille, step bars
+  box(b, 0, 0.6, 2.98, 2.0, 0.24, 0.16, CHROME); box(b, 0, 0.55, -3.0, 2.0, 0.2, 0.14, CHROME);
+  box(b, 0, 0.92, 2.96, 1.3, 0.42, 0.05, 0x2a2a32, { ao: 0 });
+  for (const y of [0.82, 1.02]) box(b, 0, y, 2.985, 1.3, 0.04, 0.02, CHROME, { ao: 0 });
+  for (const sd of [1, -1]) box(b, sd * 1.04, 0.5, -0.3, 0.16, 0.05, 1.7, trim, { ao: 0 });
+  for (const sd of [1, -1]) box(b, sd * 1.02, 1.42, 0.62, 0.14, 0.12, 0.08, trim, { ao: 0 }); // mirrors
+  seatBlock(b, 0.45, 0.75, -0.05); seatBlock(b, -0.45, 0.75, -0.05); seatBlock(b, 0, 0.75, -0.95, 0.95);
+  box(b, 0, 1.2, 0.72, 1.6, 0.2, 0.3, SEAT); // dash
+  b.torus([0.45, 1.3, 0.45], 0.18, 0.02, 0x1b1a20, 0, { rs: 4, ts: 10, r: [1.1, 0, 0], ao: 0 });
+  lampPair(hd, [0.8, 1.02, 2.94], 0.16, 0.7, 0.4);
+  for (const sd of [1, -1]) box(tl, sd * 0.93, 1.05, -2.99, 0.1, 0.38, 0.04, 0xffffff, { ao: 0 });
+  const axg = axle(0.42, 0.3, 0.9, { axle: true });
+  return { paint: b.build(false), glass: gl.build(false), head: hd.build(false), tail: tl.build(false), axles: [{ geo: axg, z: 1.95, y: 0.42, steer: true }, { geo: axg, z: -2.05, y: 0.42 }] };
 }
 
 function buildTruck(P, P2) {
@@ -432,6 +463,7 @@ const SPEC = {
   suv: { w: 1.95, l: 4.8, h: 1.9, wr: 0.39, seats: [[0.45, 0.62, 0.15], [-0.45, 0.62, 0.15], [0.45, 0.62, -0.85], [-0.45, 0.62, -0.85]], plateY: 0.8, plateZ: -2.41 },
   robotaxi: { w: 1.95, l: 4.4, h: 1.7, wr: 0.33, seats: [[0.42, 0.5, 0.0], [-0.42, 0.5, 0.0], [0.4, 0.5, -0.95], [-0.4, 0.5, -0.95]], plateY: 0.62, plateZ: -2.2 },
   van: { w: 2.0, l: 5.2, h: 2.15, wr: 0.36, seats: [[0.5, 0.62, 0.9], [-0.5, 0.62, 0.9], [0.5, 0.62, -0.3], [-0.5, 0.62, -0.3]], plateY: 0.8, plateZ: -2.61 },
+  pickup: { w: 2.1, l: 6.0, h: 1.96, wr: 0.42, seats: [[0.45, 0.75, -0.05], [-0.45, 0.75, -0.05], [0.45, 0.75, -0.95], [-0.45, 0.75, -0.95]], plateY: 0.8, plateZ: -3.0 },
   truck: { w: 2.4, l: 8.0, h: 3.2, wr: 0.46, seats: [[0.45, 1.0, 1.6], [-0.45, 1.0, 1.6]], plateY: 0.9, plateZ: -4.33 },
   bus: { w: 2.55, l: 11, h: 3.3, wr: 0.5, seats: [[0.7, 1.0, 4.5], [0.8, 1.0, 2.0], [-0.8, 1.0, 2.0], [0.8, 1.0, 0.5], [-0.8, 1.0, 0.5], [0.8, 1.0, -1.0], [-0.8, 1.0, -1.0], [0.8, 1.0, -2.5], [-0.8, 1.0, -2.5]], plateY: 1.2, plateZ: -5.52 },
   streetcar: { w: 2.7, l: 14.4, h: 3.7, wr: 0.42, seats: [[0, 0.95, 6.1], [0.8, 1.15, -3.6], [-0.8, 1.15, -3.6], [0.8, 1.15, -1.8], [-0.8, 1.15, -1.8], [0.8, 1.15, 0], [-0.8, 1.15, 0], [0.8, 1.15, 1.8], [-0.8, 1.15, 1.8], [0.8, 1.15, 3.6], [-0.8, 1.15, 3.6]], wireY: 6.3 },
@@ -464,6 +496,7 @@ export function makeVehicle(kind, opts = {}) {
       case 'suv': return cachedParts('suv', P, P2, (a, b) => buildCar('suv', 'suv', a, b));
       case 'robotaxi': return cachedParts('robotaxi', P, P2, buildRobo);
       case 'van': return cachedParts('van', P, P2, buildVan);
+      case 'pickup': return cachedParts('pickup', P, P2, buildPickup);
       case 'truck': return cachedParts('truck', P, P2, buildTruck);
       case 'bus': return cachedParts('bus', P, P2, buildBus);
       case 'streetcar': return cachedParts('streetcar', P, P2, buildStreetcar);

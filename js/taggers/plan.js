@@ -10,7 +10,7 @@ export const BASE_POINTS = 100;
 export const PHOTO_TAGGERS_POINTS = 100;
 export const CRACKER_POINTS = 100;
 
-const CAR_KINDS = new Set(['sedan', 'hatch', 'suv', 'van', 'taxi', 'robotaxi', 'truck', 'racer', 'hotrod']);
+const CAR_KINDS = new Set(['sedan', 'hatch', 'suv', 'van', 'taxi', 'robotaxi', 'pickup', 'truck', 'racer', 'hotrod']);
 
 export const TAGGER_SPECS = [
   {

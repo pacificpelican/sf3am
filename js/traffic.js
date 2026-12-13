@@ -21,6 +21,7 @@ const DEFS = {
   suv: { maxSpeed: 23, accel: 8.5, brake: 17, turn: 1.8, reverse: 6, len: 4.8, radius: 1.55, wheelR: 0.39 },
   van: { maxSpeed: 21, accel: 7, brake: 16, turn: 1.6, reverse: 5, len: 5.2, radius: 1.6, wheelR: 0.36 },
   robotaxi: { maxSpeed: 22, accel: 8, brake: 17, turn: 1.9, reverse: 5, len: 4.4, radius: 1.5, wheelR: 0.33 },
+  pickup: { maxSpeed: 23, accel: 8, brake: 16, turn: 1.6, reverse: 5, len: 6.0, radius: 1.65, wheelR: 0.42 },
   truck: { maxSpeed: 18, accel: 5, brake: 14, turn: 1.3, reverse: 4, len: 8, radius: 2.0, wheelR: 0.46 },
   bus: { maxSpeed: 17, accel: 4.5, brake: 13, turn: 1.2, reverse: 4, len: 11, radius: 2.4, wheelR: 0.5 },
   scooter: { maxSpeed: 16, accel: 7, brake: 14, turn: 2.8, reverse: 2, len: 1.8, radius: 0.8, wheelR: 0.21 },
@@ -30,7 +31,7 @@ const DEFS = {
   cart: { maxSpeed: 12, accel: 5, brake: 10, turn: 2.2, reverse: 3, len: 2.4, radius: 1.1, wheelR: 0.26 },
   streetcar: { maxSpeed: 9, accel: 1.2, brake: 1.6, turn: 0, reverse: 0, len: 14.4, radius: 3, wheelR: 0.42 },
 };
-const BODY_R = { sedan: 1.0, taxi: 1.0, hatch: 0.95, suv: 1.05, van: 1.1, robotaxi: 1.05, truck: 1.3, bus: 1.35 };
+const BODY_R = { sedan: 1.0, taxi: 1.0, hatch: 0.95, suv: 1.05, van: 1.1, robotaxi: 1.05, pickup: 1.15, truck: 1.3, bus: 1.35 };
 const PALETTE = [0x7b3fd0, 0xff8a2a, 0x2f5f6b, 0xd8d2c4, 0x3a3a48, 0x8a8f9c, 0x5b7fb5, 0xe8e4dc, 0xb9a3e3, 0x2f7f86, 0x9a3b2a, 0x1f1b26];
 const PARK_KINDS = ['sedan', 'sedan', 'sedan', 'hatch', 'hatch', 'suv', 'suv', 'van'];
 const rnd = Math.random;
@@ -362,7 +363,7 @@ function pickNext(c) {
     const opts = []; let tot = 0;
     for (const eid of list) {
       const o = edges[eid]; if (o === e && list.length > 1) continue;
-      if (o.type === 'alley' && (c.kind === 'bus' || c.kind === 'truck' || c.kind === 'van')) continue;
+      if (o.type === 'alley' && (c.kind === 'bus' || c.kind === 'truck' || c.kind === 'van' || c.kind === 'pickup')) continue;
       const dir = o.a === node ? 1 : -1, dot = o.dx * dir * c.ux + o.dz * dir * c.uz;
       let w = dot > 0.8 ? 0.55 : dot > -0.3 ? 0.35 : 0.1;
       if (o.type === 'alley') w *= 0.25;
@@ -900,7 +901,7 @@ function pickKind(e) {
   const r = rnd();
   if (e.type === 'alley') return r < 0.6 ? 'hatch' : 'sedan';
   const big = e.width >= 13;
-  if (r < 0.3) return 'sedan'; if (r < 0.46) return 'suv'; if (r < 0.58) return 'hatch';
+  if (r < 0.27) return 'sedan'; if (r < 0.3) return 'pickup'; if (r < 0.46) return 'suv'; if (r < 0.58) return 'hatch';
   if (r < 0.7) return 'robotaxi'; if (r < 0.78) return 'taxi'; if (r < 0.86) return 'van';
   if (r < 0.9 && big) return 'bus'; if (r < 0.93) return 'truck'; if (r < 0.96) return 'scooter'; if (r < 0.98) return 'bike';
   return 'sedan';
