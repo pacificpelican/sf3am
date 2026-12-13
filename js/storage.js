@@ -9,7 +9,10 @@ export const storage = {
   php: false, phpVersion: '', driver: 'Browser (localStorage/IndexedDB)', session: 'Browser', aiTier: 'Fallback Mode', aiModel: null,
   user: null,           // logged-in username or null (guest = "Player 1")
   lastSaved: 0,
+  accountPending: false,
+  authenticating: false,
 };
+let accountVersion = 0;
 
 async function jfetch(url, opts = {}, timeout = 4000) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeout);
@@ -96,14 +99,33 @@ export async function probe() {
 }
 
 // ---- accounts -----------------------------------------------------------------------
-export async function register(username, password) {
+async function authenticate(fn, username, password) {
+  if (storage.authenticating) return { ok: false, error: 'Sign-in is already in progress. Please wait.' };
+  const pending = storage.accountPending;
+  storage.authenticating = true;
+  storage.accountPending = true;
+  accountVersion++;
+  let succeeded = false;
+  try {
+    const r = await fn(username, password);
+    succeeded = r.ok;
+    return r;
+  } finally {
+    storage.authenticating = false;
+    if (!succeeded) storage.accountPending = pending;
+  }
+}
+export const register = (username, password) => authenticate(registerAccount, username, password);
+export const login = (username, password) => authenticate(loginAccount, username, password);
+
+async function registerAccount(username, password) {
   username = (username || '').trim();
   if (!validName(username)) return { ok: false, error: 'Username must be 3–24 letters, numbers, spaces, - or _.' };
   if ((password || '').length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
   if (storage.php) {
     const r = await post('auth.php', { action: 'register', username, password });
     if (r && r.ok) { storage.user = r.username || username; bus.emit('auth', storage.user); return { ok: true }; }
-    if (r) return { ok: false, error: r.error || 'Registration failed.' };
+    return { ok: false, error: r?.error || 'Server registration unavailable. Please retry.' };
   }
   const users = getUsers();
   if (users[username]) return { ok: false, error: 'That username is taken on this device.' };
@@ -113,12 +135,12 @@ export async function register(username, password) {
   storage.user = username; bus.emit('auth', username);
   return { ok: true };
 }
-export async function login(username, password) {
+async function loginAccount(username, password) {
   username = (username || '').trim();
   if (storage.php) {
     const r = await post('auth.php', { action: 'login', username, password });
     if (r && r.ok) { storage.user = r.username || username; bus.emit('auth', storage.user); return { ok: true }; }
-    if (r) return { ok: false, error: r.error || 'Login failed.' };
+    return { ok: false, error: r?.error || 'Server login unavailable. Please retry.' };
   }
   const u = getUsers()[username];
   if (!u || (await sha(u.salt + password)) !== u.hash) return { ok: false, error: 'Wrong username or password.' };
@@ -131,6 +153,7 @@ export async function logout() {
     if (!r?.ok) return { ok: false, error: r?.error || 'Server logout unavailable. Please retry.' };
   }
   try { localStorage.removeItem(LS + 'session'); } catch { /* ignore */ }
+  accountVersion++; storage.accountPending = false;
   storage.user = null; bus.emit('auth', null);
   return { ok: true };
 }
@@ -146,6 +169,7 @@ export async function deleteAccount(password) {
   }
   await kvDel('save:' + name); // purge local copies too
   try { localStorage.removeItem(LS + 'session'); } catch { /* ignore */ }
+  accountVersion++; storage.accountPending = false;
   storage.user = null; bus.emit('auth', null);
   return { ok: true };
 }
@@ -165,9 +189,13 @@ export function snapshotState(state) {
   return fix(JSON.parse(JSON.stringify(state)));
 }
 export async function saveGame(state) {
+  const blocked = () => ({ ok: false, server: false, blocked: true, error: 'Saving paused until your account save is loaded. Open Settings > Account to retry or log out.' });
+  if (storage.accountPending) return blocked();
+  const version = accountVersion, key = saveKey();
   const snapshot = snapshotState(state);
   snapshot.savedAt = Date.now();
-  await kvSet(saveKey(), snapshot);
+  await kvSet(key, snapshot);
+  if (storage.accountPending || version !== accountVersion) return blocked();
   let server = false;
   let error;
   if (storage.php && storage.user) {
@@ -193,6 +221,19 @@ export async function loadGame() {
     return newestSave(r && r.ok ? r.state : null, local);
   }
   return local;
+}
+export async function loadAccountSave() {
+  if (storage.authenticating) return { ok: false, error: 'Sign-in is still in progress. Please wait.' };
+  const version = accountVersion;
+  let server = null;
+  if (storage.php && storage.user) {
+    const r = await post('save.php', { action: 'load' }, 6000);
+    if (!r?.ok) return { ok: false, error: r?.error || 'Could not load your account save. Please retry.' };
+    server = r.state;
+  }
+  const local = await kvGet(saveKey());
+  if (version !== accountVersion) return { ok: false, error: 'Account changed while loading. Please retry.' };
+  return { ok: true, state: newestSave(server, local) };
 }
 export async function checkServerSave() {
   if (!storage.php || !storage.user) return { ok: true, exists: false };

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.matchMedia = () => ({ matches: false });
-const { newestSave, saveGame, loadGame, hasSave, deleteLocalSave, storage, snapshotState } = await import('../../js/storage.js');
+const { newestSave, saveGame, loadGame, loadAccountSave, login, logout, hasSave, deleteLocalSave, storage, snapshotState } = await import('../../js/storage.js');
 
 test('save snapshots replace emoji halves left by truncated text so PHP accepts the JSON', () => {
   const half = 'Great tacos 🌮'.slice(0, 13);
@@ -105,6 +105,58 @@ test('server save rejection reports JSON and proxy HTTP errors without losing th
     storage.user = null;
     globalThis.fetch = originalFetch;
     console.warn = originalWarn;
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else delete globalThis.localStorage;
+  }
+});
+
+test('account handoff stays blocked through login and a failed server lookup, even with a local save', async () => {
+  const entries = new Map([['sf3am:save:Save Test', JSON.stringify({ savedAt: 100, player: { money: 321 } })]]);
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const originalFetch = globalThis.fetch;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: key => entries.get(key) ?? null,
+      setItem: (key, value) => entries.set(key, value),
+      removeItem: key => entries.delete(key),
+    },
+  });
+  storage.php = true;
+  let releaseLogin;
+  const requests = [];
+  const gate = new Promise(resolve => { releaseLogin = resolve; });
+  globalThis.fetch = async (url, opts) => {
+    const { action } = JSON.parse(opts.body);
+    requests.push(action);
+    if (action === 'login') {
+      await gate;
+      return new Response(JSON.stringify({ ok: true, username: 'Save Test' }));
+    }
+    return new Response(JSON.stringify({ ok: false, error: 'Unavailable' }));
+  };
+  try {
+    const signingIn = login('Save Test', 'test-password');
+    assert.equal((await saveGame({ player: { money: 250 } })).blocked, true);
+    assert.equal((await loadAccountSave()).ok, false);
+    assert.equal(storage.accountPending, true);
+    releaseLogin();
+    assert.equal((await signingIn).ok, true);
+    assert.deepEqual(await loadAccountSave(), { ok: false, error: 'Unavailable' });
+    assert.equal((await saveGame({ player: { money: 250 } })).blocked, true);
+    assert.deepEqual(requests, ['login', 'load']);
+    assert.equal(JSON.parse(entries.get('sf3am:save:Save Test')).player.money, 321);
+    globalThis.fetch = async () => new Response(JSON.stringify({ ok: true, state: { savedAt: 200, player: { money: 4321 } } }));
+    assert.equal((await loadAccountSave()).state.player.money, 4321);
+    assert.equal(storage.accountPending, true);
+    await logout();
+    assert.equal(storage.accountPending, false);
+  } finally {
+    storage.php = false;
+    storage.user = null;
+    storage.accountPending = false;
+    storage.authenticating = false;
+    globalThis.fetch = originalFetch;
     if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
     else delete globalThis.localStorage;
   }

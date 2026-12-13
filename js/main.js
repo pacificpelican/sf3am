@@ -6,7 +6,7 @@ import { initInput, pollInput, input } from './input.js';
 import { initPhone, openPhone, closePhone, phoneOpen, phoneBlocksGame } from './phoneshell.js';
 import { openSettings, openSettingsInfo, takeScreenshot } from './settings.js';
 import { toast, openModal, modalOpen, closeModal, dialogueOpen, closeDialogue, updateHud, setBadge } from './ui.js';
-import { storage, probe, saveGame, loadGame, hasSave, checkServerSave, logout } from './storage.js';
+import { storage, probe, saveGame, loadGame, loadAccountSave, hasSave, checkServerSave, logout } from './storage.js';
 import { audio } from './audio.js';
 import { initPlayer, updatePlayer, updateCamera, titleCamera, player } from './player.js';
 import { pointAndShootOpen, closePointAndShoot } from './apps/camera.js';
@@ -46,13 +46,30 @@ G.actions = {
     s.clock.hour = G.clock.hour; s.clock.day = G.clock.day;
     bus.emit('state:saving', s);
     const r = await saveGame(s);
-    if (r.error) toast(`Server save failed: ${r.error} Browser save attempted; stay on this device and retry.`);
+    if (r.blocked) { if (!silent) toast(r.error); }
+    else if (r.error) toast(`Server save failed: ${r.error} Browser save attempted; stay on this device and retry.`);
     else if (!silent) toast(r.server ? 'Game saved (server + browser).' : 'Game saved.');
     return r;
   },
   async load() {
+    if (storage.accountPending) {
+      const r = await G.actions.loadAccount();
+      return r.ok && !!r.state;
+    }
     const st = await loadGame(); if (!st) return false;
     applyState(st); return true;
+  },
+  async loadAccount() {
+    const r = await loadAccountSave();
+    if (!r.ok) { toast(r.error + ' Saving is paused; retry in Settings > Account or log out.'); return r; }
+    if (r.state) applyState(r.state);
+    storage.accountPending = false;
+    storage.lastSaved = r.state?.savedAt || 0;
+    bus.emit('account:changed');
+    $('#title-continue').classList.toggle('hidden', !r.state);
+    $('#title-name').value = storage.user || '';
+    toast(r.state ? 'Account saved game loaded.' : 'No account save found. Your current game will be saved to this account.');
+    return r;
   },
   async reset() {
     G.state = defaultState(); G.state.player.name = storage.user || 'Player 1';
@@ -185,6 +202,7 @@ async function startGame(cont, { replace = false, guest = false } = {}) {
   buttons.forEach(b => { b.disabled = true; });
   audio.init(); audio.resume();
   try {
+    if (storage.accountPending && !(await G.actions.loadAccount()).ok) return;
     if (guest) {
       const r = await logout();
       if (!r.ok) { toast(r.error); return; }

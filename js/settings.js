@@ -136,12 +136,25 @@ const TAB_RENDER = {
       const u = field('Username', { autocomplete: 'username', maxlength: 24 });
       const p = field('Password (6+ characters)', { type: 'password', autocomplete: 'current-password' });
       const go = async fn => {
+        const buttons = [...b.querySelectorAll('button')];
+        buttons.forEach(button => { button.disabled = true; });
         msg.textContent = '…';
-        const r = await fn($('input', u).value, $('input', p).value);
-        if (r.ok) { toast('Welcome, ' + storage.user + '!'); bus.emit('account:changed'); refresh(); } else msg.textContent = r.error;
+        try {
+          const r = await fn($('input', u).value, $('input', p).value);
+          if (r.ok) { await G.actions.loadAccount(); refresh(); } else msg.textContent = r.error;
+        } finally {
+          buttons.forEach(button => { button.disabled = false; });
+        }
       };
-      b.append(u, p, el('div', { class: 'row' }, el('button', { class: 'btn primary', onclick: () => go(login) }, 'Log in'), el('button', { class: 'btn', onclick: () => go(register) }, 'Register')), msg);
+      b.append(u, p, el('p', { class: 'fine' }, 'Signing in automatically loads your account save, replacing the game currently on screen. Saving is paused until the account save has been checked.'),
+        el('div', { class: 'row' }, el('button', { class: 'btn primary', onclick: () => go(login) }, 'Log in'), el('button', { class: 'btn', onclick: () => go(register) }, 'Register')), msg);
     } else {
+      if (storage.accountPending) b.append(el('div', { class: 'card' },
+        el('p', {}, 'Your account save has not loaded. All saving is paused to protect it. Retry loading, or log out to keep playing this game as a guest.'),
+        el('button', { class: 'btn primary', onclick: async e => {
+          e.currentTarget.disabled = true;
+          await G.actions.loadAccount(); refresh();
+        } }, 'Retry loading account save')));
       b.append(el('button', { class: 'btn', onclick: async () => { const r = await logout(); if (!r.ok) { toast(r.error); return; } bus.emit('account:changed'); toast('Logged out.'); refresh(); } }, 'Log out'),
         el('button', { class: 'btn danger', onclick: deleteFlow }, 'Delete account & data…'));
     }
