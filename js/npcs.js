@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { G, bus, clamp, damp, hashStr, clockStr, money } from './core.js';
 import { say } from './ui.js';
 import { ai } from './ai.js';
+import { OFFER_LINES } from './phonenumbers.js';
 import { h3, stream, Grid, turnToward, wrapAng, d2p, inView, TAU } from './entities/common.js';
 
 export const list = [];           // spawned NPCs (records with a mesh)
@@ -979,12 +980,6 @@ function showMenu(n, ctl, text, isAi) {
 }
 
 // After a long chat, some people offer to swap numbers; they then show up in the Messages app.
-const OFFER_LINES = [
-  'This has been fun — want to swap numbers?',
-  'You\'re easy to talk to. Give me your number and we can keep in touch?',
-  'We should stay in touch. Swap numbers?',
-  'Hey, let\'s trade numbers. I\'ll tell you when something good is happening.',
-];
 function maybeOfferNumber(n) {
   const apps = G.mods && G.mods.apps;
   if (!apps || !apps.canOfferContact || !n.profile || n.role === 'karen') return null;

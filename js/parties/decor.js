@@ -209,7 +209,7 @@ export function decorate(rec, p, o) {
     const s = fp.spot(rnd, 0.6) || { x: 0, z: 0 };
     fp.claim(s.x, s.z, 0.9);
     people.push(addPerson(ctx, room, {
-      ...o.host, x: s.x, z: s.z, rot: Math.atan2(rec.spawn.x - s.x, rec.spawn.z - s.z), turn: 1.4, portrait: '🎉', tag: 'Host · ' + p.themeName,
+      ...o.host, npcId: o.host.id, x: s.x, z: s.z, rot: Math.atan2(rec.spawn.x - s.x, rec.spawn.z - s.z), turn: 1.4, portrait: '🎉', tag: 'Host · ' + p.themeName,
       greet: () => { o.onTalk?.(o.host.id); return o.host.partyGreet; },
     }));
   }
@@ -222,7 +222,7 @@ export function decorate(rec, p, o) {
     const pose = rnd.next() < dancing ? 'dance' : rnd.chance(0.5) ? 'talk' : 'stand';
     if (def) {
       people.push(addPerson(ctx, room, {
-        name: def.name, title: def.title, x: s.x, z: s.z, rot: s.rot, pose, look: def.look, portrait: '🙂', turn: 0.8,
+        name: def.name, title: def.title, npcId: def.id, x: s.x, z: s.z, rot: s.rot, pose, look: def.look, portrait: '🙂', turn: 0.8,
         persona: (def.persona || '') + ` You are at a party: ${p.themeName}.`, lines: [...(def.lines || []).slice(0, 2), ...lines].filter(Boolean),
         greet: () => { o.onTalk?.(def.id); return def.partyGreet; },
       }));
@@ -259,6 +259,7 @@ export function decorate(rec, p, o) {
   };
   rec.dispose = () => {
     stopMusic(0.8);
+    if (G.player) { G.player.dancing = false; G.player.danceRate = 1; }
     try { disposeArt?.(); } catch { /* ignore */ }
     ban.geometry.dispose(); ban.material.map?.dispose(); ban.material.dispose();
     prevDispose?.();

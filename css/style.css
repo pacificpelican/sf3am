@@ -69,6 +69,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .act i{font-style:normal;font-size:22px}.act b{font-size:11px;margin-top:-2px;opacity:.75}
 .act:active,.act.on{transform:scale(.92);background:radial-gradient(circle at 30% 25%,#ffe2b8,#ff9f45 60%,#c55a00)}
 .a-top{left:52px;top:0}.a-right{right:0;top:52px}.a-bottom{left:52px;bottom:0}.a-left{left:0;top:52px}
+.a-dance{left:0;top:0;width:44px;height:44px;font-size:16px;border-width:1px}.a-dance i{font-size:16px}.a-dance b{font-size:9px}
 #sprint-wrap{position:absolute;left:calc(176px + var(--safe-l));bottom:calc(24px + var(--safe-b));pointer-events:auto}
 #btn-run{background:var(--glass);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 14px;font-weight:800;font-size:12px;letter-spacing:1px}
 #btn-run.on{background:var(--orange);color:#1b1033}

@@ -13,7 +13,7 @@ export const input = {
   keys: new Set(),
 };
 
-const KEYMAP = { '/': 'talk', '.': 'act', ',': 'stop', "'": 'bag' };
+const KEYMAP = { '/': 'talk', '.': 'act', ',': 'stop', "'": 'bag', ';': 'dance' };
 // Number pad as an 8-way pad, matched by physical key so it works with NumLock on or off.
 const NUMPAD = { Numpad7: [-1, 1], Numpad8: [0, 1], Numpad9: [1, 1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad1: [-1, -1], Numpad2: [0, -1], Numpad3: [1, -1] };
 const numpadHeld = new Set();

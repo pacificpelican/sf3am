@@ -2,6 +2,7 @@
 import { G, damp, angDiff, rng, hashStr } from '../core.js';
 import { say } from '../ui.js';
 import { ai } from '../ai.js';
+import { OFFER_LINES, NO_FAKE_NUMBERS, asksForNumber, declineNumber, swapNumbers } from '../phonenumbers.js';
 
 const GENERIC = [
   'Fog\'s thick today, isn\'t it?', 'Can\'t complain. Well, I can, but nobody pays me to.', 'You look like someone who knows where the good coffee is.',
@@ -46,9 +47,26 @@ export function updatePersons(list, dt) {
 function menuFor(rec) {
   const d = rec.def;
   const base = d.menu ? d.menu(rec) : [];
-  return [...base, { label: 'Chat', keep: true, fn: ctl => ctl.set(pick(d.lines || GENERIC), menuFor(rec)) }, { label: 'Bye' }];
+  const swap = rec.offered && canSwap(rec) ? [{ label: '📱 Swap numbers', keep: true, fn: ctl => ctl.set(swapWith(rec), menuFor(rec)) }] : [];
+  return [...swap, ...base, { label: 'Chat', keep: true, fn: ctl => { const line = pick(d.lines || GENERIC); ctl.set(withOffer(rec, line), menuFor(rec)); } }, { label: 'Bye' }];
 }
 const pick = (a) => a[Math.floor(rng.next() * a.length) % a.length];
+
+// Only people backed by a named NPC (o.npcId) have a phone number to give; everyone else politely declines.
+const npcOf = (rec) => (rec.def.npcId && G.mods.npcs?.byId?.(rec.def.npcId)) || null;
+const canSwap = (rec) => !!npcOf(rec) && !!G.mods.apps?.canOfferContact?.(rec.def.npcId);
+function swapWith(rec) {
+  const n = npcOf(rec);
+  rec.offered = false;
+  return n ? swapNumbers(G.mods.npcs.contactInfo(n)) : declineNumber();
+}
+/** After a few exchanges a named NPC may offer their number (at most twice per visit). */
+function withOffer(rec, line) {
+  rec.turns = (rec.turns || 0) + 1;
+  if (rec.offered || rec.turns < 3 || (rec.offerTries || 0) >= 2 || !canSwap(rec) || rng.next() > 0.6) return line;
+  rec.offered = true; rec.offerTries = (rec.offerTries || 0) + 1;
+  return `${line} ${pick(OFFER_LINES)}`;
+}
 
 export function converse(rec, text) {
   const d = rec.def;
@@ -61,12 +79,13 @@ export function converse(rec, text) {
 
 async function reply(rec, text, ctl) {
   const d = rec.def, low = text.toLowerCase();
+  if (asksForNumber(text)) { ctl.set(swapWith(rec), menuFor(rec)); return; }
   let out = null, viaAi = false;
   if (d.topics) for (const k in d.topics) if (new RegExp(k, 'i').test(low)) { const v = d.topics[k]; out = typeof v === 'function' ? v(rec) : Array.isArray(v) ? pick(v) : v; break; }
   if (!out && ai.available) {
     ctl.set('…', [{ label: '…', keep: true, fn: () => {} }]);
     rec.hist.push({ role: 'user', content: text });
-    const sys = `You are ${d.name}, ${d.title || 'a local'} in San Francisco. ${d.persona || ''} Reply in character in at most 2 short sentences (35 words), no emojis, no stage directions. It is ${Math.floor(G.clock.hour)}:00 on day ${G.clock.day}.`;
+    const sys = `You are ${d.name}, ${d.title || 'a local'} in San Francisco. ${d.persona || ''} Reply in character in at most 2 short sentences (35 words), no emojis, no stage directions. ${NO_FAKE_NUMBERS} It is ${Math.floor(G.clock.hour)}:00 on day ${G.clock.day}.`;
     const r = await ai.chat({ system: sys, messages: rec.hist.slice(-6), max_tokens: 70 });
     if (r && r.text) { out = r.text.replace(/^["']|["']$/g, ''); viaAi = true; rec.hist.push({ role: 'assistant', content: out }); }
   }
@@ -76,5 +95,5 @@ async function reply(rec, text, ctl) {
     else if (/weather|rain|fog/.test(low)) out = G.weather && G.weather.rain > 0.3 ? 'Wet one. Perfect for staying in.' : 'Fog comes and goes. That\'s the deal with this city.';
     else out = pick(d.lines || GENERIC);
   }
-  ctl.set(out, menuFor(rec), { ai: viaAi });
+  ctl.set(withOffer(rec, out), menuFor(rec), { ai: viaAi });
 }

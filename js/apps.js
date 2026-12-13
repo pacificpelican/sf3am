@@ -30,6 +30,7 @@ import { renderDeveloper, closeDeveloper, updateDeveloper, isConnected as develo
 import { initSales, resetSales } from './apps/salesdesk.js';
 import { initStore, isInstalled, develop as developApp } from './apps/appstore.js';
 import { openPointAndShoot } from './apps/camera.js';
+import { danceVenue, toggleDance } from './player.js';
 
 export const arActive = isWearing;
 export { removeHeadset, developApp };
@@ -62,6 +63,10 @@ export async function init() {
   registerApp({ id: 'cars', name: 'Car Rental', icon: '🚗', color: '#4b2188', render: renderCars });
   registerApp({ id: 'map', name: 'Map', icon: '🗺', color: '#2f6d8f', render: (root, api) => { mapStop = renderMap(root, api) || null; }, onClose() { if (mapStop) { mapStop(); mapStop = null; } } });
   registerApp({ id: 'camera', name: 'Camera', icon: '📷', color: '#5a4a8f', render: renderCamera });
+  registerApp({ id: 'dance', name: 'Dance', icon: '💃', color: '#b5367a', hidden: () => !danceVenue(), render(root) {
+    root.append(el('p', { class: 'fine', style: 'text-align:center;margin-top:40px' }, 'One moment…'));
+    setTimeout(() => { closePhone(); toggleDance(); }, 60);
+  } });
   registerApp({ id: 'news', name: 'News', icon: '📰', color: '#ff8a2b', badge: unread, render: renderNews, onClose: onNewsClose });
   registerApp({ id: 'cracker', name: 'Cracker', icon: '⌗', color: '#1d3b2a', hidden: () => !G.state.flags.crackerOwned, render: renderCracker });
   registerApp({ id: 'messages', name: 'Messages', icon: '💬', color: '#3a8f5a', badge: unreadMsgs, render: renderMessages });

@@ -10,6 +10,7 @@ const WALK = 4, RUN = 7.2;
 const _col = { x: 0, z: 0 };
 const _tmp = new THREE.Vector3(), _fpos = new THREE.Vector3(), _flook = new THREE.Vector3();
 let scanT = 0, cand = null, camPos = null, camTarget = null, camInit = false, focusOn = false;
+let danceButton = null, danceUiVisible = null, danceUiOn = null;
 
 // Interactable registry. Modules add objects:
 // {id, pos:{x,z}(live), r, label, talkLabel, actLabel, talk(), act(), active():bool}
@@ -96,7 +97,6 @@ function onBtn(name) {
     if (open) return closeDialogue();
     if (player.vehicle) return void player.dismount();
     if (G.mods.apps && G.mods.apps.arActive && G.mods.apps.arActive()) return void G.mods.apps.removeHeadset();
-    if (!player.locked && G.mods.club && G.mods.club.api && G.mods.club.api.tryDance && G.mods.club.api.tryDance()) return;
     if (!player.locked && G.mods.items?.heldItem?.()) {
       if (!input.held.stop) return void G.mods.items.putAway();
       cancelItemStop();
@@ -109,6 +109,7 @@ function onBtn(name) {
   if (player.locked) { bus.emit('locked:btn', name); return; }
   if (open) return;
   const m = G.mods;
+  if (name === 'dance') { toggleDance(); return; }
   if (m.skateboard?.handleButton(name)) return;
   if (name === 'bag') { return m.items && m.items.openBag ? m.items.openBag() : toast('Your bag is empty.'); }
   const driving = player.state === 'drive' || player.state === 'ride';
@@ -124,6 +125,48 @@ function onBtn(name) {
     if (cand && cand.talk) return void cand.talk();
     if (driving) { bus.emit('player:honk'); return; }
     if (m.items && m.items.useHeld) m.items.useHeld();
+  }
+}
+
+export function danceVenue() {
+  if (G.mode !== 'inside') return null;
+  if (G.interior?.party) return 'party';
+  return G.mods.club?.api?.danceVenue?.() ? 'club' : null;
+}
+
+export function toggleDance() {
+  const venue = danceVenue();
+  if (!venue || player.locked || player.vehicle) return false;
+  if (venue === 'club') {
+    if (G.mods.club?.api?.tryDance?.()) return true;
+    toast(G.interior?.b?.key === 'pinner_club' ? 'Step closer to the dance floor to dance.' : 'Nowhere to dance here.');
+    return false;
+  }
+  if (player.dancing) {
+    player.dancing = false; player.danceRate = 1;
+    return true;
+  }
+  player.dancing = true;
+  player.danceRate = 1;
+  if (!G.interior.party.danced) {
+    G.interior.party.danced = true;
+    toast('💃 You start dancing! Press ; or walk to stop.');
+    bus.emit('log', { icon: '💃', cat: 'party', text: 'Danced at a party' });
+  }
+  return true;
+}
+
+function syncDanceButton() {
+  if (!danceButton) danceButton = document.getElementById('a-dance');
+  if (!danceButton) return;
+  const visible = !!danceVenue(), on = visible && player.dancing;
+  if (visible !== danceUiVisible) {
+    danceButton.classList.toggle('hidden', !visible);
+    danceUiVisible = visible;
+  }
+  if (on !== danceUiOn) {
+    danceButton.classList.toggle('on', on);
+    danceUiOn = on;
   }
 }
 
@@ -176,6 +219,7 @@ function promptHtml() {
 let placeT = 0, distAcc = 0;
 export function updatePlayer(dt) {
   const P = player, busy = G.uiBusy();
+  syncDanceButton();
   let ax = 0, ay = 0;
   if (!busy && !P.locked) { ax = input.axis.x; ay = input.axis.y; }
   const sp = P.space();

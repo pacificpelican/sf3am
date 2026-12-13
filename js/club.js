@@ -43,7 +43,8 @@ function tryRegister() {
 export const api = {
   isOpen, get inDJMode() { return W.djMode; }, get mood() { return M.mood; },
   startDJ: () => startDJ(), endDJ: () => endDJ(), get engine() { return W.eng; },
-  open: () => isOpen(), tryDance: () => tryPinnerDance() || tryDance(),
+  open: () => isOpen(), danceVenue: () => G.mode === 'inside' && (W.inClub || G.interior?.b?.key === 'pinner_club'),
+  tryDance: () => tryPinnerDance() || tryDance(),
 };
 export { isOpen };
 
@@ -254,7 +255,7 @@ function announceArrival() {
   const f = flags();
   if ((f.club_visits || 0) === 1) {
     setTimeout(() => toast('🎧 Talk to the DJs by the booth to take a turn at the controls.'), 1800);
-    setTimeout(() => toast('💃 Walk onto the dance floor and press , to dance.'), 6500);
+    setTimeout(() => toast('💃 Walk onto the dance floor and press ; or tap 💃 to dance.'), 6500);
   }
 }
 
@@ -496,18 +497,18 @@ const onFloor = (p) => {
   const F = ROOM.floor, g = W.group; if (!g) return false;
   return Math.abs(p.x - g.position.x - F.x) <= F.w / 2 + 0.4 && Math.abs(p.z - g.position.z - F.z) <= F.d / 2 + 0.4;
 };
-/** The "stop" button on the dance floor: start or stop dancing. Returns true when the press was used. */
+/** The dance control on the dance floor: start or stop dancing. Returns true when the press was used. */
 function tryDance() {
   const P = G.player;
   if (!W.inClub || G.mode !== 'inside' || !W.group || W.djMode || W.gateLock || P.locked || P.vehicle) return false;
   if (P.dancing) { stopDance(); return true; }
   if (!onFloor(P.pos)) {
-    if (S.t - (W.danceHintT || -99) > 6) { W.danceHintT = S.t; toast('🪩 Step onto the dance floor, then press , to dance.'); }
+    if (S.t - (W.danceHintT || -99) > 6) { W.danceHintT = S.t; toast('🪩 Step onto the dance floor, then press ; or tap 💃 to dance.'); }
     return true;
   }
   P.dancing = true; W.danceBubbleT = 0;
   const f = flags();
-  if (!f.club_danced) { f.club_danced = true; toast('💃 Press , again (or just walk) to stop dancing.'); bus.emit('log', { icon: '💃', cat: 'club', text: 'Danced on the floor at Foundation' }); }
+  if (!f.club_danced) { f.club_danced = true; toast('💃 Press ; or tap 💃 again (or just walk) to stop dancing.'); bus.emit('log', { icon: '💃', cat: 'club', text: 'Danced on the floor at Foundation' }); }
   crowdReact('cheer', 3);
   return true;
 }
