@@ -59,7 +59,7 @@ export function readQuixote() {
 }
 const UNI_STACKS = [
   { t: 'Don Quixote', a: 'Miguel de Cervantes', d: 'Featured this term. The knight, the squire, the windmills. On the lectern.', url: QUIXOTE_URL },
-  { t: 'The Wealth of Nations', a: 'Adam Smith', d: 'Heavily annotated by a generation of econ students. Somebody drew a pin factory in the margin.' },
+  { t: 'The Wealth of Nations', a: 'Adam Smith', d: 'Heavily annotated by a generation of econ students. Somebody drew a pin factory in the margin.', url: 'https://standardebooks.org/ebooks/adam-smith/the-wealth-of-nations' },
   { t: 'Price Theory on a Hill', a: 'P. Whidbey', d: 'Lecture notes from the business school, bound and slightly coffee-stained.' },
   { t: 'Counterpoint for Night Owls', a: 'I. Brooks', d: 'A School of Music primer on writing two melodies that get along.' },
   { t: 'Fog Belt Ecology', a: 'R. Tanaka', d: 'Why the west side is grey in July and why the trees don\'t mind.' },
