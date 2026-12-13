@@ -11,7 +11,7 @@ const nowHour = () => G.clock.day * 24 + G.clock.hour;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const kiteKind = it => it?.kite || (it?.id === 'dragon_kite' ? 'dragon' : it?.id === 'octopus_kite' ? 'octopus' : 'diamond');
 
-let active = null, festivalActors = [], festivalDress = [], tick = 0;
+let active = null, festivalActors = [], festivalDress = [], tick = 0, festivalTick = 0;
 const vHand = new THREE.Vector3(), vKite = new THREE.Vector3(), vDir = new THREE.Vector3();
 
 function makeKite(kind, color = 0xe33e52, scale = 1) {
@@ -58,9 +58,9 @@ function makeKite(kind, color = 0xe33e52, scale = 1) {
   return root;
 }
 
-function makeLine(color = 0xfff1d6) {
+function makeLine(color = 0xfff1d6, pointCount = 2) {
   const geo = new THREE.BufferGeometry();
-  geo.setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]);
+  geo.setFromPoints(Array.from({ length: pointCount }, () => new THREE.Vector3()));
   const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.75 }));
   line.userData.kiteOwned = true;
   G.worldGroup.add(line);
@@ -77,6 +77,7 @@ function releasePlayerKite() {
 }
 
 export function flying() { return !!active; }
+export function flightPosition() { return active ? active.model.position.clone() : null; }
 export function status() {
   const st = festivalState();
   return {
@@ -100,7 +101,7 @@ export function toggle(it) {
   const model = makeKite(kind, it.palette?.[0] ? parseInt(it.palette[0].replace('#', ''), 16) || 0xe33e52 : 0xe33e52, kind === 'dragon' ? 0.7 : 0.9);
   model.position.copy(G.player.pos).add(new THREE.Vector3(0, 18, 30));
   G.worldGroup.add(model);
-  active = { kind, model, line: makeLine(), x: model.position.x, y: model.position.y, z: model.position.z, t: 0 };
+  active = { kind, model, line: makeLine(0xfff1d6, 13), x: model.position.x, y: model.position.y, z: model.position.z, t: 0 };
   toast(`🪁 ${it.name || 'Your kite'} catches the wind. Press . to reel it in.`);
   return true;
 }
@@ -250,6 +251,7 @@ export function decorShop(S, b, dims) {
 export function update(dt) {
   if (!G.started || !G.world || !G.player?.pos) return;
   tick += dt;
+  festivalTick += dt;
   if (active) {
     const it = G.mods.items?.heldItem?.();
     if (G.mode !== 'outside' || G.player.vehicle || it?.fn !== 'kite') releasePlayerKite();
@@ -277,9 +279,10 @@ export function update(dt) {
         ));
       }
       active.line.geometry.setFromPoints(points);
+      active.line.geometry.computeBoundingSphere();
     }
   }
-  if (tick >= 0.4) { tick = 0; festivalUpdate(); }
+  if (festivalTick >= 0.4) { festivalTick = 0; festivalUpdate(); }
 }
 
 export function init() {

@@ -9,12 +9,19 @@ export function createTerrain(cfg) {
   const coastWest = T.coastWest;
   const sandPiles = T.sandPiles || [];
   const sandPileAt = (x, z, margin = 0) => sandPiles.find(p => x >= p.x0 - margin && x <= p.x1 + margin && z >= p.z0 - margin && z <= p.z1 + margin) || null;
+  const sandClearAt = (x, z, margin = 0) => !!sandPileAt(x, z, margin) || sandPiles.some(p => {
+    const r = p.landing;
+    return r && x >= r.x0 - margin && x <= r.x1 + margin && z >= r.z0 - margin && z <= r.z1 + margin;
+  });
   function sandHeightAt(x, z) {
     const p = sandPileAt(x, z);
     if (!p) return 0;
-    const along = x <= p.crestX ? (x - p.x0) / (p.crestX - p.x0) : (p.x1 - x) / (p.x1 - p.crestX);
-    const side = sstep(0, p.sideFeather, Math.min(z - p.z0, p.z1 - z));
-    return p.height * along * side;
+    const acrossZ = p.axis === 'z';
+    const u = acrossZ ? z : x, start = acrossZ ? p.z0 : p.x0, end = acrossZ ? p.z1 : p.x1;
+    const crest = acrossZ ? p.crestZ : p.crestX;
+    const along = u <= crest ? (u - start) / (crest - start) : (end - u) / (end - crest);
+    const side = sstep(0, p.sideFeather, acrossZ ? Math.min(x - p.x0, p.x1 - x) : Math.min(z - p.z0, p.z1 - z));
+    return p.height * (p.profile === 'smooth' ? sstep(0, 1, along) : along) * side;
   }
 
   function coastZ(x) {
@@ -108,5 +115,5 @@ export function createTerrain(cfg) {
     return null;
   }
 
-  return { heightAt, coastZ, lakes, lakeAt, hills, fills, sandPiles, sandPileAt, sandHeightAt, rawHeight: raw };
+  return { heightAt, coastZ, lakes, lakeAt, hills, fills, sandPiles, sandPileAt, sandClearAt, sandHeightAt, rawHeight: raw };
 }

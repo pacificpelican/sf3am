@@ -113,6 +113,8 @@ In static (no-PHP) mode, the browser connects to Ollama directly; allow the game
 
 At clubs and parties, a small 💃 button appears in the empty top-left corner of the action pad, and the phone has a contextual Dance app.
 
+While flying your own kite, Point and Shoot offers **Follow my kite** to keep it centred as it moves. Dragging or using Q / Shift+E returns to manual aiming; **Stop following kite** also releases tracking.
+
 While skateboarding, **Up/.** paddles, **Down** brakes, **Left/Right** steer until speed-wobble speed (above 14.5 m/s they balance instead), **/** jumps (or jumps off a rail), **'** ollies on the ground or grabs in the air, and **,** gets off. The same table is in the game under Settings → Controls.
 
 **Hillside driving:** Cars smoothly lean with side-to-side road slopes as well as uphill/downhill grades. The player's car and traffic within 55 metres sample cross-slopes; more distant traffic keeps its cheaper uphill/downhill alignment.

@@ -18,14 +18,21 @@ export function openPointAndShoot() {
   const shoot = el('button', { class: 'btn primary', onclick: takePhoto }, 'Shoot');
   const zoomOut = el('button', { class: 'btn', onclick: () => changeZoom(1.25) }, 'Zoom out');
   const zoomIn = el('button', { class: 'btn', onclick: () => changeZoom(0.8) }, 'Zoom in');
+  const followKite = el('button', { class: 'btn', onclick: () => {
+    session.trackingKite = !session.trackingKite;
+    session.aimDrag = input.cam.lastDrag;
+    if (session.trackingKite) input.cam.dist = 9;
+    updatePointAndShoot();
+  } }, 'Follow my kite');
   const root = el('section', { id: 'camera-view', 'aria-label': 'Point and shoot camera' },
     el('div', { class: 'camera-frame', 'aria-hidden': 'true' }),
     el('div', { class: 'camera-bullseye', 'aria-hidden': 'true' }),
     el('p', { class: 'camera-hint' }, 'POINT AND SHOOT - Drag / Q / Shift+E to aim'),
-    el('div', { class: 'camera-controls' }, zoomOut, zoom, zoomIn, shoot,
+    el('div', { class: 'camera-controls' }, zoomOut, zoom, zoomIn, followKite, shoot,
       el('button', { class: 'btn', onclick: closePointAndShoot }, 'Exit camera')));
   session = {
-    root, zoom, shoot, zoomIn, zoomOut, hero, visible: hero.visible, pending: false,
+    root, zoom, shoot, zoomIn, zoomOut, followKite, trackingKite: false, aimDrag: input.cam.lastDrag,
+    hero, visible: hero.visible, pending: false,
     orbit: { ...input.cam }, fov: cam.fov, near: cam.near,
     position: cam.position.clone(), quaternion: cam.quaternion.clone(),
   };
@@ -81,6 +88,16 @@ export function updatePointAndShoot() {
   cam.near = 0.08;
   G.player.obj.getWorldPosition(cam.position);
   cam.position.y += G.camFocus?.eye ?? (G.player.vehicle ? 0.95 : 1.65);
+  const kite = G.mods.kites?.flightPosition?.();
+  session.followKite.hidden = !kite;
+  if (!kite || c.lastDrag !== session.aimDrag) session.trackingKite = false;
+  if (session.trackingKite) {
+    const dx = kite.x - cam.position.x, dy = kite.y - cam.position.y, dz = kite.z - cam.position.z;
+    c.yaw = Math.atan2(dx, dz);
+    c.pitch = -Math.atan2(dy, Math.hypot(dx, dz));
+  }
+  session.followKite.textContent = session.trackingKite ? 'Stop following kite' : 'Follow my kite';
+  session.followKite.setAttribute('aria-pressed', String(session.trackingKite));
   const cp = Math.cos(c.pitch);
   cam.lookAt(cam.position.x + Math.sin(c.yaw) * cp, cam.position.y - Math.sin(c.pitch), cam.position.z + Math.cos(c.yaw) * cp);
   cam.updateProjectionMatrix();

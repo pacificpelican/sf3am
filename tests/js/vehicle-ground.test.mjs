@@ -77,3 +77,19 @@ test('ordinary terrain and slow sand descents retain ground-following behavior',
     assert.ok(v.obj.position.y > 5 && v.obj.position.y < 10);
   }
 });
+
+test('smooth sand hills do not launch fast buses on a descent', () => {
+  const v = car(); v.kind = 'bus'; v.speed = 24; v.obj.position.y = 10;
+  const world = { sandPileAt: () => ({ profile: 'smooth' }) };
+  followSandJump(v, world, 11, 1 / 60);
+  assert.equal(v.sandOnPile, false);
+  assert.equal(followSandJump(v, world, 5, 1 / 60), false);
+  assert.ok(v.obj.position.y > 5 && v.obj.position.y < 11);
+});
+
+test('a small jump crest launches before eased height tracking loses ascent velocity', () => {
+  const v = car(); v.speed = 18; v.obj.position.y = 10.9;
+  v.sandOnPile = true; v.sandGround = 11; v.sandVy = 2;
+  assert.equal(followSandJump(v, { sandPileAt: () => ({}) }, 10.98, 1 / 60), true);
+  assert.ok(v.obj.position.y > 11);
+});

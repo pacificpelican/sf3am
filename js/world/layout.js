@@ -191,6 +191,7 @@ export function buildLayout(cfg, terrain) {
     const f = [Math.sin(rot), Math.cos(rot)], l = [Math.cos(rot), -Math.sin(rot)];
     for (const sx of [-1, 0, 1]) for (const sz2 of [-1, 0, 1]) {
       const px = x + l[0] * sx * w / 2 + f[0] * sz2 * d / 2, pz = z + l[1] * sx * w / 2 + f[1] * sz2 * d / 2;
+      if (terrain.sandClearAt(px, pz, margin)) return false;
       const s = R.get(px, pz);
       if (s === SURF.road || s === SURF.sidewalk || s === SURF.plaza || s === SURF.pier || terrain.heightAt(px, pz) < 1.2) return false;
       if (roads.inVoid(px, pz) === null && s !== SURF.park && s !== SURF.grass) return false;
@@ -495,7 +496,7 @@ export function buildLayout(cfg, terrain) {
     if (x < B.minX + 3 || x > B.maxX - 3 || z < B.minZ + 3 || z > southLimit - 3) return false;
     if (gateClear && parkGate && parkGate.near(x, z)) return false;
     if (roseGarden && roseGarden.near(x, z)) return false;
-    if (terrain.sandPileAt(x, z, 20)) return false;
+    if (terrain.sandClearAt(x, z, 20)) return false;
     if (CF && ((x - CF.x) / (CF.rx + 6)) ** 2 + ((z - CF.z) / (CF.rz + 6)) ** 2 < 1) return false;
     const s = R.get(x, z);
     if (s === SURF.road || s === SURF.pier || s === SURF.bridge || s === SURF.plaza) return false;

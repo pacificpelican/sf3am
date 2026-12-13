@@ -4,9 +4,11 @@ const CARS = new Set(['sedan', 'taxi', 'hatch', 'suv', 'van', 'robotaxi', 'picku
 
 export function followSandJump(v, world, height, dt) {
   const o = v.obj, target = height + (v.def.lift || 0);
-  const onPile = !!world.sandPileAt?.(o.position.x, o.position.z);
-  if (!v.sandAirborne && v.sandOnPile && Math.abs(v.speed) > 6 && v.sandVy > 1 && o.position.y - target > 0.25) {
+  const pile = world.sandPileAt?.(o.position.x, o.position.z);
+  const onPile = !!pile && pile.profile !== 'smooth';
+  if (!v.sandAirborne && v.sandOnPile && Math.abs(v.speed) > 6 && v.sandVy > 1 && target < v.sandGround) {
     v.sandAirborne = true;
+    o.position.y = Math.max(o.position.y, v.sandGround);
   }
   if (v.sandAirborne) {
     o.position.y += v.sandVy * dt - 9.81 * dt * dt * 0.5;

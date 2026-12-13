@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { gameOrigin, serveGameAssets } from './game-assets.mjs';
 
-test('Presidio sand pile is clear and launches a driven car over its eastern cliff', async ({ page }) => {
+test('Presidio hills have gentle roads and a clear separate jump and landing', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await serveGameAssets(page);
@@ -13,18 +13,60 @@ test('Presidio sand pile is clear and launches a driven car over its eastern cli
     const { spawnVehicle, remove } = await import('/js/traffic.js');
     const { updatePlayer } = await import('/js/player.js');
     const { createTerrain } = await import('/js/world/terrain.js');
-    const p = G.data.world.terrain.sandPiles[0], z = (p.z0 + p.z1) / 2;
+    const { buildLayout } = await import('/js/world/layout.js');
+    const [hill, p] = G.data.world.terrain.sandPiles, x = (p.x0 + p.x1) / 2;
     const cfg = G.data.world, terrain = createTerrain(cfg);
     const natural = createTerrain({ ...cfg, terrain: { ...cfg.terrain, sandPiles: [] } });
-    const rise = x => terrain.heightAt(x, z) - natural.heightAt(x, z);
+    const layout = buildLayout(cfg, terrain);
+    let maxHillGrade = 0, maxRoadGrade = 0, jumpRoadSamples = 0;
+    for (let x = hill.x0; x < hill.x1; x += 1) for (let hz = hill.z0; hz < hill.z1; hz += 1) {
+      maxHillGrade = Math.max(maxHillGrade, Math.hypot(
+        terrain.sandHeightAt(x + 1, hz) - terrain.sandHeightAt(x, hz),
+        terrain.sandHeightAt(x, hz + 1) - terrain.sandHeightAt(x, hz)));
+    }
+    for (const e of layout.roads.edges) {
+      const a = layout.roads.nodes[e.a];
+      for (let d = 0; d < e.len; d += 1) {
+        const x = a.x + e.dx * d, rz = a.z + e.dz * d;
+        if (x < -1050 || x > -750 || rz < -480 || rz > -300) continue;
+        const grade = Math.abs(terrain.heightAt(x + e.dx, rz + e.dz) - terrain.heightAt(x, rz));
+        maxRoadGrade = Math.max(maxRoadGrade, grade);
+        if (terrain.sandPileAt(x, rz) === p) jumpRoadSamples++;
+      }
+    }
+    const rise = z => terrain.heightAt(x, z) - natural.heightAt(x, z);
     const geometry = {
-      height: rise(p.crestX),
-      ascent: (rise(p.crestX - 10) - rise(p.crestX - 20)) / 10,
-      cliff: (rise(p.crestX) - rise(p.crestX + 6.25)) / 6.25,
-      edges: [rise(p.x0), rise(p.x1), terrain.sandHeightAt(p.crestX, p.z0), terrain.sandHeightAt(p.crestX, p.z1)],
+      height: rise(p.crestZ),
+      ascent: (rise(p.crestZ - 10) - rise(p.crestZ - 20)) / 10,
+      cliff: (rise(p.crestZ) - rise(p.crestZ + 6.25)) / 6.25,
+      edges: [rise(p.z0), rise(p.z1), terrain.sandHeightAt(p.x0, p.crestZ), terrain.sandHeightAt(p.x1, p.crestZ)],
       outside: [[-1050, -520], [-775, -400], [-900, -330]].map(([x, z]) => terrain.heightAt(x, z) - natural.heightAt(x, z)),
     };
-    const v = spawnVehicle('sedan', p.x0 + 5, z, Math.PI / 2, { driver: 'player', keep: true });
+    const road = layout.roads.edges.find(e => {
+      const a = layout.roads.nodes[e.a], b = layout.roads.nodes[e.b];
+      return e.name === 'Parade Loop' && a.x === -1050 && b.x === -905 && a.z === -385;
+    });
+    if (!road) throw new Error('No road crossing the softened hill found');
+    const busRuns = [];
+    for (const reverse of [false, true]) {
+      const a = layout.roads.nodes[reverse ? road.b : road.a], sign = reverse ? -1 : 1;
+      const dx = road.dx * sign, dz = road.dz * sign;
+      const coach = spawnVehicle('bus', a.x + dx * 5, a.z + dz * 5, Math.atan2(dx, dz), { driver: 'player', keep: true });
+      let jumped = false, progress = 0;
+      try {
+        for (let i = 0; i < 900 && progress < road.len - 10; i++) {
+          coach.speed = 12;
+          updatePlayer(1 / 60);
+          jumped ||= !!coach.sandAirborne;
+          progress = (coach.obj.position.x - a.x) * dx + (coach.obj.position.z - a.z) * dz;
+        }
+        busRuns.push({ jumped, progress, required: road.len - 10 });
+      } finally {
+        G.player.dismount(true);
+        remove(coach);
+      }
+    }
+    const v = spawnVehicle('sedan', x, p.z0 + 5, 0, { driver: 'player', keep: true });
     let airborne = false, maxClearance = 0, landed = false, blocked = false;
     try {
       v.speed = 24;
@@ -33,30 +75,46 @@ test('Presidio sand pile is clear and launches a driven car over its eastern cli
         v.speed = 24;
         updatePlayer(1 / 60);
         const o = v.obj;
-        if (Math.abs(o.position.z - z) > 0.1) blocked = true;
+        if (Math.abs(o.position.x - x) > 0.1) blocked = true;
         if (v.sandAirborne) {
           airborne = true;
           maxClearance = Math.max(maxClearance, o.position.y - G.world.groundAt(o.position.x, o.position.z));
         } else if (airborne) { landed = true; break; }
       }
-      return { geometry, airborne, maxClearance, landed, blocked, x: v.obj.position.x, cliffX: p.x1 };
+      const clear = (x, z) => terrain.sandClearAt(x, z);
+      return {
+        geometry, airborne, maxClearance, landed, blocked, z: v.obj.position.z, cliffZ: p.z1,
+        landingEnd: p.landing.z1, maxHillGrade, maxRoadGrade, jumpRoadSamples, busRuns,
+        trees: layout.trees.filter(t => clear(t.x, t.z)).length,
+        buildings: layout.buildings.filter(b => clear(b.x, b.z)).length,
+      };
     } finally {
       G.player.dismount(true);
       remove(v);
     }
   });
-  expect(result.geometry.height).toBeCloseTo(60, 8);
+  expect(result.geometry.height).toBeCloseTo(6, 8);
   expect(result.geometry.ascent).toBeGreaterThan(0);
   expect(result.geometry.ascent).toBeLessThan(0.4);
-  expect(result.geometry.cliff).toBeGreaterThan(4);
-  expect(result.geometry.cliff).toBeGreaterThan(result.geometry.ascent * 10);
+  expect(result.geometry.cliff).toBeGreaterThan(0.9);
+  expect(result.geometry.cliff).toBeGreaterThan(result.geometry.ascent * 5);
   expect(result.geometry.edges).toEqual([0, 0, 0, 0]);
   expect(result.geometry.outside).toEqual([0, 0, 0]);
   expect(result.blocked).toBe(false);
+  expect(result.maxHillGrade).toBeLessThan(0.3);
+  expect(result.maxRoadGrade).toBeLessThan(0.3);
+  expect(result.jumpRoadSamples).toBe(0);
+  expect(result.trees).toBe(0);
+  expect(result.buildings).toBe(0);
+  for (const run of result.busRuns) {
+    expect(run.jumped).toBe(false);
+    expect(run.progress).toBeGreaterThanOrEqual(run.required);
+  }
   expect(result.airborne).toBe(true);
-  expect(result.maxClearance).toBeGreaterThan(40);
+  expect(result.maxClearance).toBeGreaterThan(3);
   expect(result.landed).toBe(true);
-  expect(result.x).toBeGreaterThan(result.cliffX + 20);
+  expect(result.z).toBeGreaterThan(result.cliffZ + 10);
+  expect(result.z).toBeLessThan(result.landingEnd);
   expect(errors).toEqual([]);
 });
 

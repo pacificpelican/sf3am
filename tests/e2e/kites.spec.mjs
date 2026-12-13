@@ -1,6 +1,73 @@
 import { expect, test } from '@playwright/test';
 import { gameOrigin, serveGameAssets } from './game-assets.mjs';
 
+test('moving player kite keeps its full string visible and can be tracked with the camera', async ({ page }) => {
+  await serveGameAssets(page);
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 60_000 });
+  await expect(page.locator('#hud')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const G = window.SF3AM, K = G.mods.kites;
+    const camera = await import('/js/apps/camera.js');
+    const { input } = await import('/js/input.js');
+    G.player.teleport(-1030, -1140, 0);
+    G.mods.items.add('dragon_kite');
+    const item = G.mods.items.list().find(it => it.id === 'dragon_kite');
+    G.mods.items.hold(item.uid, true);
+    G.mods.items.useHeld();
+    K.update(1 / 60);
+    const line = G.worldGroup.children.find(o => o.isLine && o.userData.kiteOwned);
+    line.geometry.computeBoundingSphere();
+    const oldCenter = line.geometry.boundingSphere.center.clone();
+    camera.openPointAndShoot();
+    const follow = document.querySelector('#camera-view button[aria-pressed]');
+    follow.click();
+    const samples = [];
+    for (const [x, z] of [[-1030, -1140], [-990, -1120], [-1080, -1130]]) {
+      G.player.teleport(x, z, 0);
+      for (let i = 0; i < 180; i++) {
+        K.update(1 / 60);
+        camera.updatePointAndShoot();
+      }
+      const attr = line.geometry.attributes.position, sphere = line.geometry.boundingSphere;
+      let outside = 0;
+      const v = K.flightPosition();
+      for (let i = 0; i < attr.count; i++) {
+        v.fromBufferAttribute(attr, i);
+        if (v.distanceTo(sphere.center) > sphere.radius + 1e-5) outside++;
+      }
+      const endpoint = v.fromBufferAttribute(attr, attr.count - 1);
+      const endpointError = endpoint.distanceTo(K.flightPosition());
+      G.camera.updateMatrixWorld();
+      const projected = K.flightPosition().project(G.camera);
+      samples.push({ outside, endpointError, pointCount: attr.count, screen: [projected.x, projected.y], tracking: follow.getAttribute('aria-pressed') });
+    }
+    const movedBounds = oldCenter.distanceTo(line.geometry.boundingSphere.center);
+    input.keys.add('q');
+    const { pollInput } = await import('/js/input.js');
+    G.time += 1; pollInput(1 / 60);
+    input.keys.delete('q');
+    camera.updatePointAndShoot();
+    const manual = follow.getAttribute('aria-pressed');
+    K.toggle(item);
+    camera.updatePointAndShoot();
+    const hidden = follow.hidden;
+    camera.closePointAndShoot();
+    return { samples, movedBounds, manual, hidden };
+  });
+  expect(result.movedBounds).toBeGreaterThan(20);
+  for (const sample of result.samples) {
+    expect(sample.outside).toBe(0);
+    expect(sample.pointCount).toBe(13);
+    expect(sample.endpointError).toBeLessThan(0.001);
+    expect(sample.screen[0]).toBeCloseTo(0, 5);
+    expect(sample.screen[1]).toBeCloseTo(0, 5);
+    expect(sample.tracking).toBe('true');
+  }
+  expect(result.manual).toBe('false');
+  expect(result.hidden).toBe(true);
+});
+
 test('Haight ice cream and kites work, and the festival completes Life Coach goal 20', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
