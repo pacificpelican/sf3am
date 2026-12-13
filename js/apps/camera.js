@@ -89,7 +89,8 @@ export function updatePointAndShoot() {
   G.player.obj.getWorldPosition(cam.position);
   cam.position.y += G.camFocus?.eye ?? (G.player.vehicle ? 0.95 : 1.65);
   const kite = G.mods.kites?.flightPosition?.();
-  session.followKite.hidden = !kite;
+  if (kite && !session.followKite.isConnected) session.shoot.before(session.followKite);
+  else if (!kite) session.followKite.remove();
   if (!kite || c.lastDrag !== session.aimDrag) session.trackingKite = false;
   if (session.trackingKite) {
     const dx = kite.x - cam.position.x, dy = kite.y - cam.position.y, dz = kite.z - cam.position.z;

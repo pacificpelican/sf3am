@@ -19,6 +19,13 @@ test('moving player kite keeps its full string visible and can be tracked with t
     const line = G.worldGroup.children.find(o => o.isLine && o.userData.kiteOwned);
     line.geometry.computeBoundingSphere();
     const oldCenter = line.geometry.boundingSphere.center.clone();
+    K.toggle(item);
+    camera.openPointAndShoot();
+    const shownWithoutKite = !!document.querySelector('#camera-view button[aria-pressed]');
+    camera.closePointAndShoot();
+    K.toggle(item);
+    K.update(1 / 60);
+    const kiteLine = G.worldGroup.children.find(o => o.isLine && o.userData.kiteOwned);
     camera.openPointAndShoot();
     const follow = document.querySelector('#camera-view button[aria-pressed]');
     follow.click();
@@ -29,7 +36,7 @@ test('moving player kite keeps its full string visible and can be tracked with t
         K.update(1 / 60);
         camera.updatePointAndShoot();
       }
-      const attr = line.geometry.attributes.position, sphere = line.geometry.boundingSphere;
+      const attr = kiteLine.geometry.attributes.position, sphere = kiteLine.geometry.boundingSphere;
       let outside = 0;
       const v = K.flightPosition();
       for (let i = 0; i < attr.count; i++) {
@@ -42,7 +49,7 @@ test('moving player kite keeps its full string visible and can be tracked with t
       const projected = K.flightPosition().project(G.camera);
       samples.push({ outside, endpointError, pointCount: attr.count, screen: [projected.x, projected.y], tracking: follow.getAttribute('aria-pressed') });
     }
-    const movedBounds = oldCenter.distanceTo(line.geometry.boundingSphere.center);
+    const movedBounds = oldCenter.distanceTo(kiteLine.geometry.boundingSphere.center);
     input.keys.add('q');
     const { pollInput } = await import('/js/input.js');
     G.time += 1; pollInput(1 / 60);
@@ -51,9 +58,9 @@ test('moving player kite keeps its full string visible and can be tracked with t
     const manual = follow.getAttribute('aria-pressed');
     K.toggle(item);
     camera.updatePointAndShoot();
-    const hidden = follow.hidden;
+    const hidden = !follow.isConnected;
     camera.closePointAndShoot();
-    return { samples, movedBounds, manual, hidden };
+    return { samples, movedBounds, manual, hidden, shownWithoutKite };
   });
   expect(result.movedBounds).toBeGreaterThan(20);
   for (const sample of result.samples) {
@@ -66,6 +73,7 @@ test('moving player kite keeps its full string visible and can be tracked with t
   }
   expect(result.manual).toBe('false');
   expect(result.hidden).toBe(true);
+  expect(result.shownWithoutKite).toBe(false);
 });
 
 test('Haight ice cream and kites work, and the festival completes Life Coach goal 20', async ({ page }) => {
