@@ -46,6 +46,7 @@ export function buildGround(cfg, terrain, L) {
     const s = R.get(x, z), n = fbm(x * 0.012, z * 0.012, 3, 71), n2 = fbm(x * 0.05, z * 0.05, 2, 12);
     const inPresidio = x < -775 && z < -330, inGG = x < -690 && z > 440 && z < 880;
     if (s === SURF.road || s === SURF.sidewalk || s === SURF.plaza) return out.copy(cPave);
+    if (terrain.sandHeightAt(x, z) > 0) return out.copy(cSand).lerp(cDry, n2 * 0.25);
     if (s === SURF.park) {
       if (inPresidio) out.lerpColors(cPre1, cPre2, n); else out.lerpColors(cPark1, cPark2, n);
     } else out.lerpColors(cGrass1, cGrass2, n * 0.8 + n2 * 0.3);

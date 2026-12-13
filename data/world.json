@@ -58,6 +58,9 @@
     ],
     "fills": [
       { "name": "wharf_landfill", "x0": 518.75, "z0": -1181.25, "x1": 1262.5, "z1": -1112, "h": 2.2 }
+    ],
+    "sandPiles": [
+      { "name": "Presidio Sand Jump", "x0": -1000, "x1": -812.5, "z0": -450, "z1": -350, "crestX": -825, "height": 60, "sideFeather": 25 }
     ]
   },
 

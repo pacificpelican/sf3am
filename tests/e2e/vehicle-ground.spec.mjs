@@ -1,6 +1,65 @@
 import { expect, test } from '@playwright/test';
 import { gameOrigin, serveGameAssets } from './game-assets.mjs';
 
+test('Presidio sand pile is clear and launches a driven car over its eastern cliff', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await serveGameAssets(page);
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 60_000 });
+  await expect(page.locator('#hud')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const G = window.SF3AM;
+    const { spawnVehicle, remove } = await import('/js/traffic.js');
+    const { updatePlayer } = await import('/js/player.js');
+    const { createTerrain } = await import('/js/world/terrain.js');
+    const p = G.data.world.terrain.sandPiles[0], z = (p.z0 + p.z1) / 2;
+    const cfg = G.data.world, terrain = createTerrain(cfg);
+    const natural = createTerrain({ ...cfg, terrain: { ...cfg.terrain, sandPiles: [] } });
+    const rise = x => terrain.heightAt(x, z) - natural.heightAt(x, z);
+    const geometry = {
+      height: rise(p.crestX),
+      ascent: (rise(p.crestX - 10) - rise(p.crestX - 20)) / 10,
+      cliff: (rise(p.crestX) - rise(p.crestX + 6.25)) / 6.25,
+      edges: [rise(p.x0), rise(p.x1), terrain.sandHeightAt(p.crestX, p.z0), terrain.sandHeightAt(p.crestX, p.z1)],
+      outside: [[-1050, -520], [-775, -400], [-900, -330]].map(([x, z]) => terrain.heightAt(x, z) - natural.heightAt(x, z)),
+    };
+    const v = spawnVehicle('sedan', p.x0 + 5, z, Math.PI / 2, { driver: 'player', keep: true });
+    let airborne = false, maxClearance = 0, landed = false, blocked = false;
+    try {
+      v.speed = 24;
+      for (let i = 0; i < 900; i++) {
+        // Maintain speed without relying on a real-time keyboard press during this deterministic simulation.
+        v.speed = 24;
+        updatePlayer(1 / 60);
+        const o = v.obj;
+        if (Math.abs(o.position.z - z) > 0.1) blocked = true;
+        if (v.sandAirborne) {
+          airborne = true;
+          maxClearance = Math.max(maxClearance, o.position.y - G.world.groundAt(o.position.x, o.position.z));
+        } else if (airborne) { landed = true; break; }
+      }
+      return { geometry, airborne, maxClearance, landed, blocked, x: v.obj.position.x, cliffX: p.x1 };
+    } finally {
+      G.player.dismount(true);
+      remove(v);
+    }
+  });
+  expect(result.geometry.height).toBeCloseTo(60, 8);
+  expect(result.geometry.ascent).toBeGreaterThan(0);
+  expect(result.geometry.ascent).toBeLessThan(0.4);
+  expect(result.geometry.cliff).toBeGreaterThan(4);
+  expect(result.geometry.cliff).toBeGreaterThan(result.geometry.ascent * 10);
+  expect(result.geometry.edges).toEqual([0, 0, 0, 0]);
+  expect(result.geometry.outside).toEqual([0, 0, 0]);
+  expect(result.blocked).toBe(false);
+  expect(result.airborne).toBe(true);
+  expect(result.maxClearance).toBeGreaterThan(40);
+  expect(result.landed).toBe(true);
+  expect(result.x).toBeGreaterThan(result.cliffX + 20);
+  expect(errors).toEqual([]);
+});
+
 test('player cars follow Wharf cross-slopes and retain their uphill pitch', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

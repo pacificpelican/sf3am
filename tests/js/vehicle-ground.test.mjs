@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.matchMedia = () => ({ matches: false });
-const { followCrossSlope } = await import('../../js/entities/vehicle-ground.js');
+const { followCrossSlope, followSandJump } = await import('../../js/entities/vehicle-ground.js');
 
 function car(heading = 0, pitch = 0) {
   return {
@@ -53,5 +53,27 @@ test('horses, two-wheelers, skateboards and streetcars keep their existing align
     const v = car(); v.kind = kind;
     assert.equal(followCrossSlope(v, { groundAt: () => assert.fail('unexpected terrain sample') }, 4, 1), 4);
     assert.equal(v.obj.rotation.z, 0);
+  }
+});
+
+test('sand crest launches preserve ascent velocity and land back on the ground', () => {
+  const v = car(); v.speed = 24;
+  const world = { sandPileAt: x => x <= 0 };
+  v.obj.position.x = -1; v.obj.position.y = 60;
+  v.sandOnPile = true; v.sandGround = 60; v.sandVy = 8;
+  assert.equal(followSandJump(v, world, 58, 1 / 60), true);
+  assert.ok(v.obj.position.y > 60, 'the jump must rise, not just ease down the cliff');
+  v.obj.position.x = 10;
+  for (let i = 0; i < 600 && v.sandAirborne; i++) followSandJump(v, world, 5, 1 / 60);
+  assert.equal(v.sandAirborne, false);
+  assert.equal(v.obj.position.y, 5);
+});
+
+test('ordinary terrain and slow sand descents retain ground-following behavior', () => {
+  for (const [onPile, speed] of [[false, 24], [true, 2]]) {
+    const v = car(); v.speed = speed; v.obj.position.y = 10;
+    v.sandOnPile = onPile; v.sandGround = 10; v.sandVy = 8;
+    assert.equal(followSandJump(v, { sandPileAt: () => onPile }, 5, 1 / 60), false);
+    assert.ok(v.obj.position.y > 5 && v.obj.position.y < 10);
   }
 });

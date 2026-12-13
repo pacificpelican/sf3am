@@ -20,6 +20,7 @@ A game by [Daniel McKeown](https://danieljmckeown.com). Created in 2026 in Washi
   - [Milestones and unlocks](#milestones-and-unlocks)
   - [Races](#races)
 - [Project layout](#project-layout)
+  - [Printable map](#printable-map)
 - [Modding and contributing](#modding-and-contributing)
 - [Automated tests](#automated-tests)
 - [Playthroughs and Audits](#playthroughs-and-audits)
@@ -233,6 +234,10 @@ Besides the prize, every finished race adds a News headline (a different one for
 - [`art/`](art/), [`docs/spec/prompt.md`](docs/spec/prompt.md) — art direction and the original brief
 - [`docs/`](docs/) — audit review, historical playthroughs/audits, test ideas and archived `_c_...jpg` reference screenshots; [`docs/spec/`](docs/spec/) holds the design standards
 - [`API_INFO.md`](API_INFO.md) — PHP endpoint contracts, storage, AI tiers, configuration, and test details
+- [`scripts/`](scripts/) — build tools, including the printable map generator below
+
+### Printable map
+`npm run build:print-map` runs [`scripts/build-printable-map.mjs`](scripts/build-printable-map.mjs) and writes [`art/sf3am-printable-map.svg`](art/sf3am-printable-map.svg), a print-ready US Letter (8.5 × 11 in) visitor's map. The script reads [`data/world.json`](data/world.json) directly, so no browser is needed. It draws the coastline, big parks, lakes, the street grid, special roads, street labels, a few landmark pins, and numbered markers with a directory of featured businesses. Re-run it after changing the map and commit the new SVG. The featured businesses come from `featuredKeys` in the script and must match a `key` in `specials`, `wharf.buildings` or `southEdge.buildings`; the build fails if a key is missing. Street labels and landmark pins are hard-coded in the script (`streetLabels`, `mapLandmarks`).
 
 ## Modding and contributing
 - [Modding guide](MODDING.md) — where every kind of game data lives and step-by-step recipes for adding buildings, named NPCs, items, races, comedians, news, phone apps, interiors and feature modules.

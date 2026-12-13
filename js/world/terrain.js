@@ -7,6 +7,15 @@ export function createTerrain(cfg) {
   const valleys = (T.valleys || []).map(h => ({ x: h.x, z: h.z, ix: 1 / (2 * h.sx * h.sx), iz: 1 / (2 * h.sz * h.sz), rx: h.sx * 3.4, rz: h.sz * 3.4, h: h.h }));
   const coast = T.coastNorth;
   const coastWest = T.coastWest;
+  const sandPiles = T.sandPiles || [];
+  const sandPileAt = (x, z, margin = 0) => sandPiles.find(p => x >= p.x0 - margin && x <= p.x1 + margin && z >= p.z0 - margin && z <= p.z1 + margin) || null;
+  function sandHeightAt(x, z) {
+    const p = sandPileAt(x, z);
+    if (!p) return 0;
+    const along = x <= p.crestX ? (x - p.x0) / (p.crestX - p.x0) : (p.x1 - x) / (p.x1 - p.crestX);
+    const side = sstep(0, p.sideFeather, Math.min(z - p.z0, p.z1 - z));
+    return p.height * along * side;
+  }
 
   function coastZ(x) {
     if (x <= coast[0][0]) return coast[0][1];
@@ -74,7 +83,7 @@ export function createTerrain(cfg) {
   }
 
   function heightAt(x, z) {
-    let hl = landNoCoast(x, z, false);
+    let hl = landNoCoast(x, z, false) + sandHeightAt(x, z);
     for (const s of cfg.southEdge?.sections || []) {
       if (s.kind !== 'hill' || x < s.from - 12 || x > s.to + 12 || z < s.z) continue;
       const edge = sstep(s.from - 12, s.from + 12, x) * (1 - sstep(s.to - 12, s.to + 12, x));
@@ -99,5 +108,5 @@ export function createTerrain(cfg) {
     return null;
   }
 
-  return { heightAt, coastZ, lakes, lakeAt, hills, fills, rawHeight: raw };
+  return { heightAt, coastZ, lakes, lakeAt, hills, fills, sandPiles, sandPileAt, sandHeightAt, rawHeight: raw };
 }

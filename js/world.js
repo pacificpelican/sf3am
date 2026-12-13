@@ -467,7 +467,7 @@ export async function buildWorld(G) {
   const landmarks = { ...lmP };
   const world = {
     bounds: { minX: B.minX, maxX: B.maxX, minZ: B.minZ, maxZ: L.southEdge?.limitZ ?? B.maxZ },
-    heightAt, groundAt, surfaceAt, isWater, district, collide,
+    heightAt, groundAt, surfaceAt, isWater, district, collide, sandPileAt: terrain.sandPileAt,
     lakes: terrain.lakes, lakeAt: terrain.lakeAt,
     roads, signals, crosswalks: L.crosswalks, sidewalkPoints: swp, randomSidewalkPoint,
     buildings, byKey, byId, landmarks, parks, spawn, pois,
