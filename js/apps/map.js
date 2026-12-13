@@ -17,7 +17,7 @@ export const poiIcon = k => ICON[k] || '📍';
 /** All points of interest for pickers: world POIs + races + home. */
 export function allPois() {
   const W = G.world, out = [];
-  for (const p of W.pois || []) out.push({ name: p.key === 'player_apartment' ? 'Your apartment' : p.name, x: p.x, z: p.z, kind: p.kind });
+  for (const p of W.pois || []) out.push({ name: p.key === 'player_apartment' ? 'Your apartment' : p.name, x: p.x, z: p.z, kind: p.kind, search: p.search });
   try {
     for (const r of G.mods.races?.list?.() || []) if (r.unlocked) out.push({ name: `${r.name} (${r.npcName})`, x: r.x, z: r.z, kind: 'race' });
   } catch { /* races optional */ }
@@ -186,7 +186,7 @@ export function renderMap(root, api) {
   function fill() {
     listEl.innerHTML = '';
     const kinds = CATS.find(c => c[0] === cat)[2], P2 = G.player.pos;
-    let arr = pois.filter(p => (!kinds || kinds.includes(p.kind)) && (!q || p.name.toLowerCase().includes(q)));
+    let arr = pois.filter(p => (!kinds || kinds.includes(p.kind)) && (!q || `${p.name} ${p.search || ''}`.toLowerCase().includes(q)));
     arr = arr.map(p => ({ p, d: Math.hypot(p.x - P2.x, p.z - P2.z) })).sort((a, b2) => a.d - b2.d).slice(0, 40);
     if (!arr.length) listEl.append(el('p', { class: 'fine' }, 'Nothing found.'));
     for (const { p, d } of arr) {

@@ -359,7 +359,8 @@ export async function buildWorld(G) {
   for (const b of buildings) {
     if (!b.enterable) continue;
     const kind = b.key === 'player_apartment' ? 'home' : b.key === 'dog_shelter' ? 'shelter' : (KIND[b.interior] || KIND[b.type] || 'shop');
-    addPoi(b.name || b.signText || 'Shop', b.door.x, b.door.z, kind, { building: b.id, key: b.key || null });
+    const search = b.shopKind === 'camping' ? 'camping camp tent outdoor' : (b.shopKind || '');
+    addPoi(b.name || b.signText || 'Shop', b.door.x, b.door.z, kind, { building: b.id, key: b.key || null, search });
   }
 
   // ------------------------------------------------------------------ spawn

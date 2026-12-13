@@ -160,6 +160,8 @@ While skateboarding, **Up/.** paddles, **Down** brakes, **Left/Right** steer unt
 
 **Loose items:** Every bag icon (the Fog City Mug, thermos, globe and the rest) now also shows in hand and on the ground. Items without their own art appear as a kraft parcel with a green tag in the bag, in hand and on the ground, and the same parcel stands in if an icon ever fails to draw. Dropped items are slightly larger, stay bright at night, and the pickup prompt names the item. Custom held tool models are unchanged.
 
+**Tent camping:** The Two-Person Tent is sold at the city's camping stores. Every camping store keeps one in stock, for roughly $170–200, and pawn shops sometimes have one. Search the Map app for "camp" or "tent" to find camping stores. To pitch the tent, hold it and press **.** while facing an open patch of ground; it goes up about 3 m in front of you. It can't go inside, on water, roads, bridges or buildings. Only one tent can be pitched at a time, and it stays where you left it in your save. Walk up to it to **Sleep** or **Pack up**. Parks and grass are quiet. Sidewalks and plazas, especially next to a road, in busy districts (the Wharf, Market Street, Japantown, the Marina, Hayes Valley, the Haight) or at night, are more likely to bring a complaining neighbor or a police officer telling you to move along. Code: the tent section of [`js/items.js`](js/items.js).
+
 ### Exploring the expanded map
 - **Fisherman's Wharf:** a rebuilt waterfront with a paved promenade, shops, the Magpie Museum, piers and sea-lion floats; Maya Tides hosts the Wharf Downhill Dash.
 - **Lone Mountain:** the University of the City campus, Wolfy's bike race, Cervantes Library and Mission Hall connect exploration with photography and contact goals.
