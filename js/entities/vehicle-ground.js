@@ -6,17 +6,25 @@ export function followSandJump(v, world, height, dt) {
   const o = v.obj, target = height + (v.def.lift || 0);
   const pile = world.sandPileAt?.(o.position.x, o.position.z);
   const onPile = !!pile && pile.profile !== 'smooth';
+  const cap = onPile ? pile.launchSpeed : v.sandPileCap;
+  // Deep sand on a capped ramp scrubs off excess speed so boosted cars cannot overfly a short landing.
+  if (cap && onPile && !v.sandAirborne && Math.abs(v.speed) > cap) v.speed -= (v.speed - Math.sign(v.speed) * cap) * Math.min(1, 5 * dt);
   if (!v.sandAirborne && v.sandOnPile && Math.abs(v.speed) > 6 && v.sandVy > 1 && target < v.sandGround) {
     v.sandAirborne = true;
     o.position.y = Math.max(o.position.y, v.sandGround);
+    if (cap && Math.abs(v.speed) > cap) { v.sandVy *= cap / Math.abs(v.speed); v.speed = Math.sign(v.speed) * cap; }
+    v.sandLaunchMax = cap ? Math.abs(v.speed) : 0;
   }
   if (v.sandAirborne) {
+    // Wheels cannot add speed in the air after a capped launch.
+    if (v.sandLaunchMax && Math.abs(v.speed) > v.sandLaunchMax) v.speed = Math.sign(v.speed) * v.sandLaunchMax;
     o.position.y += v.sandVy * dt - 9.81 * dt * dt * 0.5;
     v.sandVy -= 9.81 * dt;
     if (o.position.y <= target) {
       o.position.y = target;
       v.sandAirborne = false;
       v.sandVy = 0;
+      v.sandLaunchMax = 0;
     }
   } else {
     v.sandVy = onPile && v.sandOnPile ? (target - v.sandGround) / dt : 0;
@@ -24,6 +32,7 @@ export function followSandJump(v, world, height, dt) {
   }
   v.sandGround = target;
   v.sandOnPile = onPile;
+  v.sandPileCap = onPile ? pile.launchSpeed || 0 : 0;
   return !!v.sandAirborne;
 }
 

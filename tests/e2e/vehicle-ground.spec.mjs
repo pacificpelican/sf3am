@@ -118,6 +118,79 @@ test('Presidio hills have gentle roads and a clear separate jump and landing', a
   expect(errors).toEqual([]);
 });
 
+test('Broderick hill jump launches cars down the Market St slope and lands them short of the south edge', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await serveGameAssets(page);
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 60_000 });
+  await expect(page.locator('#hud')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const G = window.SF3AM;
+    const { spawnVehicle, remove } = await import('/js/traffic.js');
+    const { updatePlayer } = await import('/js/player.js');
+    const { createTerrain } = await import('/js/world/terrain.js');
+    const { buildLayout } = await import('/js/world/layout.js');
+    const { input } = await import('/js/input.js');
+    const cfg = await (await fetch('/data/world.json')).json(), old = structuredClone(cfg);
+    const p = cfg.terrain.sandPiles.find(s => s.name === 'Broderick Hill Jump');
+    old.terrain.sandPiles = old.terrain.sandPiles.filter(s => s !== p && s.name !== p.name);
+    const terrain = createTerrain(cfg), natural = createTerrain(old);
+    const A = buildLayout(structuredClone(cfg), terrain), B = buildLayout(old, natural);
+    const same = (a, b) => a.length === b.length && a.every((o, i) => o.x === b[i].x && o.z === b[i].z);
+    const rise = (x, z) => terrain.heightAt(x, z) - natural.heightAt(x, z);
+    const southWall = cfg.southEdge.sections.find(s => s.from <= -123.8 && s.to >= -123.8).z;
+    // Straight south down Broderick St, across Market and through the gap behind its buildings.
+    // Held runs pin a cruising speed; boosted runs floor it with the run key like a player would.
+    const runs = [];
+    for (const [kind, speed, boost] of [['sedan', 24], ['scooter', 16], ['hotrod', 42, true], ['racer', 50, true]]) {
+      const v = spawnVehicle(kind, -123.8, 1085, 0, { driver: 'player', keep: true });
+      let airborne = false, launchZ = null, landZ = null, blocked = false, maxClearance = 0, launchSpeed = 0, airSpeed = 0;
+      if (boost) { v.speed = speed; input.axis.x = 0; input.axis.y = 1; input.run = true; }
+      try {
+        for (let i = 0; i < 1200 && landZ == null && !blocked; i++) {
+          if (!boost) v.speed = speed;
+          updatePlayer(1 / 60);
+          if (!airborne && v.speed < (boost ? 20 : speed * 0.9)) blocked = true;
+          const o = v.obj;
+          if (v.sandAirborne) {
+            if (!airborne) { launchZ = o.position.z; launchSpeed = v.speed; }
+            airborne = true;
+            airSpeed = Math.max(airSpeed, v.speed);
+            maxClearance = Math.max(maxClearance, o.position.y - G.world.groundAt(o.position.x, o.position.z));
+          } else if (airborne) landZ = o.position.z;
+        }
+        runs.push({ kind, boost: !!boost, airborne, launchZ, landZ, blocked, maxClearance, launchSpeed, airSpeed });
+      } finally {
+        input.axis.y = 0; input.run = false;
+        G.player.dismount(true);
+        remove(v);
+      }
+    }
+    return {
+      crest: rise(-137.5, p.crestZ), edges: [rise(-137.5, p.z0), rise(-137.5, p.z1), rise(p.x0, p.crestZ), rise(p.x1, p.crestZ)],
+      buildings: same(A.buildings, B.buildings), trees: same(A.trees, B.trees), crestZ: p.crestZ, cap: p.launchSpeed, southWall, runs,
+    };
+  });
+  expect(result.crest).toBeCloseTo(16, 8);
+  expect(result.edges).toEqual([0, 0, 0, 0]);
+  expect(result.buildings).toBe(true);
+  expect(result.trees).toBe(true);
+  for (const run of result.runs) {
+    expect(run, run.kind).toMatchObject({ airborne: true, blocked: false });
+    expect(run.launchZ).toBeGreaterThan(result.crestZ - 5);
+    expect(run.maxClearance).toBeGreaterThan(10);
+    expect(run.landZ - run.launchZ).toBeGreaterThan(35);
+    expect(run.landZ).toBeLessThan(result.southWall - 20);
+    if (run.boost) {
+      expect(run.launchSpeed, run.kind).toBeLessThanOrEqual(result.cap + 0.01);
+      expect(run.airSpeed, run.kind).toBeLessThan(result.cap + 0.5);
+    }
+  }
+  expect(result.runs[0].landZ - result.runs[0].launchZ).toBeGreaterThan(60);
+  expect(errors).toEqual([]);
+});
+
 test('player cars follow Wharf cross-slopes and retain their uphill pitch', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

@@ -61,7 +61,8 @@
     ],
     "sandPiles": [
       { "name": "Presidio Sand Hill", "profile": "smooth", "x0": -1000, "x1": -887.5, "z0": -450, "z1": -350, "crestX": -943.75, "height": 8, "sideFeather": 50 },
-      { "name": "Presidio Sand Jump", "axis": "z", "x0": -875, "x1": -837.5, "z0": -381.25, "z1": -337.5, "crestZ": -343.75, "height": 6, "sideFeather": 12.5, "landing": { "x0": -875, "x1": -837.5, "z0": -337.5, "z1": -300 } }
+      { "name": "Presidio Sand Jump", "axis": "z", "x0": -875, "x1": -837.5, "z0": -381.25, "z1": -337.5, "crestZ": -343.75, "height": 6, "sideFeather": 12.5, "landing": { "x0": -875, "x1": -837.5, "z0": -337.5, "z1": -300 } },
+      { "name": "Broderick Hill Jump", "axis": "z", "x0": -156.25, "x1": -118.75, "z0": 1231.25, "z1": 1275, "crestZ": 1262.5, "height": 16, "sideFeather": 6.25, "launchSpeed": 25, "landing": { "x0": -156.25, "x1": -118.75, "z0": 1275, "z1": 1350 } }
     ]
   },
 
