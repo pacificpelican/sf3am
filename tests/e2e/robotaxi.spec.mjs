@@ -15,7 +15,17 @@ async function advanceUntil(page, seconds, description, done) {
       await page.clock.runFor(5000);
       if (await page.evaluate(done)) return;
     }
-    throw new Error(`${description} did not happen within ${seconds} game seconds`);
+    const traffic = await page.evaluate(() => {
+      const { player, mods } = window.SF3AM;
+      const taxi = player.vehicle || mods.traffic.vehicles.find(v => v.robotaxi);
+      if (!taxi) return null;
+      const pose = v => ({
+        kind: v.kind, x: v.obj.position.x, z: v.obj.position.z, heading: v.heading, speed: v.speed,
+        seg: v.seg, s: v.s, s1: v.s1, state: v.state, blocked: v.bodyBlocked, edge: v.e?.id, tu: v.tu,
+      });
+      return mods.traffic.vehicles.filter(v => v.obj.position.distanceTo(taxi.obj.position) < 14).map(pose);
+    });
+    throw new Error(`${description} did not happen within ${seconds} game seconds: ${JSON.stringify(traffic)}`);
   } finally {
     await page.evaluate(() => {
       const renderer = window.SF3AM.renderer;
@@ -109,4 +119,91 @@ test('a new player can take a robotaxi to Fisherman’s Wharf', async ({ page })
   expect(fare).toBeGreaterThan(5);
   expect(end.arrival).toBe(`Arrived at ${wharf}. Fare $${fare}.`);
   expect(errors).toEqual([]);
+});
+
+test('AI cars yield at body contact and continue when the lane clears', async ({ page }) => {
+  await serveGameAssets(page);
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 30_000 });
+  await expect(page.locator('#hud')).toBeVisible();
+  const trials = await page.evaluate(() => {
+    const G = window.SF3AM, traffic = G.mods.traffic;
+    G.paused = true;
+    G.trafficScale = 0.0001;
+    const { x, z } = G.player.pos;
+    const trials = [];
+    for (const [kind, turning, offset] of [
+      ['robotaxi', true, 0],
+      ['sedan', true, 0],
+      ['robotaxi', false, 1.7],
+      ['robotaxi', false, 2.2],
+    ]) {
+      G.player.vehicle = null;
+      G.player.state = 'passenger';
+      for (const v of [...traffic.vehicles]) traffic.remove(v);
+      const car = traffic.spawnVehicle(kind, x, z, 0, { driver: 'npc', keep: true });
+      Object.assign(car, {
+        ai: true, parked: false, patience: 100, temper: 1, stuckT: 0, vlim: 8.5, vclear: 13,
+        seg: turning ? 1 : 0, tu: 0, tlen: 300,
+        b0x: x, b0z: z, b1x: x, b1z: z + 150, b2x: x, b2z: z + 300,
+        ax: x, az: z, ux: 0, uz: 1, rx: -1, rz: 0,
+        s: 0, s1: 300, sStop: -1, lat: 0, laneOff: 0,
+      });
+      if (kind === 'robotaxi') {
+        Object.assign(car, { robotaxi: true, state: 'trip', hasPlayer: true });
+        G.player.vehicle = car;
+      }
+      const other = traffic.spawnVehicle('sedan', x + offset, z + 6, 0, { keep: true });
+      const clearance = (car.obj.userData.dims.l + other.obj.userData.dims.l) / 2;
+      let overlap = false;
+      for (let i = 0; i < 250; i++) {
+        traffic.update(0.05);
+        const a = car.obj.position, b = other.obj.position;
+        if (offset < (car.obj.userData.dims.w + other.obj.userData.dims.w) / 2 &&
+            Math.abs(a.z - b.z) < clearance - 0.001) overlap = true;
+      }
+      const travelled = car.obj.position.z - z;
+      traffic.remove(other);
+      for (let i = 0; i < 60; i++) traffic.update(0.05);
+      trials.push({ kind, turning, offset, overlap, travelled, resumed: car.obj.position.z - z - travelled });
+    }
+    return trials;
+  });
+  for (const trial of trials) {
+    const label = `${trial.kind}, turning=${trial.turning}, offset=${trial.offset}`;
+    expect(trial.overlap, label).toBe(false);
+    if (trial.offset < 2) {
+      expect(trial.travelled, label).toBeLessThan(2);
+      expect(trial.resumed, label).toBeGreaterThan(5);
+    } else {
+      expect(trial.travelled, label).toBeGreaterThan(20);
+    }
+  }
+});
+
+test('a player-driven car meets a robotaxi at the bumpers, not the centres', async ({ page }) => {
+  await serveGameAssets(page);
+  await page.goto(gameOrigin);
+  await page.getByRole('button', { name: 'New Game' }).click({ timeout: 30_000 });
+  await expect(page.locator('#hud')).toBeVisible();
+  const result = await page.evaluate(() => {
+    const G = window.SF3AM, traffic = G.mods.traffic;
+    G.paused = true;
+    G.trafficScale = 0.0001;
+    for (const v of [...traffic.vehicles]) traffic.remove(v);
+    const { x, z } = G.player.pos;
+    const taxi = traffic.spawnVehicle('robotaxi', x, z + 100);
+    const car = traffic.spawnVehicle('sedan', x, z + 96, 0, { driver: 'player' });
+    car.speed = 6;
+    traffic.update(0.05);
+    return {
+      clearance: (car.obj.userData.dims.l + taxi.obj.userData.dims.l) / 2,
+      distance: taxi.obj.position.z - car.obj.position.z,
+      taxiMove: taxi.obj.position.z - z - 100,
+      speed: car.speed,
+    };
+  });
+  expect(result.distance).toBeCloseTo(result.clearance, 3);
+  expect(result.taxiMove).toBeCloseTo(0, 3);
+  expect(result.speed).toBeLessThan(6);
 });

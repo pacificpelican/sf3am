@@ -7,6 +7,7 @@ import { say, toast } from './ui.js';
 import { h3, stream, Grid, turnToward, wrapAng, d2p, inView, projT, TAU } from './entities/common.js';
 import { input } from './input.js';
 import { followCrossSlope } from './entities/vehicle-ground.js';
+import { boxPenetration } from './world/collide.js';
 
 export const vehicles = [];
 export const streetcars = [];
@@ -31,7 +32,6 @@ const DEFS = {
   cart: { maxSpeed: 12, accel: 5, brake: 10, turn: 2.2, reverse: 3, len: 2.4, radius: 1.1, wheelR: 0.26 },
   streetcar: { maxSpeed: 9, accel: 1.2, brake: 1.6, turn: 0, reverse: 0, len: 14.4, radius: 3, wheelR: 0.42 },
 };
-const BODY_R = { sedan: 1.0, taxi: 1.0, hatch: 0.95, suv: 1.05, van: 1.1, robotaxi: 1.05, pickup: 1.15, truck: 1.3, bus: 1.35 };
 const PALETTE = [0x7b3fd0, 0xff8a2a, 0x2f5f6b, 0xd8d2c4, 0x3a3a48, 0x8a8f9c, 0x5b7fb5, 0xe8e4dc, 0xb9a3e3, 0x2f7f86, 0x9a3b2a, 0x1f1b26];
 const PARK_KINDS = ['sedan', 'sedan', 'sedan', 'hatch', 'hatch', 'suv', 'suv', 'van'];
 const rnd = Math.random;
@@ -40,7 +40,7 @@ let idSeq = 0;
 
 // ------------------------------------------------------------------------------------------------ road helpers
 let nodes, edges, adj;
-const nodeInfo = [];   // per node: {stop, tin}
+const nodeInfo = [];   // per node: {stop, tin, owner}
 const edgeGrid = new Grid(110);
 const edgeSamples = [];
 const _s = [];
@@ -54,7 +54,7 @@ function prepRoads() {
   nodes = W.roads.nodes; edges = W.roads.edges; adj = W.roads.adj;
   for (const n of nodes) {
     let mw = 6; for (const eid of adj.get(n.id)) mw = Math.max(mw, edges[eid].width);
-    nodeInfo[n.id] = { stop: mw / 2 + 6.0, tin: Math.max(4.5, mw / 2 + 0.5) };
+    nodeInfo[n.id] = { stop: mw / 2 + 6.0, tin: Math.max(4.5, mw / 2 + 0.5), owner: null };
   }
   for (const e of edges) {
     for (let t = 8; t < e.len; t += 36) {
@@ -221,8 +221,10 @@ function parkedPush(x, z, r) {
 function makeRecord(kind, opts = {}) {
   const obj = G.models.makeVehicle(kind, { color: opts.color, paint2: opts.paint2, plate: opts.plate });
   const base = DEFS[kind] || DEFS.sedan;
+  const { w, l, h } = obj.userData.dims, hw = w * 0.5, hl = l * 0.5;
   const v = {
     id: (opts.idPrefix || 'veh') + (++idSeq), kind, obj, heading: 0, speed: 0, def: { ...base }, driver: opts.driver || null, hasPlayer: false,
+    body: { hw, hl, h, r: Math.hypot(hw, hl) }, bodyBlocked: false,
     noControl: false, ai: false, parked: false, enterable: false, interact: null, keep: !!opts.keep, lightsOn: false, t: rnd() * 10,
     onBoard(drv) { if (v.onBoardHook) v.onBoardHook(drv); },
     onExit() { if (v.onExitHook) v.onExitHook(); },
@@ -247,6 +249,7 @@ function placeVeh(v, x, z, heading) {
 export function remove(v) { removeVeh(v); }
 function removeVeh(v) {
   if (!v) return;
+  releaseJunction(v);
   if (v.hasPlayer && G.player.vehicle === v) G.player.dismount(true);
   if (v.interact) { G.interact.remove(v.interact); v.interact = null; }
   if (v.obj && v.obj.parent) v.obj.parent.remove(v.obj);
@@ -328,7 +331,13 @@ function attachToRoad(v, x, z, heading) {
 
 function tIn(e, node) { const n = nodeInfo[node]; return Math.min(n.tin, e.len * 0.33); }
 
+function releaseJunction(c) {
+  const junction = nodeInfo[c.en];
+  if (junction?.owner === c) junction.owner = null;
+}
+
 function enterEdge(c, e, dir, s, planNext = true) {
+  releaseJunction(c);
   c.e = e; c.dir = dir; c.seg = 0; c.bypass = null; c.u = null;
   const sn = dir > 0 ? e.a : e.b, en = dir > 0 ? e.b : e.a, A = nodes[sn];
   c.sn = sn; c.en = en; c.ax = A.x; c.az = A.z; c.ux = e.dx * dir; c.uz = e.dz * dir; c.rx = -c.uz; c.rz = c.ux;
@@ -397,32 +406,37 @@ function startTurn(c) {
 }
 
 const _pos = { x: 0, z: 0, hx: 0, hz: 1 };
-function carPose(c) {
+function carPose(c, s = c.s, lat = c.lat, tu = c.tu) {
   if (c.seg === 0) {
-    _pos.x = c.ax + c.ux * c.s + c.rx * c.lat; _pos.z = c.az + c.uz * c.s + c.rz * c.lat; _pos.hx = c.ux; _pos.hz = c.uz;
+    _pos.x = c.ax + c.ux * s + c.rx * lat; _pos.z = c.az + c.uz * s + c.rz * lat; _pos.hx = c.ux; _pos.hz = c.uz;
   } else if (c.seg === 2) { // U-turn: half-ellipse from the lane into the opposite lane, ending pointed the other way
-    const u = c.u, a = Math.PI * c.tu, sA = u.s0 + u.k * Math.sin(a), lt = u.l0 + (u.l2 - u.l0) * (1 - Math.cos(a)) * 0.5;
+    const u = c.u, a = Math.PI * tu, sA = u.s0 + u.k * Math.sin(a), lt = u.l0 + (u.l2 - u.l0) * (1 - Math.cos(a)) * 0.5;
     const ds = u.k * Math.cos(a), dl = (u.l2 - u.l0) * Math.sin(a) * 0.5;
     _pos.x = c.ax + c.ux * sA + c.rx * lt; _pos.z = c.az + c.uz * sA + c.rz * lt;
     _pos.hx = c.ux * ds + c.rx * dl; _pos.hz = c.uz * ds + c.rz * dl;
     if (Math.abs(_pos.hx) + Math.abs(_pos.hz) < 1e-4) { _pos.hx = -c.ux; _pos.hz = -c.uz; }
   } else {
-    const u = c.tu, iu = 1 - u;
+    const u = tu, iu = 1 - u;
     _pos.x = iu * iu * c.b0x + 2 * iu * u * c.b1x + u * u * c.b2x; _pos.z = iu * iu * c.b0z + 2 * iu * u * c.b1z + u * u * c.b2z;
     _pos.hx = 2 * iu * (c.b1x - c.b0x) + 2 * u * (c.b2x - c.b1x); _pos.hz = 2 * iu * (c.b1z - c.b0z) + 2 * u * (c.b2z - c.b1z);
   }
 }
 
-const NODE_OBS = 3.0;
-function frontGap(c, look) {
+const bodyCandidates = [];
+function frontGap(c, look, ignoreAhead) {
   let gap = 1e9;
+  bodyCandidates.length = 0;
   const fx = Math.sin(c.heading), fz = Math.cos(c.heading), px = c.obj.position.x, pz = c.obj.position.z;
   const turning = c.seg !== 0, weaving = c.bypass && c.bypass.kind === 'weave';
   const halfLat = c.bypass ? 2.15 : turning ? 2.0 : 1.55, len = c.def.len;
+  const reach = c.body.r + 2; // pad the broad phase for a 50 ms driving step, including turns and lane shifts
   for (let i = 0; i < vehicles.length; i++) {
     const o = vehicles[i]; if (o === c || !o.obj || o.dead) continue;
     if (o.parked && !o.obj.visible) continue;
     const dx = o.obj.position.x - px, dz = o.obj.position.z - pz;
+    const r = reach + o.body.r;
+    if (Math.abs(dx) < r && Math.abs(dz) < r) bodyCandidates.push(o);
+    if (ignoreAhead) continue;
     const fwd = dx * fx + dz * fz; if (fwd < 0.2 || fwd > look + 8) continue;
     const lat = Math.abs(dx * fz - dz * fx);
     const w = halfLat + ((o.def.len || 4) > 6 ? 0.5 : 0);
@@ -431,6 +445,7 @@ function frontGap(c, look) {
     const g = fwd - (len + (o.def.len || 4)) * 0.5;
     if (g < gap) gap = g;
   }
+  if (ignoreAhead) return gap;
   // the player on foot / on a horse / in a vehicle that is not in the list
   const pl = G.player;
   if (pl && pl.pos && !(pl.vehicle && vehicles.indexOf(pl.vehicle) >= 0)) {
@@ -443,6 +458,72 @@ function frontGap(c, look) {
     if (npcs.anyNear(px + fx * la, pz + fz * la, 1.9)) gap = Math.min(gap, la - len * 0.5);
   }
   return gap;
+}
+
+function bodyDepth(a, dx, dz, ch, sh, other, push) {
+  const b = other.body;
+  return boxPenetration(dx, dz, ch, sh, a.hw, a.hl, Math.cos(other.heading), Math.sin(other.heading), b.hw, b.hl, 0, push);
+}
+
+function bodyBlocks(c, x, z, heading) {
+  if (!bodyCandidates.length) return false;
+  const p = c.obj.position, ch = Math.cos(heading), sh = Math.sin(heading);
+  for (const other of bodyCandidates) {
+    const q = other.obj.position, dy = q.y - p.y;
+    if (dy > c.body.h + 2 || dy < -other.body.h - 2) continue;
+    const dx = q.x - x, dz = q.z - z;
+    const depth = bodyDepth(c.body, dx, dz, ch, sh, other);
+    if (depth <= 0.001) continue;
+    // Cars that spawned or were pushed into contact must still be able to move apart.
+    const ox = q.x - p.x, oz = q.z - p.z;
+    const before = bodyDepth(c.body, ox, oz, Math.cos(c.heading), Math.sin(c.heading), other);
+    if (depth > before + 0.001 || (depth >= before - 0.001 && dx * dx + dz * dz <= ox * ox + oz * oz)) return true;
+  }
+  return false;
+}
+
+function advanceCar(c, dt, junction, line) {
+  const adv = c.speed * dt;
+  let s = c.s, lat = c.lat, tu = c.tu, bypass = c.bypass, rejoin = c.rejoin, latV = c.latV || 0;
+  let until;
+  if (c.seg === 0) {
+    s = c.stopHere ? s + adv : Math.min(s + adv, c.s1);
+    if (junction?.owner && junction.owner !== c) s = Math.min(s, Math.max(c.s, line));
+    if (bypass && s >= bypass.until) {
+      if (s >= bypass.hardEnd || homeLaneClear(c, s)) bypass = null;
+      else until = Math.min(bypass.until + 6, bypass.hardEnd);
+    }
+    if (bypass || rejoin) {
+      const want = bypass ? bypass.lat : c.laneOff, step = 2.3 * dt;
+      lat += clamp(want - lat, -step, step);
+      rejoin = !bypass && Math.abs(c.laneOff - lat) > 0.05;
+    } else {
+      const want = c.stopHere && c.stop && c.s1 - s < 28 ? edgeKerb(c.e) : c.laneOff;
+      lat += (want - lat) * Math.min(1, dt * 1.5);
+    }
+    latV = damp(latV, dt > 0 ? (lat - c.lat) / dt : 0, 8, dt);
+  } else tu = Math.min(1, tu + adv / c.tlen);
+
+  carPose(c, s, lat, tu);
+  let heading = Math.atan2(_pos.hx, _pos.hz);
+  if (c.seg === 0 && (bypass || rejoin) && Math.abs(latV) > 0.05) heading -= clamp(Math.atan2(latV, Math.max(c.speed, 2.2)), -0.55, 0.55);
+  const p = c.obj.position;
+  c.bodyBlocked = (p.x !== _pos.x || p.z !== _pos.z || c.heading !== heading) && bodyBlocks(c, _pos.x, _pos.z, heading);
+  if (c.bodyBlocked) { c.speed = 0; return; }
+
+  p.x = _pos.x; p.z = _pos.z; c.heading = heading;
+  if (c.seg === 0) {
+    c.s = s; c.lat = lat; c.latV = latV; c.bypass = bypass; c.rejoin = rejoin;
+    if (until !== undefined) bypass.until = until;
+    if (junction && !junction.owner && s > line) junction.owner = c;
+    if (s >= c.s1 && !c.stopHere && (!junction?.owner || junction.owner === c)) { c.bypass = null; startTurn(c); }
+    else if (c.stopHere && s >= c.s1 - 0.8 && c.speed < 0.4) arrive(c);
+  } else {
+    c.tu = tu;
+    if (tu < 1) return;
+    if (c.seg === 2) finishUturn(c);
+    else { const ne = c.ne, nd = c.ndir; enterEdge(c, ne, nd, tIn(ne, nd > 0 ? ne.a : ne.b), true); c.lat = c.laneOff; }
+  }
 }
 
 let honkT = 0;
@@ -458,6 +539,8 @@ function updateCar(c, dt, d2, frame) {
   let target = c.seg === 0 ? cruise : Math.min(c.vlim, c.seg === 2 ? (smoothTaxi ? 5 : 3.2) : (smoothTaxi ? 7 : 5.2));
   if (c.hold > 0) { c.hold -= dt; target = 0; }
   let stopDist = 1e9, redStop = false;
+  const junction = c.seg === 0 && !c.stopHere ? nodeInfo[c.en] : null, line = c.s1 - c.body.hl - 0.5;
+  const yielding = junction?.owner && junction.owner !== c;
   if (c.seg === 0) {
     if (c.stopHere) stopDist = c.s1 - c.s;
     else if (c.s < c.sStop) {
@@ -476,10 +559,12 @@ function updateCar(c, dt, d2, frame) {
       if (dot < 0.85) target = Math.min(target, (smoothTaxi ? 7 : 4.5) + toTurn * (smoothTaxi ? 0.12 : 0.25));
     }
   }
+  // Keep the nose out of a junction that another car is crossing, rather than breaking jams by clipping through.
+  if (yielding) stopDist = Math.min(stopDist, line - c.s);
   const look = 6 + c.speed * (fastTaxi ? 2.4 : 1.8);
-  let gap = (c.seg === 2 && c.tu < 0.6) ? 1e9 : frontGap(c, look); // the first part of a U-turn swings clear of whoever is blocking
+  let gap = frontGap(c, look, c.seg === 2 && c.tu < 0.6); // the first part of a U-turn swings clear of whoever is blocking
   if (fastTaxi) c.clear = damp(c.clear || 0, gap > 1e8 && stopDist > look + 15 ? 1 : 0, gap > 1e8 ? 0.8 : 3, dt);
-  if (c.push > 0) { c.push -= dt; gap = 1e9; target = Math.min(target, 3.5); } // pushing through a deadlock: nose past whoever is in the way
+  if (c.push > 0) { c.push -= dt; gap = 1e9; target = Math.min(target, 3.5); } // creep past a deadlock if the actual bodies clear
   let lim = target;
   const gs = Math.min(gap - 2.2, stopDist);
   const cruiseBrake = smoothTaxi ? 4.5 : 6;
@@ -488,13 +573,13 @@ function updateCar(c, dt, d2, frame) {
   // blocked horn / patience
   if (c.speed < 0.3 && lim === 0 && gap < 6) { c.blockT = (c.blockT || 0) + dt; if (c.blockT > 3.5 && G.audio && d2 < 40 * 40 && G.time - honkT > 1.6 && gap < 4) { honkT = G.time; G.audio.sfx('honk'); c.blockT = 0; } } else c.blockT = 0;
   // ---- deadlock breaker: cars frozen mid-junction (turning) block each other forever, and the weave/kerb/U-turn escapes below only
-  // run on straight road. After a few seconds boxed in, a car noses through (briefly ignoring whoever is ahead) so the junction clears.
-  if (c.seg !== 0 && lim === 0 && c.speed < 0.4 && !(c.push > 0)) {
+  // run on straight road. After a few seconds boxed in, let the car creep past the following buffer, not through another body.
+  if (c.seg !== 0 && (lim === 0 || c.bodyBlocked) && c.speed < 0.4 && !(c.push > 0)) {
     c.jamT = (c.jamT || 0) + dt;
     if (c.jamT > 4 + (c.temper || 1) * 3.5) { c.push = 5; c.jamT = 0; PUSHED++; }
   } else if (c.seg === 0 || c.speed > 1) c.jamT = 0;
   // ---- growing impatience: after a personal amount of time stuck, try to weave / mount the kerb / turn around
-  if (c.seg === 0 && c.speed < 0.4 && lim === 0 && !redStop && !(c.hold > 0) && !(c.stopHere && c.s1 - c.s < 1.2)) c.stuckT += dt;
+  if (c.seg === 0 && c.speed < 0.4 && (lim === 0 || c.bodyBlocked) && !redStop && !yielding && !(c.hold > 0) && !(c.stopHere && c.s1 - c.s < 1.2)) c.stuckT += dt;
   else if (c.speed > 1) c.stuckT = Math.max(0, c.stuckT - dt * 3);
   if (c.manCool > 0) c.manCool -= dt;
   if (!c.bypass && c.seg === 0 && c.stuckT > c.patience && c.manCool <= 0) {
@@ -504,42 +589,12 @@ function updateCar(c, dt, d2, frame) {
   const a = lim > c.speed ? c.def.accel * 0.4 : (smoothTaxi && lim > 0 ? 4.5 : 9);
   c.speed += clamp(lim - c.speed, -a * dt, a * dt);
   if (c.speed < 0.02 && lim === 0) c.speed = 0;
-  const adv = c.speed * dt;
-  // ---- advance
-  const lat0 = c.lat;
-  if (c.seg === 0) {
-    c.s += adv;
-    if (c.bypass) {
-      const b = c.bypass;
-      if (c.s >= b.until) { // rejoin once the lane beside/ahead is free (or we run out of road)
-        if (c.s >= b.hardEnd || homeLaneClear(c)) c.bypass = null; else b.until = Math.min(b.until + 6, b.hardEnd);
-      }
-    }
-    if (c.bypass || c.rejoin) {
-      const want = c.bypass ? c.bypass.lat : c.laneOff, step = 2.3 * dt;
-      c.lat += clamp(want - c.lat, -step, step);
-      c.rejoin = !c.bypass && Math.abs(c.laneOff - c.lat) > 0.05;
-    } else c.lat += (c.stopHere && c.stop ? (c.s1 - c.s < 28 ? edgeKerb(c.e) : c.laneOff) - c.lat : c.laneOff - c.lat) * Math.min(1, dt * 1.5);
-    c.latV = damp(c.latV || 0, dt > 0 ? (c.lat - lat0) / dt : 0, 8, dt);
-    if (c.s >= c.s1 && !c.stopHere) { c.s = c.s1; c.bypass = null; startTurn(c); }
-    else if (c.stopHere && c.s >= c.s1 - 0.8 && c.speed < 0.4) arrive(c);
-  } else if (c.seg === 2) {
-    c.tu += adv / c.tlen;
-    if (c.tu >= 1) finishUturn(c);
-  } else {
-    c.tu += adv / c.tlen;
-    if (c.tu >= 1) { const ne = c.ne, nd = c.ndir; enterEdge(c, ne, nd, tIn(ne, nd > 0 ? ne.a : ne.b), true); c.lat = c.laneOff; }
-  }
-  // ---- pose
-  carPose(c);
+  advanceCar(c, dt, junction, line);
   const o = c.obj;
-  o.position.x = _pos.x; o.position.z = _pos.z;
-  let hh = Math.atan2(_pos.hx, _pos.hz);
-  if (c.seg === 0 && (c.bypass || c.rejoin) && Math.abs(c.latV) > 0.05) hh -= clamp(Math.atan2(c.latV, Math.max(c.speed, 2.2)), -0.55, 0.55); // steer into the move
-  c.heading = hh;
   if (near || frame % 4 === 0) {
     const sh = Math.sin(c.heading), ch = Math.cos(c.heading), half = c.def.len * 0.5;
-    const gf = W.groundAt(_pos.x + sh * half, _pos.z + ch * half), gb = W.groundAt(_pos.x - sh * half, _pos.z - ch * half);
+    const { x, z } = o.position;
+    const gf = W.groundAt(x + sh * half, z + ch * half), gb = W.groundAt(x - sh * half, z - ch * half);
     o.rotation.x = damp(o.rotation.x, -Math.atan2(gf - gb, half * 2), 8, dt);
     let gy = (gf + gb) * 0.5;
     if (d2 < 55 * 55 || c.hasPlayer) gy = followCrossSlope(c, W, gy, dt);
@@ -577,7 +632,7 @@ function bandBlocked(c, lat, a0, a1, movingOnly, half = 2.1) {
   }
   return false;
 }
-const homeLaneClear = (c) => !bandBlocked(c, c.laneOff, c.s - 5, c.s + 9, false);
+const homeLaneClear = (c, s) => !bandBlocked(c, c.laneOff, s - 5, s + 9, false);
 
 // would the path (lane shift over ~8 m, then straight on) hit parked cars, walls, trees or pedestrians?
 function bypassPathOK(c, lat, len, offRoad) {
@@ -625,6 +680,7 @@ function tryManeuver(c, over, d2) {
 }
 
 function startUturn(c) {
+  releaseJunction(c);
   const l0 = c.lat, l2 = -c.laneOff, k = 2.0 + Math.max(0, c.def.len - 4) * 0.3, b = Math.abs(l2 - l0) * 0.5;
   c.u = { s0: c.s, l0, l2, k };
   c.tlen = Math.max(4, Math.PI * Math.sqrt((k * k + b * b) / 2)); c.tu = 0; c.seg = 2;
@@ -671,7 +727,7 @@ function planStop(c, x, z) {
   c.stop = { e: eg, dir: c.goal.dir, s: useA ? sA : eg.len - sA };
   c.routeLen = (useA ? ca : cb);
   // if we are on the goal edge already, heading the right way
-  if (c.e === eg && c.dir === c.stop.dir && c.s < c.stop.s - 3) { c.route = null; c.routeI = 0; c.s1 = Math.min(c.s1, c.stop.s); c.stopHere = true; c.sStop = 1e9; }
+  if (c.e === eg && c.dir === c.stop.dir && c.s < c.stop.s - 3) { releaseJunction(c); c.route = null; c.routeI = 0; c.s1 = Math.min(c.s1, c.stop.s); c.stopHere = true; c.sStop = 1e9; }
   else if (c.ne === eg && c.ndir === c.goal.dir && c.route && c.route.length === 1 && c.route[0] === c.en) { /* pickNext handles it */ }
   else if (c.route && c.route[0] === c.en) { /* approaching first route node */ }
   pickNext(c);
@@ -696,12 +752,11 @@ export function callRobotaxi() {
   }
   const v = makeRecord('robotaxi', { plate: 'ROBO' + (10 + Math.floor(rnd() * 89)), keep: true });
   v.robotaxi = true; v.driver = 'npc'; v.ai = true; v.state = 'approach'; v.noControl = true; v.keep = true;
-  let x = pp.x + 60, z = pp.z, dir = 1, e = null, s = 20;
-  if (best) { e = best.e; s = best.t; x = best.x; z = best.z; dir = rnd() < 0.5 ? 1 : -1; }
-  else if (_ne.e) { e = _ne.e; s = _ne.t; }
+  const e = best ? best.e : _ne.e, s = best ? best.t : _ne.t, dir = !best || rnd() < 0.5 ? 1 : -1;
   v.drv = 1.05; v.lat = laneOff(e);
-  placeVeh(v, x, z, Math.atan2(e.dx * dir, e.dz * dir));
   enterEdge(v, e, dir, clamp(dir > 0 ? s : e.len - s, 6, e.len - 6), true);
+  carPose(v);
+  placeVeh(v, _pos.x, _pos.z, Math.atan2(_pos.hx, _pos.hz));
   pickNextSafe(v);
   if (!planStop(v, pp.x, pp.z)) { removeVeh(v); toast('No robotaxi available right now.'); return null; }
   v.tripDest = { x: pp.x, z: pp.z };
@@ -974,18 +1029,25 @@ function playerVehicleInterplay(v, dt) {
       if (sp > 5 && crashCool <= 0) { crashCool = 1.2; bus.emit('crash', v); if (G.audio) G.audio.tone(90, 0.25, 'sawtooth', 0.12); }
     }
   }
-  // moving traffic (circle approximations)
+  // Robotaxis keep their road pose; other traffic retains the lightweight push response.
   for (let i = 0; i < vehicles.length; i++) {
-    const c = vehicles[i]; if (c === v || !c.obj || c.dead || c.hasPlayer || c.kind === 'streetcar' && false) continue;
+    const c = vehicles[i]; if (c === v || !c.obj || c.dead || c.hasPlayer) continue;
     const dx = c.obj.position.x - o.position.x, dz = c.obj.position.z - o.position.z;
-    const rr = (r + (c.def.radius || 1.4)) * 0.8;
-    if (dx * dx + dz * dz < rr * rr) {
+    const sp = Math.abs(v.speed);
+    if (c.kind === 'robotaxi') {
+      const reach = v.body.r + c.body.r;
+      if (dx * dx + dz * dz >= reach * reach ||
+          bodyDepth(v.body, dx, dz, Math.cos(v.heading), Math.sin(v.heading), c, _pc) <= 0.001) continue;
+      o.position.x += _pc.x; o.position.z += _pc.z; v.speed *= 0.6;
+      if (c.ai) { c.hold = 1.5; c.speed *= 0.3; }
+    } else {
+      const rr = (r + (c.def.radius || 1.4)) * 0.8;
+      if (dx * dx + dz * dz >= rr * rr) continue;
       const d = Math.hypot(dx, dz) || 0.01, push = rr - d;
-      const sp = Math.abs(v.speed);
       if (c.kind === 'streetcar') { o.position.x -= dx / d * push; o.position.z -= dz / d * push; v.speed *= 0.4; }
       else { c.obj.position.x += dx / d * push * 0.6; c.obj.position.z += dz / d * push * 0.6; o.position.x -= dx / d * push * 0.4; o.position.z -= dz / d * push * 0.4; if (c.ai) { c.hold = 1.5; c.speed *= 0.3; } v.speed *= 0.6; }
-      if (sp > 4 && crashCool <= 0) { crashCool = 1.2; bus.emit('crash', v); if (G.audio) G.audio.tone(110, 0.2, 'square', 0.1); }
     }
+    if (sp > 4 && crashCool <= 0) { crashCool = 1.2; bus.emit('crash', v); if (G.audio) G.audio.tone(110, 0.2, 'square', 0.1); }
   }
   const npcs = G.mods.npcs;
   if (npcs && npcs.bump && Math.abs(v.speed) > 1.5) npcs.bump(o.position.x, o.position.z, r * 0.8, Math.abs(v.speed));

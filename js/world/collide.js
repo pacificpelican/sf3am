@@ -1,5 +1,25 @@
 // Spatial structures: collider hash grid (OBBs + circles) and the 3m surface-class raster.
 
+// Separating axes are the right and forward axes of each box. Negative means separated.
+export function boxPenetration(dx, dz, c, s, hw, hd, c2, s2, hw2, hd2, margin = 0, push) {
+  const cos = Math.abs(c * c2 + s * s2), sin = Math.abs(c * s2 - s * c2);
+  const x = dx * c - dz * s, z = dx * s + dz * c;
+  const px = hw + hw2 * cos + hd2 * sin + margin - Math.abs(x);
+  const pz = hd + hw2 * sin + hd2 * cos + margin - Math.abs(z);
+  if (px < 0 || pz < 0) return -1;
+  const x2 = dx * c2 - dz * s2, z2 = dx * s2 + dz * c2;
+  const px2 = hw2 + hw * cos + hd * sin + margin - Math.abs(x2);
+  const pz2 = hd2 + hw * sin + hd * cos + margin - Math.abs(z2);
+  const depth = Math.min(px, pz, px2, pz2);
+  if (push && depth > 0) {
+    if (depth === px) { const d = x >= 0 ? -depth : depth; push.x = d * c; push.z = -d * s; }
+    else if (depth === pz) { const d = z >= 0 ? -depth : depth; push.x = d * s; push.z = d * c; }
+    else if (depth === px2) { const d = x2 >= 0 ? -depth : depth; push.x = d * c2; push.z = -d * s2; }
+    else { const d = z2 >= 0 ? -depth : depth; push.x = d * s2; push.z = d * c2; }
+  }
+  return depth;
+}
+
 export class Colliders {
   constructor(minX, minZ, maxX, maxZ, cs = 16) {
     this.minX = minX; this.minZ = minZ; this.cs = cs;
@@ -89,16 +109,7 @@ export class Colliders {
           if ((lx - px) ** 2 + (lz - pz) ** 2 < this.a[id] ** 2) return true;
           continue;
         }
-        const c2 = this.c[id], s2 = this.s[id], hw2 = this.a[id], hd2 = this.b[id];
-        // axes: A.l, A.f, B.l, B.f
-        const axes = [[c, -s], [s, c], [c2, -s2], [s2, c2]];
-        let sep = false;
-        for (const [ux, uz] of axes) {
-          const ra = hw * Math.abs(ux * c + uz * -s) + hd * Math.abs(ux * s + uz * c) + margin;
-          const rb = hw2 * Math.abs(ux * c2 + uz * -s2) + hd2 * Math.abs(ux * s2 + uz * c2);
-          if (Math.abs(dx * ux + dz * uz) > ra + rb) { sep = true; break; }
-        }
-        if (!sep) return true;
+        if (boxPenetration(dx, dz, c, s, hw, hd, this.c[id], this.s[id], this.a[id], this.b[id], margin) >= 0) return true;
       }
     }
     return false;
