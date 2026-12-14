@@ -2,7 +2,7 @@
 // Shops, pawn, electronics live in shops.js; bar, cardroom, library in bars.js; comedy in comedy.js; startup (Bloopy Labs) in startup.js.
 import * as THREE from 'three';
 import { G, hashStr, money } from '../core.js';
-import { toast, say } from '../ui.js';
+import { toast, say, fade } from '../ui.js';
 import { sleepMenu } from './sleep.js';
 import { scaffold, person, hotspot, patrons, LOOKS, box, sphere, cyl, glowSphere, mirror, pedestal } from './kit.js';
 import { buildShop, buildPawn, buildElectronics } from './shops.js';
@@ -226,23 +226,79 @@ function buildMuseum(b, api) {
   return rec;
 }
 
+// Bench stations against the right wall (head end toward the wall); BENCH_HIPS is where the lifter's hips go, in station space.
+const GYM_BENCH_X = 4.4, GYM_BENCH_ZS = [-2.6, -0.4, 1.8], BENCH_HIPS = -0.12, BAR_REST = { y: 1.014, z: -0.74 }, WORKOUT_SEC = 5.5;
 function buildGym(b, api) {
   const S = scaffold(b, api, 12, 9, { floor: 'concrete', floor1: 0x4a4a5a, wall: 0x6a3aa0, wall2: 0x4a2870, style: 'stripes', wainscot: 0x2e1a4a, trim: 0xf08a2c, door: { x: 0 }, beamColor: 0x2a2a3a }, { bg: 0x140a24, hemiSky: 0xe8d8ff, hemiGround: 0x3a2a5a, hemiI: 1.0, dirColor: 0xffe0c8 });
   const { room, rec } = S;
   room.addWindow('right', 0, { w: 2.0, curtains: false }); room.addWindow('back', 3, { curtains: false });
   room.addNeon('NO EXCUSES', 'back', -2.5, 2.3, 3.0, 0.8, '#f08a2c');
   room.place('rug', -2.5, 1.0, 0, { scale: 2.2 });
-  for (let i = 0; i < 3; i++) { const bench = new THREE.Group(); bench.add(box(0, 0.4, 0, 1.2, 0.12, 0.4, 0x2a2a3a)); bench.add(box(-0.5, 0.2, 0, 0.08, 0.4, 0.3, 0xb8bcc8, { metal: 0.6 })); bench.add(box(0.5, 0.2, 0, 0.08, 0.4, 0.3, 0xb8bcc8, { metal: 0.6 })); const bar = cyl(0, 0.85, -0.3, 0.02, 1.6, 0xb8bcc8, { metal: 0.7 }); bar.rotation.z = P2; bench.add(bar); bench.position.set(3.5, 0, -2.6 + i * 2.2); bench.rotation.y = -P2; room.group.add(bench); room.collider(3.5, -2.6 + i * 2.2, 0.5, 1.6, 0); }
-  for (let i = 0; i < 6; i++) { const w = new THREE.Group(); w.add(cyl(0, 0.07, 0, 0.1 + (i % 3) * 0.02, 0.05, i % 2 ? 0xf08a2c : 0x6a3aa0)); w.position.set(-5.2 + i * 0.3, 0.2, -3.9); room.group.add(w); }
+  // station space -> room space: station +z (toward the feet) points along room -x
+  const st2room = (z0, sz) => ({ x: GYM_BENCH_X - sz, z: z0 });
+  const stations = GYM_BENCH_ZS.map(z => {
+    room.place('benchpress', GYM_BENCH_X, z, -P2, { collide: false });
+    const r = st2room(z, BAR_REST.z), bar = room.place('barbell', r.x, z, -P2, { collide: false, y: BAR_REST.y });
+    return { z, bar, col: room.collider(GYM_BENCH_X + 0.3, z, 1.5, 1.5, 0), hips: st2room(z, BENCH_HIPS), foot: st2room(z, 1.25) };
+  });
+  room.place('dumbbellrack', 0, -4.05, 0);
   room.place('shelf', -4.2, -4.0, 0); room.place('plant', 5.4, 3.8, 0);
   { const m = mirror(3.2, 1.9); m.position.set(0, 0.4, -4.45); room.group.add(m); }
   room.addPendant(-2, 0, { color: 0xffe8d0, intensity: 14 }); room.addPendant(2.5, 0, { color: 0xe8d8ff, intensity: 12 });
-  const work = () => { G.advanceTime(1); toast('💪 One solid hour of lifting. You feel stronger (and hungrier).'); G.state.stats.workouts = (G.state.stats.workouts || 0) + 1; };
-  person(S, { name: 'Coach Dee', title: 'Trainer', x: -2.5, z: -1.0, rot: 0.3, look: { female: true, outfit: 'hoodie', top: 0xf08a2c, hairStyle: 'ponytail', seed: 33 }, portrait: '🏋️', lines: ['Hydrate! And don\'t skip leg day — the hills will find out.', 'Nobody ever regretted a workout. Except the burpees.'], menu: () => [{ label: 'Do a workout (1 hour)', fn: work }] });
-  hotspot(S, 'gym_mat', -2.5, 1.0, 2.2, 'Workout mat', 'Work out (1 hr)', work);
+
+  // workouts: a few seconds of animation, then a fade that skips the hour
+  const mat = { hips: { x: -2.5, z: 1.0 }, foot: { x: -2.5, z: 2.2 }, heading: Math.PI };
+  let W = null;
+  const _h = new THREE.Vector3(), _h2 = new THREE.Vector3();
+  const pin = () => {
+    const P = G.player, h = W.spot.hips, w = S.api.world(h.x, h.z);
+    P.pos.set(w.x, rec.floorY || 0, w.z); P.heading = W.heading; P.vx = P.vz = 0; P.speed = 0;
+    P.obj.position.copy(P.pos); P.obj.rotation.y = P.heading;
+  };
+  const finish = () => {
+    if (!W) return;
+    const w0 = W; W = null;
+    if (w0.spot.col) { w0.spot.col.w = w0.spot.col.d = 1.5; const r = st2room(w0.spot.z, BAR_REST.z); w0.spot.bar.position.set(r.x, BAR_REST.y, w0.spot.z); }
+    const P = G.player; if (P.lockReason === 'gym') P.unlock();
+    return w0;
+  };
+  const startWorkout = (spot, kind) => {
+    const P = G.player;
+    if (W || P.locked || P.vehicle) return;
+    W = { spot, kind, t: 0, done: false, heading: kind === 'bench' ? -P2 : mat.heading };
+    if (spot.col) spot.col.w = spot.col.d = 0; // the lifter lies inside the bench footprint
+    P.dancing = false; P.lock('gym', kind); pin();
+  };
+  rec.update = dt => {
+    if (!W) return;
+    W.t += dt; pin();
+    if (W.kind === 'bench') {
+      const u = G.player.obj.userData, k = Math.min(1, W.t / 0.5);
+      G.player.obj.updateMatrixWorld(true);
+      u.handL.getWorldPosition(_h); u.handR.getWorldPosition(_h2); _h.add(_h2).multiplyScalar(0.5);
+      room.group.worldToLocal(_h);
+      const r = st2room(W.spot.z, BAR_REST.z), bar = W.spot.bar;
+      bar.position.set(r.x + (_h.x - r.x) * k, BAR_REST.y + (_h.y - BAR_REST.y) * k, W.spot.z + (_h.z - W.spot.z) * k);
+    }
+    if (W.t > WORKOUT_SEC && !W.done) {
+      W.done = true;
+      fade(() => {
+        const w0 = finish(); if (!w0) return;
+        G.advanceTime(1); const n = G.state.stats.workouts = (G.state.stats.workouts || 0) + 1;
+        const f = S.api.world(w0.spot.foot.x, w0.spot.foot.z); G.player.teleport(f.x, f.z, w0.heading + Math.PI, rec.floorY || 0);
+        toast(WORKOUT_MSG[n % WORKOUT_MSG.length]);
+      }, 500);
+    }
+  };
+  rec.dispose = () => { finish(); };
+
+  person(S, { name: 'Coach Dee', title: 'Trainer', x: -2.5, z: -1.0, rot: 0.3, look: { female: true, outfit: 'hoodie', top: 0xf08a2c, hairStyle: 'ponytail', seed: 33 }, portrait: '🏋️', lines: ['Hydrate! And don\'t skip leg day — the hills will find out.', 'Nobody ever regretted a workout. Except the burpees.', 'Benches are free. Spot yourself responsibly.'], menu: () => [{ label: 'Stretch on the mat (1 hour)', fn: () => startWorkout(mat, 'stretch') }] });
+  hotspot(S, 'gym_mat', mat.hips.x, mat.hips.z, 2.2, 'Workout mat', 'Stretch (1 hr)', () => startWorkout(mat, 'stretch'));
+  stations.forEach((s, i) => hotspot(S, 'gym_bench' + i, s.foot.x, s.z, 1.3, 'Weight bench', 'Bench press (1 hr)', () => startWorkout(s, 'bench')));
   rec.name = b.name || 'Gym';
   return rec;
 }
+const WORKOUT_MSG = ['💪 One solid hour at the gym. You feel stronger (and hungrier).', '💪 Good session. Tomorrow\'s stairs will have opinions.', '💪 Hour well spent. The hills of SF tremble slightly.'];
 
 export function registerBuiltins(reg) {
   const R = (n, f) => reg(n, f, { builtin: true });

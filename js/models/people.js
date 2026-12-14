@@ -304,7 +304,7 @@ function accessories(b, a, HY, hipY, shY, skin) {
 }
 
 // ------------------------------------------------------------------ pose / animate
-const POSES = { stand: 1, walk: 1, sit: 1, ride: 1, cycle: 1, drive: 1, skateboard: 1, sleep: 1, dance: 1, wave: 1, talk: 1, drum: 1, kite: 1 };
+const POSES = { stand: 1, walk: 1, sit: 1, ride: 1, cycle: 1, drive: 1, skateboard: 1, sleep: 1, dance: 1, wave: 1, talk: 1, drum: 1, kite: 1, bench: 1, stretch: 1 };
 
 function makeState(bones, hipY) {
   return { bones, hipY, t: Math.random() * 10, ph: 0, pose: 'stand', amp: 0, R: new Float32Array(NB * 3), cur: new Float32Array(NB * 3), ry: 0, rx: 0, rootY: hipY, rootZ: 0, curY: hipY, curZ: 0, curRX: 0, curRY: 0, seed: 0, armK: 1 };
@@ -411,6 +411,27 @@ function targets(st, speed, a) {
       R[ALU * 3] = -1.05 + tug * 0.6; R[ALL * 3] = -0.7; R[ALU * 3 + 2] = 0.22;
       R[HEAD * 3] = -0.42 + Math.sin(t * 0.7) * 0.05; R[HEAD * 3 + 1] = Math.sin(t * 0.4) * 0.12; R[CHEST * 3] = -0.06;
       R[HIPS * 3 + 2] = Math.sin(t * 0.45) * 0.02; R[HAIR * 3] = Math.sin(t * 1.9) * 0.08;
+      break;
+    }
+    case 'bench': { // on the back on a gym bench, pressing: forearms stay vertical while the elbows open and close
+      st.rx = -Math.PI / 2; st.rootY = 0.58; st.rootZ = 0;
+      const p = 0.5 - 0.5 * Math.cos(t * 2.4), a = 0.15 + p * 1.3, ps = 1.15 - p * 0.9;
+      const sa = Math.sin(a), ca = Math.cos(a), sp = Math.sin(ps), cp = Math.cos(ps);
+      const chi = Math.asin(-sa * sp), phi = Math.atan2(-ca, sa * cp);
+      R[ALU * 3] = -a; R[ARU * 3] = -a; R[ALU * 3 + 2] = ps; R[ARU * 3 + 2] = -ps;
+      R[ALL * 3] = phi; R[ARL * 3] = phi; R[ALL * 3 + 2] = chi; R[ARL * 3 + 2] = -chi;
+      R[LLU * 3] = 0.35; R[RLU * 3] = 0.35; R[LLU * 3 + 2] = 0.3; R[RLU * 3 + 2] = -0.3; R[LLL * 3] = 1.35; R[RLL * 3] = 1.35;
+      R[CHEST * 3] = -p * 0.04; R[HEAD * 3] = 0.08;
+      break;
+    }
+    case 'stretch': { // arms overhead leaning side to side, now and then folding forward toward the toes
+      const side = Math.sin(t * 1.1), fold = Math.max(0, Math.sin(t * 0.35)) ** 2, up = 1 - fold;
+      R[ALU * 3 + 2] = 0.07 + up * 2.75; R[ARU * 3 + 2] = -0.07 - up * 2.75; R[ALU * 3] = -fold * 1.2; R[ARU * 3] = -fold * 1.2;
+      R[ALL * 3] = -0.1; R[ARL * 3] = -0.1;
+      R[CHEST * 3 + 2] = side * 0.32 * up; R[HIPS * 3 + 2] = side * 0.08 * up; R[HEAD * 3 + 2] = side * 0.15 * up;
+      R[HIPS * 3] = fold * 0.55; R[CHEST * 3] = fold * 0.75; R[HEAD * 3] = fold * 0.25;
+      R[LLU * 3] = -fold * 0.55; R[RLU * 3] = -fold * 0.55;
+      st.rootY = st.hipY - fold * 0.03; R[HAIR * 3] = fold * 0.4;
       break;
     }
     case 'talk': {

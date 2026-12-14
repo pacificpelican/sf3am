@@ -315,6 +315,49 @@ F.shelf = () => {
   }
   return { b, dims: { w: 1.25, l: 0.36, h: 1.85 } };
 };
+// gym: a flat bench with a rack at the head end (local -z); the barbell is a separate piece so it can be lifted
+F.benchpress = () => {
+  const b = new Builder(), PAD = 0x2a2a3a, FR = 0x3a3a48;
+  b.box([0, 0.43, -0.17], [0.3, 0.1, 1.26], PAD, 0);
+  b.box([0, 0.35, -0.17], [0.08, 0.06, 1.12], FR, 0);
+  for (const z of [0.36, -0.68]) { b.box([0, 0.19, z], [0.06, 0.32, 0.06], FR, 0); b.box([0, 0.025, z], [0.46, 0.05, 0.08], FR, 0); }
+  for (const x of [-0.55, 0.55]) {
+    b.box([x, 0.55, -0.79], [0.06, 1.1, 0.06], STEEL, 0);
+    b.box([x, 0.02, -0.79], [0.08, 0.04, 0.5], FR, 0);
+    b.box([x, 0.985, -0.74], [0.06, 0.03, 0.08], FR, 0);
+    b.box([x, 1.02, -0.695], [0.06, 0.08, 0.015], FR, 0);
+  }
+  b.box([0, 0.025, -0.79], [1.16, 0.05, 0.07], FR, 0);
+  return { b, dims: { w: 1.2, l: 1.4, h: 1.1 } };
+};
+/** Origin at the middle of the bar, bar along x. */
+F.barbell = () => {
+  const b = new Builder(), R = [0, 0, Math.PI / 2];
+  b.cyl([0, 0, 0], 0.014, 0.014, 1.9, STEEL, 0, { r: R, seg: 8 });
+  for (const s of [-1, 1]) {
+    b.cyl([s * 0.79, 0, 0], 0.026, 0.026, 0.32, STEEL, 0, { r: R, seg: 8 });
+    b.cyl([s * 0.67, 0, 0], 0.22, 0.22, 0.05, 0x24242e, 0, { r: R, seg: 18 });
+    b.cyl([s * 0.72, 0, 0], 0.16, 0.16, 0.04, ORANGE, 0, { r: R, seg: 16 });
+    b.cyl([s * 0.76, 0, 0], 0.04, 0.04, 0.03, PURPLE, 0, { r: R, seg: 10 });
+  }
+  return { b, dims: { w: 1.9, l: 0.44, h: 0.44 } };
+};
+/** Two-tier dumbbell rack, back against local -z. */
+F.dumbbellrack = () => {
+  const b = new Builder(), FR = 0x3a3a48, RX = [Math.PI / 2, 0, 0];
+  for (const x of [-0.86, 0.86]) { b.box([x, 0.33, 0], [0.06, 0.66, 0.42], FR, 0); }
+  b.box([0, 0.32, 0.05], [1.7, 0.04, 0.3], FR, 0);
+  b.box([0, 0.62, -0.08], [1.7, 0.04, 0.26], FR, 0);
+  for (let t = 0; t < 2; t++) {
+    const y = t ? 0.64 : 0.34, z = t ? -0.08 : 0.05;
+    for (let i = 0; i < 5; i++) {
+      const r = 0.045 + i * 0.008 + (1 - t) * 0.012, x = -0.68 + i * 0.34, c = i % 2 ? ORANGE : PURPLE;
+      b.cyl([x, y + r, z], 0.014, 0.014, 0.26, STEEL, 0, { r: RX, seg: 6 });
+      for (const s of [-1, 1]) b.cyl([x, y + r, z + s * 0.1], r, r, 0.06, c, 0, { r: RX, seg: 12 });
+    }
+  }
+  return { b, dims: { w: 1.78, l: 0.42, h: 0.8 } };
+};
 F.bookshelf = () => {
   const b = new Builder(), cs = [PURPLE, ORANGE, LIME, CREAM, LAV, 0x2f7a8a, 0xd8a030, PLUM];
   for (const x of [-0.5, 0.5]) b.box([x, 1.0, 0], [0.04, 2.0, 0.34], DWOOD, 0);
