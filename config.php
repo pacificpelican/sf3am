@@ -20,6 +20,8 @@ $defaults = [
     'store_dir' => 'data_store',
     // Optional preferred PHP session directory (ideally above the web root). Empty = auto.
     'session_dir' => '',
+    // Optional secret token (>= 16 chars) enabling api/debug.php diagnostics. Empty = disabled (404).
+    'debug_token' => '',
     'ai' => [
         'ollama' => [
             'enabled' => true,

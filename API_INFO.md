@@ -147,6 +147,7 @@ Important settings:
 - `db.host`, `db.port`, `db.name`, `db.user`, `db.pass`: MySQL/MariaDB settings
 - `store_dir`: private directory for the file store, rate limits, and logs
 - `session_dir`: optional preferred private PHP session directory
+- `debug_token`: optional secret (>= 16 characters) enabling `GET /api/debug.php` via `X-SF3AM-Debug` header (returns `404` when empty or mismatched)
 - `ai.ollama`: local Ollama URL, model, timeout, and enabled flag
 - `ai.cloud`: cloud LLM settings (`enabled`, `provider`, `url`, `key` or `keys` array for key rotation/failover, `model`, `timeout`, optional `reasoning_effort`, and optional `fallbacks` list). Supports both OpenAI-compatible `/chat/completions` endpoints and native Google Gemini `:generateContent` endpoints (including `AQ.` Cloud Express Mode keys via `x-goog-api-key` and `AIza...` AI Studio keys).
 

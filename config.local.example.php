@@ -17,6 +17,7 @@ return [
     // --- Move local storage elsewhere (ideally outside the web root) ---
     // 'store_dir'   => '/home/me/sf3am_data',
     // 'session_dir' => '/home/me/sf3am_sessions',
+    // 'debug_token' => '', // set a >= 16-char secret temporarily to enable api/debug.php
 
     // --- AI tiers: Ollama -> cloud -> deterministic client fallback ---
     // 'ai' => [

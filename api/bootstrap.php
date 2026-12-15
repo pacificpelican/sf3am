@@ -193,10 +193,17 @@ function rate_hit(string $key, int $windowSeconds): int
 
 // ---------------------------------------------------------------- HTTP client (curl, else streams)
 
+function http_last_error(): string
+{
+    return (string)($GLOBALS['sf3am_http_err'] ?? '');
+}
+
 // Returns [status, body] or null on transport failure.
 function http_request(string $method, string $url, array $headers = [], ?string $body = null, float $timeout = 8.0): ?array
 {
+    $GLOBALS['sf3am_http_err'] = '';
     if (!preg_match('#^https?://#i', $url)) {
+        $GLOBALS['sf3am_http_err'] = 'invalid scheme';
         return null;
     }
     $https = stripos($url, 'https://') === 0;
@@ -207,7 +214,7 @@ function http_request(string $method, string $url, array $headers = [], ?string 
             CURLOPT_RETURNTRANSFER    => true,
             CURLOPT_HTTPHEADER        => $headers,
             CURLOPT_TIMEOUT_MS        => (int)($timeout * 1000),
-            CURLOPT_CONNECTTIMEOUT_MS => (int)(min($timeout, 3.0) * 1000),
+            CURLOPT_CONNECTTIMEOUT_MS => (int)(min($timeout, 5.0) * 1000),
             CURLOPT_FOLLOWLOCATION    => false,
         ];
         if ($body !== null) {
@@ -215,11 +222,17 @@ function http_request(string $method, string $url, array $headers = [], ?string 
         }
         curl_setopt_array($ch, $opts);
         $res = curl_exec($ch);
+        if ($res === false) {
+            $GLOBALS['sf3am_http_err'] = 'curl[' . curl_errno($ch) . ']: ' . curl_error($ch);
+            unset($ch);
+            return null;
+        }
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         unset($ch);
-        return $res === false ? null : [$status, (string)$res];
+        return [$status, (string)$res];
     }
     if ($https && !extension_loaded('openssl')) {
+        $GLOBALS['sf3am_http_err'] = 'openssl extension not loaded';
         return null;
     }
     // Streams ignore connect timeouts on some platforms: probe the socket quickly first.
@@ -232,6 +245,7 @@ function http_request(string $method, string $url, array $headers = [], ?string 
     $port = $parts['port'] ?? ($https ? 443 : 80);
     $sock = @fsockopen(($https ? 'ssl://' : '') . $host, (int)$port, $en, $es, min($timeout, 1.5));
     if (!$sock) {
+        $GLOBALS['sf3am_http_err'] = "socket[$en]: $es";
         return null;
     }
     fclose($sock);
@@ -245,6 +259,7 @@ function http_request(string $method, string $url, array $headers = [], ?string 
     ]]);
     $res = @file_get_contents($url, false, $ctx);
     if ($res === false) {
+        $GLOBALS['sf3am_http_err'] = 'stream read failed';
         return null;
     }
     $status = 0;

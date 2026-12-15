@@ -82,7 +82,7 @@ foreach (cloud_targets() as $t) {
     }
     $r = http_request('POST', $req['url'], $req['headers'], $req['body'], max((float)$t['timeout'], $wantTimeout));
     if ($r === null) {
-        error_log("SF3AM cloud AI transport error ({$req['model']} @ {$req['host']})");
+        error_log("SF3AM cloud AI transport error ({$req['model']} @ {$req['host']}): " . http_last_error());
         continue;
     }
     $parsed = cloud_parse_response($req['mode'], $r[1], $req['model']);
