@@ -29,10 +29,7 @@ const AI_MAX_TIMEOUT = 90;
 $wantTimeout = min(AI_MAX_TIMEOUT, max(0, (float)($in['timeout'] ?? 0)));
 @set_time_limit((int)ceil(max($wantTimeout, 30)) + 15);
 
-$messages = [];
-if ($system !== '') {
-    $messages[] = ['role' => 'system', 'content' => $system];
-}
+$chatMessages = [];
 $given = is_array($in['messages'] ?? null) ? array_slice(array_values($in['messages']), -AI_MAX_MESSAGES) : [];
 foreach ($given as $m) {
     if (!is_array($m)) {
@@ -41,12 +38,13 @@ foreach ($given as $m) {
     $role = $m['role'] ?? '';
     $content = ai_str($m['content'] ?? '', AI_MAX_CONTENT);
     if (in_array($role, ['user', 'assistant'], true) && $content !== '') {
-        $messages[] = ['role' => $role, 'content' => $content];
+        $chatMessages[] = ['role' => $role, 'content' => $content];
     }
 }
-if (count($messages) === ($system !== '' ? 1 : 0)) {
+if ($chatMessages === []) {
     json_fail('messages required', 400, ['tier' => 'fallback']);
 }
+$messages = $system !== '' ? array_merge([['role' => 'system', 'content' => $system]], $chatMessages) : $chatMessages;
 
 // Protects local compute and any cloud key from being hammered.
 if (rate_hit('ai:' . client_ip(), 60) > 60) {
@@ -75,27 +73,31 @@ if (!empty($o['enabled']) && $o['url'] !== '') {
     }
 }
 
-if (cloud_usable()) {
-    $c = cloud_cfg();
-    $payload = [
-        'model'      => (string)$c['model'],
-        'messages'   => $messages,
-        'max_tokens' => $maxTokens,
-    ];
-    if ($wantJson) {
-        $payload['response_format'] = ['type' => 'json_object'];
+$deadModelHosts = [];
+foreach (cloud_targets() as $t) {
+    $req = cloud_build_request($t, $system, $chatMessages, $maxTokens, $wantJson);
+    $mhKey = $req['host'] . '|' . strtolower($req['model']);
+    if (isset($deadModelHosts[$mhKey])) {
+        continue;
     }
-    $r = http_request('POST', (string)$c['url'], [
-        'Content-Type: application/json',
-        'Authorization: Bearer ' . $c['key'],
-    ], json_encode($payload), max((float)$c['timeout'], $wantTimeout));
-    if ($r !== null && $r[0] >= 200 && $r[0] < 300) {
-        $d = json_decode($r[1], true);
-        $text = is_array($d) ? trim((string)($d['choices'][0]['message']['content'] ?? '')) : '';
-        if ($text !== '') {
-            $model = is_array($d) && !empty($d['model']) ? (string)$d['model'] : (string)$c['model'];
-            json_out(['ok' => true, 'text' => $text, 'tier' => 'cloud', 'model' => $model]);
+    $r = http_request('POST', $req['url'], $req['headers'], $req['body'], max((float)$t['timeout'], $wantTimeout));
+    if ($r === null) {
+        error_log("SF3AM cloud AI transport error ({$req['model']} @ {$req['host']})");
+        continue;
+    }
+    $parsed = cloud_parse_response($req['mode'], $r[1], $req['model']);
+    if ($r[0] >= 200 && $r[0] < 300) {
+        if ($parsed['text'] !== '') {
+            json_out(['ok' => true, 'text' => $parsed['text'], 'tier' => 'cloud', 'model' => $parsed['model']]);
         }
+        error_log("SF3AM cloud AI empty reply ({$req['model']} @ {$req['host']}, finish={$parsed['finish']})");
+        continue;
+    }
+    $why = $parsed['error'] !== '' ? substr((string)preg_replace('/\s+/', ' ', $parsed['error']), 0, 240) : "HTTP {$r[0]}";
+    error_log("SF3AM cloud AI HTTP {$r[0]} ({$req['model']} @ {$req['host']}): {$why}");
+    $keyErr = stripos($why, 'API key') !== false || stripos($why, 'API_KEY') !== false;
+    if ($r[0] === 404 || ($r[0] === 400 && !$keyErr)) {
+        $deadModelHosts[$mhKey] = true;
     }
 }
 

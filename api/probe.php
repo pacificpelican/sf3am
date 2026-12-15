@@ -17,7 +17,8 @@ if (ollama_reachable()) {
     $aiModel = (string)ollama_cfg()['model'];
 } elseif (cloud_usable()) {
     $ai = 'cloud';
-    $aiModel = (string)cloud_cfg()['model'];
+    $first = cloud_targets()[0] ?? cloud_cfg();
+    $aiModel = (string)($first['model'] ?? '');
 }
 
 json_out([

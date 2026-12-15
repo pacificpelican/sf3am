@@ -216,7 +216,7 @@ function http_request(string $method, string $url, array $headers = [], ?string 
         curl_setopt_array($ch, $opts);
         $res = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
+        unset($ch);
         return $res === false ? null : [$status, (string)$res];
     }
     if ($https && !extension_loaded('openssl')) {
@@ -572,7 +572,326 @@ function ollama_cfg(): array
 
 function cloud_cfg(): array
 {
-    return (cfg()['ai']['cloud'] ?? []) + ['enabled' => false, 'url' => '', 'key' => '', 'model' => '', 'timeout' => 15];
+    return (cfg()['ai']['cloud'] ?? []) + [
+        'enabled'          => false,
+        'provider'         => 'openai-compatible',
+        'url'              => '',
+        'key'              => '',
+        'keys'             => [],
+        'model'            => '',
+        'timeout'          => 15,
+        'reasoning_effort' => null,
+        'fallbacks'        => [],
+    ];
+}
+
+// Expands ai.cloud into an ordered list of usable provider targets (primary keys, then fallbacks).
+function cloud_targets(?array $cloud = null, ?bool $httpsOk = null): array
+{
+    $httpsOk ??= https_capable();
+    $c = ($cloud ?? cloud_cfg()) + [
+        'enabled'          => false,
+        'provider'         => 'openai-compatible',
+        'url'              => '',
+        'key'              => '',
+        'keys'             => [],
+        'model'            => '',
+        'timeout'          => 15,
+        'reasoning_effort' => null,
+        'fallbacks'        => [],
+    ];
+    if (empty($c['enabled'])) {
+        return [];
+    }
+    $entries = [$c];
+    if (is_array($c['fallbacks'])) {
+        foreach ($c['fallbacks'] as $fb) {
+            if (is_array($fb)) {
+                $entries[] = $fb + $c;
+            }
+        }
+    }
+    $out = [];
+    $seen = [];
+    foreach ($entries as $e) {
+        $url = trim((string)($e['url'] ?? ''));
+        $keys = [];
+        if (is_array($e['keys'] ?? null)) {
+            foreach ($e['keys'] as $k) {
+                if (is_string($k) && trim($k) !== '') {
+                    $keys[] = trim($k);
+                }
+            }
+        }
+        $single = trim((string)($e['key'] ?? ''));
+        if ($single !== '' && !in_array($single, $keys, true)) {
+            array_unshift($keys, $single);
+        }
+        if ($keys === [] && $url !== '') {
+            $q = (string)(parse_url($url, PHP_URL_QUERY) ?? '');
+            parse_str($q, $qp);
+            if (!empty($qp['key']) && is_string($qp['key'])) {
+                $keys[] = trim($qp['key']);
+            }
+        }
+        $provider = strtolower(trim((string)($e['provider'] ?? 'openai-compatible')));
+        $model = trim((string)($e['model'] ?? ''));
+        $timeout = (float)($e['timeout'] ?? 15);
+        $effort = isset($e['reasoning_effort']) && is_string($e['reasoning_effort']) ? strtolower(trim($e['reasoning_effort'])) : null;
+        foreach ($keys as $k) {
+            $effectiveUrl = $url !== '' ? $url : (str_starts_with($k, 'AQ.') || $provider === 'gemini'
+                ? 'https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent'
+                : '');
+            if ($effectiveUrl === '') {
+                continue;
+            }
+            if (stripos($effectiveUrl, 'https://') === 0 && !$httpsOk) {
+                continue;
+            }
+            $sig = $provider . '|' . $effectiveUrl . '|' . $k . '|' . $model;
+            if (isset($seen[$sig])) {
+                continue;
+            }
+            $seen[$sig] = true;
+            $out[] = [
+                'provider'         => $provider,
+                'url'              => $effectiveUrl,
+                'key'              => $k,
+                'model'            => $model,
+                'timeout'          => $timeout > 0 ? $timeout : 15.0,
+                'reasoning_effort' => $effort,
+            ];
+        }
+    }
+    return $out;
+}
+
+function cloud_is_gemini_native(array $target): bool
+{
+    $provider = strtolower((string)($target['provider'] ?? ''));
+    if ($provider === 'gemini') {
+        return true;
+    }
+    if ($provider === 'openai') {
+        return false;
+    }
+    $key = (string)($target['key'] ?? '');
+    $url = (string)($target['url'] ?? '');
+    if (str_starts_with($key, 'AQ.')) {
+        return true;
+    }
+    if (stripos($url, ':generateContent') !== false || stripos($url, ':streamGenerateContent') !== false) {
+        return true;
+    }
+    return stripos($url, '/openai/') === false
+        && (stripos($url, 'aiplatform.googleapis.com') !== false || stripos($url, 'generativelanguage.googleapis.com/v1') !== false);
+}
+
+// Builds [mode, url, headers, body, model, host] for either native Gemini generateContent or OpenAI chat/completions.
+function cloud_build_request(array $target, string $system, array $chatMessages, int $maxTokens, bool $wantJson): array
+{
+    $url = trim((string)($target['url'] ?? ''));
+    $key = trim((string)($target['key'] ?? ''));
+    $rawModel = trim((string)($target['model'] ?? ''));
+    $effort = isset($target['reasoning_effort']) && is_string($target['reasoning_effort']) && $target['reasoning_effort'] !== ''
+        ? strtolower($target['reasoning_effort'])
+        : null;
+
+    if (cloud_is_gemini_native($target)) {
+        $model = (string)preg_replace('#^(?:publishers/google/models/|models/|google/)#i', '', $rawModel);
+        if ($model === '' && preg_match('#/models/([^/:?]+):(?:stream)?generateContent#i', $url, $m)) {
+            $model = rawurldecode($m[1]);
+        }
+        if ($model === '') {
+            $model = 'gemini-2.5-flash';
+        }
+        // Strip any ?key=... query parameter so credentials travel only in x-goog-api-key.
+        $cleanUrl = (string)preg_replace('#([?&])key=[^&]*(&|$)#i', '$1', $url);
+        $cleanUrl = rtrim($cleanUrl, '?&');
+        $cleanUrl = str_ireplace(':streamGenerateContent', ':generateContent', $cleanUrl);
+
+        if (stripos($cleanUrl, '{model}') !== false || stripos($cleanUrl, 'MODEL_ID') !== false) {
+            $cleanUrl = str_ireplace(['{model}', 'MODEL_ID'], rawurlencode($model), $cleanUrl);
+        } elseif (preg_match('#/models/[^/:?]+:generateContent#i', $cleanUrl)) {
+            $cleanUrl = (string)preg_replace('#/models/[^/:?]+:generateContent#i', '/models/' . rawurlencode($model) . ':generateContent', $cleanUrl, 1);
+        } elseif (str_starts_with($key, 'AQ.') || stripos($cleanUrl, 'aiplatform.googleapis.com') !== false) {
+            $cleanUrl = 'https://aiplatform.googleapis.com/v1/publishers/google/models/' . rawurlencode($model) . ':generateContent';
+        } else {
+            $cleanUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
+        }
+
+        // Gemini generateContent requires user/model roles starting with user and alternating cleanly.
+        $contents = [];
+        foreach ($chatMessages as $m) {
+            $gRole = ($m['role'] ?? '') === 'assistant' ? 'model' : 'user';
+            $text = (string)($m['content'] ?? '');
+            if ($text === '') {
+                continue;
+            }
+            if ($contents === [] && $gRole === 'model') {
+                $contents[] = ['role' => 'user', 'parts' => [['text' => '(Conversation context)']]] ;
+            }
+            $last = count($contents) - 1;
+            if ($last >= 0 && $contents[$last]['role'] === $gRole) {
+                $contents[$last]['parts'][] = ['text' => $text];
+            } else {
+                $contents[] = ['role' => $gRole, 'parts' => [['text' => $text]]];
+            }
+        }
+        if ($contents === [] || $contents[count($contents) - 1]['role'] === 'model') {
+            $contents[] = ['role' => 'user', 'parts' => [['text' => 'Continue.']]];
+        }
+
+        $outTokens = $maxTokens;
+        $thinkingCfg = null;
+        if (preg_match('/^gemini-([3-9])\b/i', $model, $gm) && stripos($model, '-image') === false) {
+            $lvl = strtoupper($effort ?? 'low');
+            if ((int)$gm[1] >= 4 && $lvl === 'MINIMAL') {
+                $lvl = 'LOW';
+            }
+            if (!in_array($lvl, ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH', 'XHIGH'], true)) {
+                $lvl = 'LOW';
+            }
+            $thinkingCfg = ['thinkingLevel' => $lvl];
+            $outTokens = $maxTokens + 1024;
+        } elseif (preg_match('/^gemini-2\.5-pro/i', $model)) {
+            $thinkingCfg = ['thinkingBudget' => 256];
+            $outTokens = $maxTokens + 512;
+        } elseif (preg_match('/^gemini-2\.5\b/i', $model) && stripos($model, '-image') === false) {
+            $thinkingCfg = ['thinkingBudget' => $effort === null || $effort === 'none' ? 0 : 256];
+            $outTokens = $thinkingCfg['thinkingBudget'] > 0 ? $maxTokens + 512 : $maxTokens;
+        }
+
+        $genCfg = ['maxOutputTokens' => $outTokens];
+        if ($wantJson) {
+            $genCfg['responseMimeType'] = 'application/json';
+        }
+        if ($thinkingCfg !== null) {
+            $genCfg['thinkingConfig'] = $thinkingCfg;
+        }
+        $payload = ['contents' => $contents, 'generationConfig' => $genCfg];
+        if ($system !== '') {
+            $payload['systemInstruction'] = ['parts' => [['text' => $system]]];
+        }
+        $host = (string)(parse_url($cleanUrl, PHP_URL_HOST) ?: 'gemini');
+        return [
+            'mode'    => 'gemini',
+            'url'     => $cleanUrl,
+            'headers' => ['Content-Type: application/json', 'x-goog-api-key: ' . $key],
+            'body'    => (string)json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE),
+            'model'   => $model,
+            'host'    => $host,
+        ];
+    }
+
+    $bareModel = (string)preg_replace('#^(?:models/|google/)#i', '', $rawModel);
+    $isGemini = stripos($bareModel, 'gemini-') === 0 || stripos($url, 'googleapis.com') !== false;
+    $messages = [];
+    if ($system !== '') {
+        $messages[] = ['role' => 'system', 'content' => $system];
+    }
+    if ($isGemini) {
+        $norm = [];
+        foreach ($chatMessages as $m) {
+            $role = ($m['role'] ?? '') === 'assistant' ? 'assistant' : 'user';
+            $text = (string)($m['content'] ?? '');
+            if ($text === '') {
+                continue;
+            }
+            if ($norm === [] && $role === 'assistant') {
+                $norm[] = ['role' => 'user', 'content' => '(Conversation context)'];
+            }
+            $last = count($norm) - 1;
+            if ($last >= 0 && $norm[$last]['role'] === $role) {
+                $norm[$last]['content'] .= "\n" . $text;
+            } else {
+                $norm[] = ['role' => $role, 'content' => $text];
+            }
+        }
+        $messages = array_merge($messages, $norm);
+    } else {
+        $messages = array_merge($messages, $chatMessages);
+    }
+
+    $outTokens = $maxTokens;
+    $payload = [
+        'model'    => $rawModel,
+        'messages' => $messages,
+    ];
+    if ($isGemini && preg_match('/^gemini-[3-9]\b/i', $bareModel) && stripos($bareModel, '-image') === false) {
+        $payload['reasoning_effort'] = $effort ?? 'low';
+        $outTokens = $maxTokens + 1024;
+    } elseif ($isGemini && preg_match('/^gemini-2\.5-pro/i', $bareModel)) {
+        $payload['reasoning_effort'] = $effort ?? 'low';
+        $outTokens = $maxTokens + 512;
+    } elseif ($isGemini && preg_match('/^gemini-2\.5\b/i', $bareModel) && stripos($bareModel, '-image') === false) {
+        $payload['reasoning_effort'] = $effort ?? 'none';
+        $outTokens = $payload['reasoning_effort'] === 'none' ? $maxTokens : $maxTokens + 512;
+    } elseif ($effort !== null) {
+        $payload['reasoning_effort'] = $effort;
+    }
+    $payload['max_tokens'] = $outTokens;
+    if ($wantJson) {
+        $payload['response_format'] = ['type' => 'json_object'];
+    }
+    $host = (string)(parse_url($url, PHP_URL_HOST) ?: 'cloud');
+    return [
+        'mode'    => 'openai',
+        'url'     => $url,
+        'headers' => ['Content-Type: application/json', 'Authorization: Bearer ' . $key],
+        'body'    => (string)json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE),
+        'model'   => $rawModel,
+        'host'    => $host,
+    ];
+}
+
+// Extracts [text, model, finish, error] from either Gemini generateContent or OpenAI chat/completions JSON.
+function cloud_parse_response(string $mode, string $rawBody, string $fallbackModel): array
+{
+    $d = json_decode($rawBody, true);
+    if (!is_array($d)) {
+        return ['text' => '', 'model' => $fallbackModel, 'finish' => 'invalid_json', 'error' => substr(trim($rawBody), 0, 240)];
+    }
+    $errNode = $d['error'] ?? ($d[0]['error'] ?? null);
+    $error = '';
+    if (is_array($errNode)) {
+        $error = (string)($errNode['message'] ?? json_encode($errNode));
+    } elseif (is_string($errNode)) {
+        $error = $errNode;
+    }
+
+    if ($mode === 'gemini') {
+        $parts = $d['candidates'][0]['content']['parts'] ?? null;
+        $chunks = [];
+        if (is_array($parts)) {
+            foreach ($parts as $p) {
+                if (is_array($p) && empty($p['thought']) && isset($p['text']) && is_string($p['text'])) {
+                    $chunks[] = $p['text'];
+                }
+            }
+        }
+        $text = trim(implode('', $chunks));
+        $model = !empty($d['modelVersion']) && is_string($d['modelVersion']) ? $d['modelVersion'] : $fallbackModel;
+        $finish = (string)($d['candidates'][0]['finishReason'] ?? ($d['promptFeedback']['blockReason'] ?? 'empty'));
+        return ['text' => $text, 'model' => $model, 'finish' => $finish, 'error' => $error];
+    }
+
+    $rawContent = $d['choices'][0]['message']['content'] ?? '';
+    $text = '';
+    if (is_string($rawContent)) {
+        $text = trim($rawContent);
+    } elseif (is_array($rawContent)) {
+        $chunks = [];
+        foreach ($rawContent as $item) {
+            if (is_array($item) && isset($item['text']) && is_string($item['text'])) {
+                $chunks[] = $item['text'];
+            }
+        }
+        $text = trim(implode('', $chunks));
+    }
+    $model = !empty($d['model']) && is_string($d['model']) ? $d['model'] : $fallbackModel;
+    $finish = (string)($d['choices'][0]['finish_reason'] ?? 'empty');
+    return ['text' => $text, 'model' => $model, 'finish' => $finish, 'error' => $error];
 }
 
 function ollama_reachable(): bool
@@ -587,9 +906,5 @@ function ollama_reachable(): bool
 
 function cloud_usable(): bool
 {
-    $c = cloud_cfg();
-    if (empty($c['enabled']) || (string)$c['key'] === '' || (string)$c['url'] === '') {
-        return false;
-    }
-    return stripos((string)$c['url'], 'https://') !== 0 || https_capable();
+    return cloud_targets() !== [];
 }

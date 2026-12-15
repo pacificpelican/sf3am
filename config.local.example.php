@@ -23,9 +23,16 @@ return [
     //     'ollama' => ['enabled' => false],
     //     'cloud'  => [
     //         'enabled' => true,
-    //         'url'     => 'https://api.openai.com/v1/chat/completions', // any OpenAI-compatible endpoint
-    //         'key'     => 'sk-...',
+    //         // Option A: OpenAI or any OpenAI-compatible endpoint (including Google AI Studio AIza... keys):
+    //         'url'     => 'https://api.openai.com/v1/chat/completions',
+    //         'key'     => 'sk-...', // or 'keys' => ['key-1', 'key-2'] for automatic failover
     //         'model'   => 'gpt-4o-mini',
+    //         // Option B: Google Gemini native :generateContent (AIza... Studio or AQ.... Cloud Express Mode keys):
+    //         // 'provider'  => 'gemini',
+    //         // 'url'       => 'https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent',
+    //         // 'keys'      => ['AQ....'],
+    //         // 'model'     => 'gemini-3-flash-preview',
+    //         // 'fallbacks' => [['model' => 'gemini-2.5-flash']],
     //     ],
     // ],
 ];

@@ -90,6 +90,75 @@ try {
     rmdir($tmp);
 }
 
+// Cloud AI target expansion, Gemini native vs OpenAI-compatible request building, and response parsing.
+$sampleCloud = [
+    'enabled'   => true,
+    'url'       => 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    'keys'      => ['AQ.test-one', 'AQ.test-two', 'AQ.test-one'],
+    'model'     => 'gemini-4-hydrogen',
+    'fallbacks' => [['model' => 'gemini-2.5-flash']],
+];
+same([], cloud_targets($sampleCloud, false), 'cloud_targets skips https endpoints when PHP lacks curl and openssl');
+$targets = cloud_targets($sampleCloud, true);
+same(4, count($targets), 'cloud_targets expands deduplicated keys across primary and fallback models');
+
+$aqReq = cloud_build_request(
+    $targets[0],
+    'Reply in JSON.',
+    [
+        ['role' => 'assistant', 'content' => 'Hey there!'],
+        ['role' => 'user', 'content' => 'First try'],
+        ['role' => 'user', 'content' => 'Second try'],
+    ],
+    500,
+    true
+);
+same('gemini', $aqReq['mode'], 'AQ. keys auto-select native Gemini generateContent mode');
+same('https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-4-hydrogen:generateContent', $aqReq['url'], 'AQ. keys route to aiplatform publishers generateContent URL');
+check(in_array('x-goog-api-key: AQ.test-one', $aqReq['headers'], true), 'Gemini native mode authenticates with x-goog-api-key header');
+$aqBody = json_decode($aqReq['body'], true);
+same('LOW', $aqBody['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null, 'Gemini 4 native requests set thinkingLevel LOW');
+same(1524, $aqBody['generationConfig']['maxOutputTokens'] ?? null, 'Gemini 4 native requests add thinking token headroom');
+same('application/json', $aqBody['generationConfig']['responseMimeType'] ?? null, 'Gemini native JSON mode sets responseMimeType');
+same('user', $aqBody['contents'][0]['role'] ?? null, 'Gemini contents prepend user context when history starts with assistant');
+same('model', $aqBody['contents'][1]['role'] ?? null, 'Gemini contents map assistant role to model');
+same(2, count($aqBody['contents'][2]['parts'] ?? []), 'Gemini contents merge consecutive same-role messages');
+
+$flash25Req = cloud_build_request($targets[2], '', [['role' => 'user', 'content' => 'Hi']], 90, false);
+$flash25Body = json_decode($flash25Req['body'], true);
+same(0, $flash25Body['generationConfig']['thinkingConfig']['thinkingBudget'] ?? null, 'Gemini 2.5 Flash disables thinking via thinkingBudget 0 instead of thinkingLevel');
+same(90, $flash25Body['generationConfig']['maxOutputTokens'] ?? null, 'Gemini 2.5 Flash with 0 thinking budget keeps exact maxOutputTokens');
+
+$oaiGemReq = cloud_build_request([
+    'provider' => 'openai-compatible',
+    'url'      => 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    'key'      => 'AIzaSyTestStudioKey',
+    'model'    => 'gemini-4-hydrogen',
+], 'Be brief.', [['role' => 'user', 'content' => 'Hello']], 160, true);
+same('openai', $oaiGemReq['mode'], 'AIza Studio key with openai/chat/completions stays in OpenAI mode');
+$oaiGemBody = json_decode($oaiGemReq['body'], true);
+same('low', $oaiGemBody['reasoning_effort'] ?? null, 'OpenAI-compatible Gemini 4 sets reasoning_effort low');
+same(1184, $oaiGemBody['max_tokens'] ?? null, 'OpenAI-compatible Gemini 4 adds thinking headroom to max_tokens');
+
+$parsedGem = cloud_parse_response('gemini', json_encode([
+    'candidates' => [[
+        'content' => ['parts' => [
+            ['thought' => true, 'text' => 'internal reasoning that must not leak'],
+            ['text' => '{"say":"Calling a robotaxi.","actions":[],"done":true}'],
+        ]],
+        'finishReason' => 'STOP',
+    ]],
+    'modelVersion' => 'gemini-4-hydrogen-001',
+]), 'gemini-4-hydrogen');
+same('{"say":"Calling a robotaxi.","actions":[],"done":true}', $parsedGem['text'], 'Gemini parser skips thought parts and returns visible text');
+same('gemini-4-hydrogen-001', $parsedGem['model'], 'Gemini parser captures modelVersion');
+
+$parsedErr = cloud_parse_response('gemini', json_encode([
+    'error' => ['code' => 429, 'message' => 'Resource has been exhausted (e.g. check quota).'],
+]), 'gemini-3-flash-preview');
+same('', $parsedErr['text'], 'error payload produces empty text');
+check(str_contains($parsedErr['error'], 'Resource has been exhausted'), 'error payload surfaces upstream error message for logging');
+
 if ($failures !== []) {
     fwrite(STDERR, PHP_EOL . "PHP tests failed:" . PHP_EOL);
     fwrite(STDERR, implode(PHP_EOL, $failures) . PHP_EOL);
