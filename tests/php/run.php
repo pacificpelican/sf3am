@@ -93,7 +93,8 @@ try {
 // Cloud AI target expansion, Gemini native vs OpenAI-compatible request building, and response parsing.
 $sampleCloud = [
     'enabled'   => true,
-    'url'       => 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    'provider'  => 'gemini',
+    'url'       => 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
     'keys'      => ['AQ.test-one', 'AQ.test-two', 'AQ.test-one'],
     'model'     => 'gemini-4-hydrogen',
     'fallbacks' => [['model' => 'gemini-2.5-flash']],
@@ -113,8 +114,8 @@ $aqReq = cloud_build_request(
     500,
     true
 );
-same('gemini', $aqReq['mode'], 'AQ. keys auto-select native Gemini generateContent mode');
-same('https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-4-hydrogen:generateContent', $aqReq['url'], 'AQ. keys route to aiplatform publishers generateContent URL');
+same('gemini', $aqReq['mode'], 'Gemini provider selects native generateContent mode');
+same('https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent', $aqReq['url'], 'Gemini native mode substitutes {model} on generativelanguage.googleapis.com');
 check(in_array('x-goog-api-key: AQ.test-one', $aqReq['headers'], true), 'Gemini native mode authenticates with x-goog-api-key header');
 $aqBody = json_decode($aqReq['body'], true);
 same('LOW', $aqBody['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null, 'Gemini 4 native requests set thinkingLevel LOW');

@@ -28,12 +28,12 @@ return [
     //         'url'     => 'https://api.openai.com/v1/chat/completions',
     //         'key'     => 'sk-...', // or 'keys' => ['key-1', 'key-2'] for automatic failover
     //         'model'   => 'gpt-4o-mini',
-    //         // Option B: Google Gemini native :generateContent (AIza... Studio or AQ.... Cloud Express Mode keys):
+    //         // Option B: Google Gemini native :generateContent (AI Studio AIza.../AQ.... keys; ~5x faster than /openai/ wrapper):
     //         // 'provider'  => 'gemini',
-    //         // 'url'       => 'https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent',
+    //         // 'url'       => 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
     //         // 'keys'      => ['AQ....'],
-    //         // 'model'     => 'gemini-3-flash-preview',
-    //         // 'fallbacks' => [['model' => 'gemini-2.5-flash']],
+    //         // 'model'     => 'gemini-3.5-flash-lite',
+    //         // 'fallbacks' => [['model' => 'gemini-3.1-flash-lite']],
     //     ],
     // ],
 ];

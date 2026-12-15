@@ -655,7 +655,7 @@ function cloud_targets(?array $cloud = null, ?bool $httpsOk = null): array
         $effort = isset($e['reasoning_effort']) && is_string($e['reasoning_effort']) ? strtolower(trim($e['reasoning_effort'])) : null;
         foreach ($keys as $k) {
             $effectiveUrl = $url !== '' ? $url : (str_starts_with($k, 'AQ.') || $provider === 'gemini'
-                ? 'https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent'
+                ? 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
                 : '');
             if ($effectiveUrl === '') {
                 continue;
@@ -687,14 +687,16 @@ function cloud_is_gemini_native(array $target): bool
     if ($provider === 'gemini') {
         return true;
     }
-    if ($provider === 'openai') {
-        return false;
+    if ($provider === 'openai' || $provider === 'openai-compatible') {
+        $url = (string)($target['url'] ?? '');
+        if (stripos($url, '/openai/') !== false || stripos($url, '/chat/completions') !== false) {
+            return false;
+        }
+        if (str_starts_with((string)($target['key'] ?? ''), 'AQ.')) {
+            return true;
+        }
     }
-    $key = (string)($target['key'] ?? '');
     $url = (string)($target['url'] ?? '');
-    if (str_starts_with($key, 'AQ.')) {
-        return true;
-    }
     if (stripos($url, ':generateContent') !== false || stripos($url, ':streamGenerateContent') !== false) {
         return true;
     }
@@ -718,7 +720,7 @@ function cloud_build_request(array $target, string $system, array $chatMessages,
             $model = rawurldecode($m[1]);
         }
         if ($model === '') {
-            $model = 'gemini-2.5-flash';
+            $model = 'gemini-3.5-flash-lite';
         }
         // Strip any ?key=... query parameter so credentials travel only in x-goog-api-key.
         $cleanUrl = (string)preg_replace('#([?&])key=[^&]*(&|$)#i', '$1', $url);
@@ -729,7 +731,7 @@ function cloud_build_request(array $target, string $system, array $chatMessages,
             $cleanUrl = str_ireplace(['{model}', 'MODEL_ID'], rawurlencode($model), $cleanUrl);
         } elseif (preg_match('#/models/[^/:?]+:generateContent#i', $cleanUrl)) {
             $cleanUrl = (string)preg_replace('#/models/[^/:?]+:generateContent#i', '/models/' . rawurlencode($model) . ':generateContent', $cleanUrl, 1);
-        } elseif (str_starts_with($key, 'AQ.') || stripos($cleanUrl, 'aiplatform.googleapis.com') !== false) {
+        } elseif (stripos($cleanUrl, 'aiplatform.googleapis.com') !== false) {
             $cleanUrl = 'https://aiplatform.googleapis.com/v1/publishers/google/models/' . rawurlencode($model) . ':generateContent';
         } else {
             $cleanUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
