@@ -44,6 +44,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 #taxi-exit:disabled{opacity:.55;border-color:rgba(255,255,255,.25);box-shadow:none}
 #taxi-guide{position:absolute;top:calc(138px + var(--safe-t));left:calc(8px + var(--safe-l));display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid rgba(127,220,255,.55);border-radius:999px;padding:5px 10px;font-size:12px;max-width:62vw;box-shadow:0 0 14px rgba(127,220,255,.25)}
 #taxi-guide .taxi-arrow{display:inline-block;color:#7fdcff;font-size:17px;text-shadow:0 0 8px #4fc3ff;transition:transform .1s}
+@media (max-width:700px),(pointer:coarse){
+  #hud-place{display:none}
+  #hud #wp-hud{top:calc(120px + var(--safe-t))}
+}
 /* Tips app */
 .tip-row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:5px 0;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:13px;line-height:1.35}
 .tip-row .tip-ico{flex:none;width:22px;text-align:center;font-weight:800}
