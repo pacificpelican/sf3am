@@ -1,5 +1,8 @@
 # Security review: PHP utilities
 
+**Review date:** December 15, 2026  
+**Game baseline:** `dd3c546`
+
 Scope: PHP entry points and utilities, with attention to unauthenticated access
 and whether each file is referenced by the application. This is a repository
 review; deployment routing and server configuration were not verified.
