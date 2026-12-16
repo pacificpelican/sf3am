@@ -24,14 +24,14 @@ Detects PHP, reports the active storage driver, and checks which AI tier is usab
 {
   "ok": true,
   "php": true,
-  "version": "8.5.0",
+  "version": "8.5",
   "driver": "sqlite",
   "session": "php",
   "ai": "ollama"
 }
 ```
 
-`driver` is `sqlite`, `mysql`, or `file`. `ai` is `ollama`, `cloud`, or `fallback`.
+`version` is the PHP major.minor version only (no patch level). `driver` is `sqlite`, `mysql`, or `file`. `ai` is `ollama`, `cloud`, or `fallback`.
 
 ### `GET` or `POST /api/auth.php`
 

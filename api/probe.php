@@ -24,7 +24,7 @@ if (ollama_reachable()) {
 json_out([
     'ok'      => true,
     'php'     => true,
-    'version' => PHP_VERSION,
+    'version' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION,
     'driver'  => $driver,
     'session' => 'php',
     'ai'      => $ai,

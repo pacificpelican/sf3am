@@ -290,7 +290,7 @@ Browser tests use fresh contexts and route only checked-in game assets; external
 The next gaps are completion regressions (race abandonment and interior conversation progress, plus full Coder rounds), real touch in Tokyo Harbor/AR and specialist apps, human race balance, and normal-clock endurance. See the [consolidated audit](docs/Audit_Review_2026-12-04.md) for priorities and the limits of earlier accelerated playthroughs.
 
 ## Playthroughs and Audits
-- [PHP utility security review](SECURITY-REVIEW.md) — unauthenticated PHP utility findings and follow-up notes.
+- [PHP utility security review](docs/SECURITY-REVIEW.md) — unauthenticated PHP utility findings and follow-up notes.
 - **[Audit review and consolidated priorities](docs/Audit_Review_2026-12-04.md)** — start here for what is implemented, partially addressed, still open, unverified or better deferred.
 - [Accessibility Audit](docs/Accessibility_Audit_2026-12-11.md) — keyboard, focus, zoom/reflow, screen-reader, motion, contrast, timing and input-access findings with an implementation plan.
 - [Observed Limitations and Test Gaps](docs/observed_limitations.md) — dated observations and tradeoffs, not a current bug list.
