@@ -38,6 +38,49 @@ function temporary_dir(): string
     return $dir;
 }
 
+$tmp = temporary_dir();
+$oldSession = $tmp . DIRECTORY_SEPARATOR . 'sess_expired';
+$freshSession = $tmp . DIRECTORY_SEPARATOR . 'sess_recent';
+$unrelated = $tmp . DIRECTORY_SEPARATOR . 'keep.txt';
+$marker = $tmp . DIRECTORY_SEPARATOR . '.session-gc';
+$activeSession = $tmp . DIRECTORY_SEPARATOR . 'sess_cleanup-test';
+try {
+    foreach ([$oldSession, $freshSession, $unrelated] as $file) {
+        touch($file);
+    }
+    touch($oldSession, time() - 1800);
+    touch($unrelated, time() - 1800);
+    session_id('cleanup-test');
+    if (!session_start(['save_handler' => 'files', 'save_path' => $tmp, 'use_cookies' => 0,
+        'cache_limiter' => '', 'gc_probability' => 0, 'gc_maxlifetime' => 1440])) {
+        throw new RuntimeException('Could not start test file session');
+    }
+
+    maybe_collect_file_sessions();
+    clearstatcache();
+    check(!is_file($oldSession) && is_file($freshSession) && is_file($unrelated),
+        'fallback garbage collection removes only expired session files');
+
+    touch($oldSession, time() - 1800);
+    maybe_collect_file_sessions();
+    check(is_file($oldSession), 'fallback garbage collection skips a second scan within an hour');
+
+    touch($marker, time() - 3601);
+    maybe_collect_file_sessions();
+    clearstatcache();
+    check(!is_file($oldSession), 'fallback garbage collection scans again after the cooldown');
+} finally {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+    foreach ([$oldSession, $freshSession, $unrelated, $marker, $activeSession] as $file) {
+        if (is_file($file)) {
+            unlink($file);
+        }
+    }
+    rmdir($tmp);
+}
+
 same(null, validate_credentials('Player 1', 'secret1'), 'valid credentials are accepted');
 check(str_contains((string)validate_credentials('ab', 'secret1'), '3-24'), 'short username is rejected');
 check(str_contains((string)validate_credentials('invalid!', 'secret1'), '3-24'), 'invalid username character is rejected');

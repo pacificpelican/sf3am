@@ -134,6 +134,8 @@ If no provider answers, the endpoint intentionally returns HTTP 200 with:
 
 The FileStore writes `store.json.php` with a PHP denial guard at the beginning. Runtime data directories also receive an `.htaccess` deny rule, and the application attempts to keep generated data, sessions, rate-limit counters, and logs private.
 
+When PHP's request-based session garbage collection is disabled (`session.gc_probability = 0`), requests that open an app-managed file session (such as in `tmp_sessions`) trigger PHP's collector at most once per hour per directory. It uses the host's `session.gc_maxlifetime` to expire session files; it does not touch accounts or saves. The PHP default session location remains host-managed.
+
 Deleting an account removes its database/file user record and server save in the same storage operation.
 
 ## Configuration

@@ -530,6 +530,45 @@ function db(): ?PDO
 
 // ---------------------------------------------------------------- sessions
 
+function maybe_collect_file_sessions(): void
+{
+    if (session_module_name() !== 'files' || (int)ini_get('session.gc_probability') !== 0) {
+        return;
+    }
+
+    $marker = session_save_path() . DIRECTORY_SEPARATOR . '.session-gc';
+    $cutoff = time() - 3600;
+    if (is_file($marker) && filesize($marker) > 0 && filemtime($marker) > $cutoff) {
+        return;
+    }
+
+    $lock = fopen($marker, 'c');
+    if ($lock === false) {
+        return; // The PHP error handler logs the filesystem failure.
+    }
+    try {
+        if (!flock($lock, LOCK_EX | LOCK_NB, $wouldBlock)) {
+            if (!$wouldBlock) {
+                error_log('SF3AM: could not lock the session cleanup marker');
+            }
+            return;
+        }
+        $stat = fstat($lock);
+        if ($stat === false) {
+            error_log('SF3AM: could not read the session cleanup marker');
+        } elseif ($stat['size'] === 0 || $stat['mtime'] <= $cutoff) {
+            // Record the attempt even if GC fails, so failures do not cause a scan on every request.
+            if (fwrite($lock, '1') !== 1 || !fflush($lock)) {
+                error_log('SF3AM: could not update the session cleanup marker');
+            } elseif (session_gc() === false) {
+                error_log('SF3AM: PHP session cleanup failed');
+            }
+        }
+    } finally {
+        fclose($lock);
+    }
+}
+
 function start_session_with_fallback(): bool
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -566,6 +605,7 @@ function start_session_with_fallback(): bool
         }
         session_save_path($dir);
         if (@session_start()) {
+            maybe_collect_file_sessions();
             return true;
         }
     }
