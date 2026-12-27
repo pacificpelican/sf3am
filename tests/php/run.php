@@ -90,6 +90,34 @@ same(null, validate_credentials(str_repeat('x', 24), str_repeat('x', 72)), 'maxi
 check(str_contains((string)validate_credentials(str_repeat('x', 25), 'secret1'), '3-24'), 'overlong username is rejected');
 check(str_contains((string)validate_credentials('player', str_repeat("\xc3\xa9", 37)), '72 bytes'), 'password limit counts UTF-8 bytes');
 
+same(['per_ip_minute' => 120, 'per_guest_day' => 300, 'per_user_day' => 1000],
+    ai_limits_cfg([]),
+    'AI rate limits use generous defaults');
+same(['per_ip_minute' => 1, 'per_guest_day' => 21, 'per_user_day' => 42],
+    ai_limits_cfg(['per_ip_minute' => 0, 'per_guest_day' => 21, 'per_user_day' => 42]),
+    'AI rate limits reject disabled limits while retaining custom values');
+
+$rateTmp = temporary_dir();
+try {
+    same(1, rate_hit_count('player:1', 60, $rateTmp), 'strict rate counter records the first hit');
+    same(2, rate_hit_count('player:1', 60, $rateTmp), 'strict rate counter records repeated hits');
+    same(1, rate_hit_count('player:2', 60, $rateTmp), 'strict rate counters separate identities');
+    $blocked = $rateTmp . DIRECTORY_SEPARATOR . 'blocked';
+    touch($blocked);
+    same(null, rate_hit_count('player:3', 60, $blocked), 'strict rate counter reports unavailable storage');
+} finally {
+    if (isset($blocked) && is_file($blocked)) {
+        unlink($blocked);
+    }
+    foreach (glob($rateTmp . DIRECTORY_SEPARATOR . 'rl' . DIRECTORY_SEPARATOR . '*.json') ?: [] as $file) {
+        unlink($file);
+    }
+    if (is_dir($rateTmp . DIRECTORY_SEPARATOR . 'rl')) {
+        rmdir($rateTmp . DIRECTORY_SEPARATOR . 'rl');
+    }
+    rmdir($rateTmp);
+}
+
 $tmp = temporary_dir();
 try {
     $fileStore = new FileStore($tmp . DIRECTORY_SEPARATOR . 'store.json.php');

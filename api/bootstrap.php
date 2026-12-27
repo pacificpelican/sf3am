@@ -155,40 +155,50 @@ function validate_credentials(string $username, string $password): ?string
     return null;
 }
 
-// Counts an event in a sliding window; returns hits including this one (0 if storage unavailable).
-function rate_hit(string $key, int $windowSeconds): int
+// Counts an event in a sliding window; null means the counter could not be stored.
+function rate_hit_count(string $key, int $windowSeconds, ?string $base = null): ?int
 {
-    $base = store_dir();
-    if ($base === null) {
-        return 0;
+    $base ??= store_dir();
+    if ($base === null || !is_dir($base)) {
+        return null;
     }
     $dir = $base . DIRECTORY_SEPARATOR . 'rl';
     if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-        return 0;
+        return null;
     }
     if (random_int(1, 100) === 1) {
         foreach (glob($dir . DIRECTORY_SEPARATOR . '*.json') ?: [] as $f) {
-            if (@filemtime($f) < time() - 7200) {
+            if (@filemtime($f) < time() - 172800) {
                 @unlink($f);
             }
         }
     }
     $fh = @fopen($dir . DIRECTORY_SEPARATOR . sha1($key) . '.json', 'c+');
     if (!$fh) {
-        return 0;
+        return null;
     }
-    flock($fh, LOCK_EX);
+    if (!flock($fh, LOCK_EX)) {
+        fclose($fh);
+        return null;
+    }
     $hits = json_decode((string)stream_get_contents($fh), true);
     $now = time();
     $hits = array_values(array_filter(is_array($hits) ? $hits : [], static fn($t) => is_int($t) && $t > $now - $windowSeconds));
     $hits[] = $now;
-    ftruncate($fh, 0);
-    rewind($fh);
-    fwrite($fh, json_encode($hits));
-    fflush($fh);
+    if (!ftruncate($fh, 0) || !rewind($fh) || fwrite($fh, json_encode($hits, JSON_THROW_ON_ERROR)) === false || !fflush($fh)) {
+        flock($fh, LOCK_UN);
+        fclose($fh);
+        return null;
+    }
     flock($fh, LOCK_UN);
     fclose($fh);
     return count($hits);
+}
+
+// Counts an event in a sliding window; returns 0 if storage unavailable.
+function rate_hit(string $key, int $windowSeconds): int
+{
+    return rate_hit_count($key, $windowSeconds) ?? 0;
 }
 
 // ---------------------------------------------------------------- HTTP client (curl, else streams)
@@ -577,6 +587,7 @@ function start_session_with_fallback(): bool
     $https = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
         || (($_SERVER['SERVER_PORT'] ?? '') === '443');
     session_name('sf3am_sid');
+    ini_set('session.use_strict_mode', '1');
     session_set_cookie_params([
         'lifetime' => 0,
         'path'     => '/',
@@ -637,6 +648,17 @@ function cloud_cfg(): array
         'timeout'          => 15,
         'reasoning_effort' => null,
         'fallbacks'        => [],
+    ];
+}
+
+function ai_limits_cfg(?array $limits = null): array
+{
+    $limits ??= cfg()['ai']['limits'] ?? [];
+    $limits = is_array($limits) ? $limits : [];
+    return [
+        'per_ip_minute' => max(1, min(10000, (int)($limits['per_ip_minute'] ?? 120))),
+        'per_guest_day' => max(1, min(100000, (int)($limits['per_guest_day'] ?? 300))),
+        'per_user_day'  => max(1, min(100000, (int)($limits['per_user_day'] ?? 1000))),
     ];
 }
 

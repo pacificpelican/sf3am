@@ -37,6 +37,13 @@ $defaults = [
             'model'    => 'gpt-4o-mini',
             'timeout'  => 15,
         ],
+        // Server AI requires a PHP session. Generous caps stop automated abuse
+        // without interfering with normal guest or account play.
+        'limits' => [
+            'per_ip_minute' => 120,
+            'per_guest_day' => 300,
+            'per_user_day'  => 1000,
+        ],
     ],
 ];
 

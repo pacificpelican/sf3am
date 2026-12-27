@@ -2,7 +2,6 @@
 // (observe -> act -> observe) until the request is done, refused, or something goes wrong.
 import { bus } from '../core.js';
 import { ai } from '../ai.js';
-import { storage } from '../storage.js';
 import { runAction, observe, tick as tickJobs, halt, isAction } from './tools.js';
 import { knownPlaces, resolvePlace } from './places.js';
 import { insight, placeLine } from './phone.js';
@@ -55,7 +54,7 @@ const YES = /^\s*(y|yes|yeah|yep|yup|sure|ok|okay|confirm(ed)?|do it|send( it)?|
 const NO = /^\s*(n|no|nope|nah|cancel|don'?t|never ?mind|stop)\b/i;
 
 /** Whether an AI engine is reachable at all (Ollama or a cloud key). */
-export const online = () => storage.aiTier !== 'Fallback Mode';
+export const online = () => ai.available;
 export const running = () => !!current;
 export const awaitingConfirm = () => (pending ? pending.question : null);
 export function cancel() { if (current) current.cancelled = true; halt(); }

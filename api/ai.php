@@ -6,6 +6,8 @@ require_method('POST');
 const AI_MAX_SYSTEM = 4000;
 const AI_MAX_MESSAGES = 20;
 const AI_MAX_CONTENT = 4000;
+const AI_RATE_WINDOW = 60;
+const AI_DAILY_WINDOW = 86400;
 
 // Anything that prevents an AI answer is reported as the deterministic-fallback tier (HTTP 200).
 function ai_fallback(): never
@@ -18,6 +20,18 @@ function ai_str(mixed $v, int $max): string
     $s = is_string($v) ? $v : '';
     return strlen($s) > $max ? substr($s, 0, $max) : $s;
 }
+
+session_name('sf3am_sid');
+$sessionId = $_COOKIE[session_name()] ?? '';
+if (!is_string($sessionId) || !preg_match('/^[A-Za-z0-9,-]{1,128}$/D', $sessionId)) {
+    json_fail('Game session required for server AI', 401, ['tier' => 'fallback']);
+}
+if (!start_session_with_fallback()) {
+    json_fail('Session unavailable', 500, ['tier' => 'fallback']);
+}
+$uid = (int)($_SESSION['uid'] ?? 0);
+$authenticated = $uid > 0 && store()->findUserById($uid) !== null;
+session_write_close();
 
 $in = read_json_body(65536);
 
@@ -46,9 +60,21 @@ if ($chatMessages === []) {
 }
 $messages = $system !== '' ? array_merge([['role' => 'system', 'content' => $system]], $chatMessages) : $chatMessages;
 
-// Protects local compute and any cloud key from being hammered.
-if (rate_hit('ai:' . client_ip(), 60) > 60) {
-    ai_fallback();
+// Record both short-term and per-account limits before calling local or cloud compute.
+$limits = ai_limits_cfg();
+$ipHits = rate_hit_count('ai-ip:' . client_ip(), AI_RATE_WINDOW);
+$subjectKey = $authenticated
+    ? 'ai-user:' . $uid
+    : 'ai-guest:' . hash('sha256', $sessionId);
+$subjectHits = rate_hit_count($subjectKey . ':' . gmdate('Y-m-d'), AI_DAILY_WINDOW);
+if ($ipHits === null || $subjectHits === null) {
+    json_fail('AI rate limiting unavailable; try again later', 503, ['tier' => 'fallback']);
+}
+if ($ipHits > $limits['per_ip_minute']) {
+    json_fail('Too many AI requests; try again shortly', 429, ['tier' => 'fallback']);
+}
+if ($subjectHits > $limits[$authenticated ? 'per_user_day' : 'per_guest_day']) {
+    json_fail('Daily AI request limit reached', 429, ['tier' => 'fallback']);
 }
 
 $o = ollama_cfg();
