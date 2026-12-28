@@ -657,7 +657,7 @@ function ai_limits_cfg(?array $limits = null): array
     $limits = is_array($limits) ? $limits : [];
     return [
         'per_ip_minute' => max(1, min(10000, (int)($limits['per_ip_minute'] ?? 120))),
-        'per_guest_day' => max(1, min(100000, (int)($limits['per_guest_day'] ?? 300))),
+        'per_guest_day' => max(1, min(100000, (int)($limits['per_guest_day'] ?? 400))),
         'per_user_day'  => max(1, min(100000, (int)($limits['per_user_day'] ?? 1000))),
     ];
 }

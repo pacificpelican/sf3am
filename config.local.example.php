@@ -36,6 +36,6 @@ return [
     //         // 'fallbacks' => [['model' => 'gemini-3.1-flash-lite']],
     //     ],
     //     // Generous defaults; server AI requests require a PHP session.
-    //     'limits' => ['per_ip_minute' => 120, 'per_guest_day' => 300, 'per_user_day' => 1000],
+    //     'limits' => ['per_ip_minute' => 120, 'per_guest_day' => 400, 'per_user_day' => 1000],
     // ],
 ];

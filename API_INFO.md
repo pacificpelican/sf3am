@@ -113,7 +113,7 @@ Request:
 
 The endpoint requires a valid `sf3am_sid` session. The same-origin browser client sends that cookie automatically; direct callers without an app-issued game session receive HTTP 401. Both guest and account sessions can use AI.
 
-The system prompt is limited to 4,000 bytes, each message to 4,000 bytes, and the last 20 valid `user`/`assistant` messages are retained. `max_tokens` is clamped to 16-1,024. The endpoint accepts at most 64 KiB of request JSON and enforces configurable per-IP, per-guest-session, and per-account limits. Defaults are 120 requests per minute per IP, 300 requests per guest session per day, and 1,000 requests per account per day. If the rate limiter cannot persist its counters, AI requests fail closed with HTTP 503 rather than bypassing the protection.
+The system prompt is limited to 4,000 bytes, each message to 4,000 bytes, and the last 20 valid `user`/`assistant` messages are retained. `max_tokens` is clamped to 16-1,024. The endpoint accepts at most 64 KiB of request JSON and enforces configurable per-IP, per-guest-session, and per-account limits. Defaults are 120 requests per minute per IP, 400 requests per guest session per day, and 1,000 requests per account per day. If the rate limiter cannot persist its counters, AI requests fail closed with HTTP 503 rather than bypassing the protection.
 
 On success:
 
@@ -154,7 +154,7 @@ Important settings:
 - `debug_token`: optional secret (>= 16 characters) enabling `GET /api/debug.php` via `X-SF3AM-Debug` header (returns `404` when empty or mismatched)
 - `ai.ollama`: local Ollama URL, model, timeout, and enabled flag
 - `ai.cloud`: cloud LLM settings (`enabled`, `provider`, `url`, `key` or `keys` array for key rotation/failover, `model`, `timeout`, optional `reasoning_effort`, and optional `fallbacks` list). Supports both OpenAI-compatible `/chat/completions` endpoints and native Google Gemini `:generateContent` endpoints (including `AQ.` Cloud Express Mode keys via `x-goog-api-key` and `AIza...` AI Studio keys).
-- `ai.limits`: `per_ip_minute`, `per_guest_day`, and `per_user_day` request caps. Defaults are 120, 300, and 1,000, respectively.
+- `ai.limits`: `per_ip_minute`, `per_guest_day`, and `per_user_day` request caps. Defaults are 120, 400, and 1,000, respectively.
 
 Relative paths are resolved from the repository root. SQLite/MySQL initialization failures fall back to the flat-file store where possible.
 

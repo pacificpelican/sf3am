@@ -90,7 +90,7 @@ same(null, validate_credentials(str_repeat('x', 24), str_repeat('x', 72)), 'maxi
 check(str_contains((string)validate_credentials(str_repeat('x', 25), 'secret1'), '3-24'), 'overlong username is rejected');
 check(str_contains((string)validate_credentials('player', str_repeat("\xc3\xa9", 37)), '72 bytes'), 'password limit counts UTF-8 bytes');
 
-same(['per_ip_minute' => 120, 'per_guest_day' => 300, 'per_user_day' => 1000],
+same(['per_ip_minute' => 120, 'per_guest_day' => 400, 'per_user_day' => 1000],
     ai_limits_cfg([]),
     'AI rate limits use generous defaults');
 same(['per_ip_minute' => 1, 'per_guest_day' => 21, 'per_user_day' => 42],

@@ -1,7 +1,8 @@
 # AI Token Usage Audit and Throttling Plan
 
-**Review date:** December 15, 2026  
-**Game baseline:** `1f2c697`
+**Original review:** December 15, 2026
+**Call-volume update:** December 28, 2026
+**Game baseline:** originally `1f2c697`; rate-limit and call-volume refresh at `f29eb51`
 
 Scope: every `ai.chat()` call in `js/`, the proxy in [`api/ai.php`](../api/ai.php) and the cloud request builder in [`api/bootstrap.php`](../api/bootstrap.php). It focuses on **cloud spend on the native Gemini path** (`provider: 'gemini'`, `:generateContent`), which the current deployment uses: primary `gemini-3.5-flash-lite`, fallbacks `gemini-3.1-flash-lite` → `gemini-3.6-flash` → `gemini-4-hydrogen`, with two API keys.
 
@@ -25,7 +26,7 @@ Nothing here has been measured against live billing. The proxy does not record t
 | `gemini-4-*` with `minimal` | Mapped up to **LOW** | Hydrogen cannot be made cheaper through config |
 | `max_tokens` clamp | 16–1024 | — |
 | Prompt clamp | system and each message ≤ 4,000 bytes, ≤ 20 messages | An agent loop can still send ~8–15k input tokens |
-| Rate limit | `rate_hit('ai:'+IP, 60) > 60`: 60 req/min per IP | Fails open when storage is unavailable; no daily or token budget |
+| Rate limit | 120 accepted requests/min per IP, 400/day per guest session, 1,000/day per account | Requests fail closed when counters cannot be persisted; these are request caps, not token budgets |
 | Failover | all keys × all models in order; only 404 and non-key 400 mark a model dead for **this request** | A 429 retries all 8 targets on every request |
 | Server wait | `max(target timeout 15 s, client timeout)` **per target** | Up to 8 × 15 s of server work for a request the client dropped after 7 s |
 | Cache | only `news-day-N` uses `cacheKey` (in memory, per tab) | Little reuse |
@@ -82,6 +83,59 @@ Per-call cost = `max_tokens` (+1024 thinking headroom on Gemini 3+) plus prompt.
 - **Ambient (A)**: about 70–100 requests/hr with AR and Harbor off, and 200+/hr with them on. Most ask for < 150 tokens, but with LOW thinking each may bill several hundred output tokens.
 - **Radio (B)**: about 10–30 requests/hr while a talk or Division station plays, each 700–1,000 output tokens plus thinking.
 - **Interactive (C)**: depends on the player. One agent request can cost as much as an hour of gossip.
+
+### December 28 call-volume update
+
+The December 15 audit inventoried the call sites but did not translate the result into a practical playing-time budget. This update reviewed the current timers in `gossip.js`, `messages.js`, `ar.js`, `harbor.js`, `items.js`, and the Scaffold stations.
+
+The most useful planning figure is **about 80–100 accepted `ai.chat` requests per hour during typical active play**. That reaches 300 requests in roughly **3–3¾ hours**. The guest allowance was raised from 300 to **400 requests per day** on December 28 to give an ordinary long play session more room; at the typical rate, 400 requests lasts about **4–5 hours**.
+
+#### Bottom line
+
+**Typical active gameplay reaches 300 game AI requests in about 3 hours 20 minutes**—roughly **180–260 minutes**, depending on play style.
+
+Using about **90 calls/hour**:
+
+- 300 ÷ 90 = **3.33 hours**
+- Or roughly **200 gameplay minutes**
+
+#### Typical ambient load
+
+| Source | Approx. calls/hour |
+|---|---:|
+| NextGossip | ~40 |
+| Unprompted SMS replies | ~15–20 |
+| Daily/world generation | ~20–30 |
+| Event-driven chatter and venue generation | ~5–10 |
+| **Typical total** | **~80–100** |
+
+The biggest timers are visible in `js/apps/gossip.js` and `js/apps/messages.js`. A game day lasts ten real minutes, so daily systems fire six times per hour (`js/main.js`).
+
+#### By play style
+
+| Play style | Estimated server AI requests/hour | Time to 300 | Time to 400 |
+|---|---:|---:|---:|
+| Quiet/open-world play, no AR or Harbor | 65–80 | 3¾–4⅝ hr | 5–6⅛ hr |
+| **Typical active play** | **80–100** | **3–3¾ hr** | **4–5 hr** |
+| Typical play plus regular AI radio | 90–130 | 2⅓–3⅓ hr | 3⅛–4½ hr |
+| Continuous AR use near NPCs | 200–250 | 1⅕–1½ hr | 1⅗–2 hr |
+| Harbor plus frequent player-triggered AI chats | 200–300+ | 1–1½ hr | 1⅓–2 hr |
+
+One Helper-agent task can consume multiple calls—potentially several steps plus malformed-JSON retries—so heavy agent use materially shortens this (`js/agent/brain.js`).
+
+#### Important counting distinction
+
+These are estimates, not live telemetry. They also measure different things at different layers:
+
+- The browser's `ai.chat` call may be skipped by the availability check, request-slot limit, or an in-memory cache.
+- One accepted request is recorded by the PHP rate limiter before local Ollama or cloud routing.
+- A successful Ollama reply can make **zero cloud-provider requests**.
+- A cloud request can make multiple provider attempts when failover is required, although the daily guest/account cap still counts it as one proxy request.
+- Cached browser responses do not consume another server request.
+
+The 300-row answer is the original question; the 400-row answer is the resulting impact of the new default guest cap. The authenticated account cap remains 1,000 requests/day. Deterministic fallbacks keep the game playable after a cap is reached.
+
+The December 28 review's recommended planning answer is therefore **about 3⅓ hours per 300 guest AI requests during ordinary play**, with substantially less time available when AR, talk radio, Harbor, or the Helper agent is used heavily.
 
 ## 4. The "lazy generation" proposal for King of Snake and Psychedelic Ice Cream
 
