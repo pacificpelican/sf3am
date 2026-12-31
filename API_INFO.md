@@ -27,11 +27,12 @@ Detects PHP, reports the active storage driver, and checks which AI tier is usab
   "version": "8.5",
   "driver": "sqlite",
   "session": "php",
-  "ai": "ollama"
+  "ai": "ollama",
+  "aiModel": "llama3.2"
 }
 ```
 
-`version` is the PHP major.minor version only (no patch level). `driver` is `sqlite`, `mysql`, or `file`. `ai` is `ollama`, `cloud`, or `fallback`.
+`version` is the PHP major.minor version only (no patch level). `driver` is `sqlite`, `mysql`, or `file`. `ai` is `ollama`, `cloud`, or `fallback`. `aiModel` is the active Ollama or first usable cloud model, or `null` when no AI model is available.
 
 ### `GET` or `POST /api/auth.php`
 
@@ -88,7 +89,7 @@ Response:
 {"ok":true,"state":{},"updated":1780000000}
 ```
 
-When no save exists, `state` and `updated` are `null`. The serialized game state is limited to 512 KiB; the request receives modest additional space for JSON escapes and whitespace.
+When no save exists, `state` and `updated` are `null`. The serialized game state is limited to 8 MiB. The raw request body may be up to 8 MiB plus 4 KiB for JSON escapes and whitespace.
 
 ### `POST /api/ai.php`
 
@@ -113,7 +114,7 @@ Request:
 
 The endpoint requires a valid `sf3am_sid` session. The same-origin browser client sends that cookie automatically; direct callers without an app-issued game session receive HTTP 401. Both guest and account sessions can use AI.
 
-The system prompt is limited to 4,000 bytes, each message to 4,000 bytes, and the last 20 valid `user`/`assistant` messages are retained. `max_tokens` is clamped to 16-1,024. The endpoint accepts at most 64 KiB of request JSON and enforces configurable per-IP, per-guest-session, and per-account limits. Defaults are 120 requests per minute per IP, 400 requests per guest session per day, and 1,000 requests per account per day. If the rate limiter cannot persist its counters, AI requests fail closed with HTTP 503 rather than bypassing the protection.
+The system prompt and each message are limited to 4,000 bytes. The endpoint examines at most the last 20 submitted message entries and retains the non-empty `user`/`assistant` entries among them. `max_tokens` is clamped to 16-1,024. The endpoint accepts at most 64 KiB of request JSON and enforces configurable per-IP, per-guest-session, and per-account limits. Defaults are 120 requests per minute per IP, 400 requests per guest session per day, and 1,000 requests per account per day. If the rate limiter cannot persist its counters, AI requests fail closed with HTTP 503 rather than bypassing the protection.
 
 On success:
 
