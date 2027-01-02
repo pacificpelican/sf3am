@@ -21,7 +21,8 @@ export function buildSouthEdge(cfg, terrain, { colliders, raster, plazas, placeF
         const n = Math.max(1, Math.round((b - a) / 95));
         for (let j = 0; j < n; j++) {
           const w = (b - a) / n, cx = a + (j + 0.5) * w;
-          const front = z === s.z ? z - 155 + hash2(cx | 0, z, 92) * 55 : z, depth = s.z + 94 - front;
+          const open = z === s.z, clear = open && s.setbacks?.find(c => cx > c.from && cx < c.to);
+          const front = clear ? clear.front : open ? z - 155 + hash2(cx | 0, z, 92) * 55 : z, depth = s.z + 94 - front;
           const building = placeFree('tower', cx, front + depth / 2, w + 0.4, depth, Math.PI, { force: true, floors: 18 + Math.floor(hash2(cx | 0, z, 91) * 13) });
           building.southEdge = true; buildings.push(building);
         }

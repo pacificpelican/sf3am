@@ -19,7 +19,7 @@ const fl = () => G.state.flags;
 const D = () => G.data.startup || {};
 
 // ---------------------------------------------------------------- canvas screens and speech bubbles
-function canvasPlane(w, h, pw, ph, opts = {}) {
+export function canvasPlane(w, h, pw, ph, opts = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const mat = opts.sprite ? new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }) : new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: !!opts.transparent });
@@ -44,7 +44,7 @@ function wrap(x, text, maxW) {
 }
 
 /** LENNY's monitor: a blue text box on top, a cute monster below that blinks and changes face, and a word bubble. */
-function drawLenny(x, w, h, s) {
+export function drawLenny(x, w, h, s) {
   const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b2a7a'); g.addColorStop(1, '#2f6bff');
   x.fillStyle = g; x.fillRect(0, 0, w, h);
   roundRect(x, 14, 12, w - 28, 38, 10); x.fillStyle = 'rgba(255,255,255,.93)'; x.fill();
@@ -130,25 +130,71 @@ function makeHammer() {
 }
 
 // ---------------------------------------------------------------- the anxious robots
-function makeRobot(spec) {
-  const g = new THREE.Group(), c = spec.color, trim = 0xf4f0e6;
-  g.add(box(0, 0.11, 0, 0.56, 0.2, 0.5, 0x2a2f44, { rough: 0.6 }));
-  for (const sx of [-1, 1]) { const w = cyl(sx * 0.31, 0.14, 0, 0.14, 0.12, 0x14182a, { rough: 0.9 }); w.rotation.z = P2; g.add(w); }
+/** Robot body. spec: {color, eye} plus optional `light` (second chest light) and `mono` (neutral greys) for the old models. Shared with the conference center. */
+export function makeRobot(spec) {
+  const g = new THREE.Group(), c = spec.color, trim = spec.mono ? 0xf4f4f4 : 0xf4f0e6;
+  const [base, wheel, face, tear, mast, limb] = spec.mono ? [0x2c2c2c, 0x111111, 0x0a0a0a, 0xdcdcdc, 0x8e8e8e, 0xbcbcbc] : [0x2a2f44, 0x14182a, 0x14182e, 0x9fd8ff, 0x8a8f9e, 0xb8bcc8];
+  g.add(box(0, 0.11, 0, 0.56, 0.2, 0.5, base, { rough: 0.6 }));
+  for (const sx of [-1, 1]) { const w = cyl(sx * 0.31, 0.14, 0, 0.14, 0.12, wheel, { rough: 0.9 }); w.rotation.z = P2; g.add(w); }
   const body = new THREE.Group(); body.position.y = 0.2; g.add(body);
   body.add(sphere(0, 0.4, 0, 0.27, 0.34, 0.24, c, { rough: 0.35 }));
-  body.add(box(0, 0.42, 0.22, 0.24, 0.18, 0.02, trim), glowBox(-0.06, 0.42, 0.235, 0.05, 0.05, 0.01, spec.eye), glowBox(0.07, 0.42, 0.235, 0.05, 0.05, 0.01, 0xff6a8a));
+  body.add(box(0, 0.42, 0.22, 0.24, 0.18, 0.02, trim), glowBox(-0.06, 0.42, 0.235, 0.05, 0.05, 0.01, spec.eye), glowBox(0.07, 0.42, 0.235, 0.05, 0.05, 0.01, spec.light ?? 0xff6a8a));
   const head = new THREE.Group(); head.position.y = 0.88; body.add(head);
-  head.add(sphere(0, 0, 0, 0.23, 0.2, 0.2, c, { rough: 0.3 }), box(0, 0.01, 0.15, 0.34, 0.14, 0.06, 0x14182e, { rough: 0.2 }));
-  head.add(cyl(0, 0.26, 0, 0.012, 0.16, 0x8a8f9e), glowSphere(0, 0.36, 0, 0.04, spec.eye));
+  head.add(sphere(0, 0, 0, 0.23, 0.2, 0.2, c, { rough: 0.3 }), box(0, 0.01, 0.15, 0.34, 0.14, 0.06, face, { rough: 0.2 }));
+  head.add(cyl(0, 0.26, 0, 0.012, 0.16, mast), glowSphere(0, 0.36, 0, 0.04, spec.eye));
   const eyes = [glowSphere(-0.08, 0.015, 0.19, 0.04, spec.eye), glowSphere(0.08, 0.015, 0.19, 0.04, spec.eye)];
   head.add(...eyes);
-  const sweat = sphere(0.2, 0.12, 0.12, 0.035, 0.05, 0.035, 0x9fd8ff, { rough: 0.1, opacity: 0.85 }); sweat.visible = false; head.add(sweat);
+  const sweat = sphere(0.2, 0.12, 0.12, 0.035, 0.05, 0.035, tear, { rough: 0.1, opacity: 0.85 }); sweat.visible = false; head.add(sweat);
   const arms = [-1, 1].map(sx => {
     const a = new THREE.Group(); a.position.set(sx * 0.31, 0.62, 0);
-    a.add(cyl(0, -0.17, 0, 0.045, 0.34, 0xb8bcc8, { metal: 0.5 }), sphere(0, -0.36, 0, 0.07, 0.07, 0.07, c, { rough: 0.35 }));
+    a.add(cyl(0, -0.17, 0, 0.045, 0.34, limb, { metal: 0.5 }), sphere(0, -0.36, 0, 0.07, 0.07, 0.07, c, { rough: 0.35 }));
     body.add(a); return a;
   });
   return { g, body, head, eyes, sweat, armL: arms[0], armR: arms[1] };
+}
+
+/** Speech bubble floating over `parent`: speak(text, secs), tick(dt), showing. */
+export function speechBubble(parent, y = 1.95) {
+  const bub = canvasPlane(320, 128, 1.7, 0.68, { sprite: true }); bub.mesh.position.set(0, y, 0); bub.mesh.visible = false; parent.add(bub.mesh);
+  let left = 0;
+  return {
+    get showing() { return left > 0; },
+    speak(text, secs = 3) {
+      const x = bub.ctx; x.clearRect(0, 0, 320, 128);
+      x.font = '700 22px "Trebuchet MS",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const lines = wrap(x, text, 270), bh = lines.length * 27 + 22, by = 6;
+      roundRect(x, 10, by, 300, bh, 16); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#25205a'; x.stroke();
+      x.beginPath(); x.moveTo(150, by + bh - 1); x.lineTo(160, by + bh + 14); x.lineTo(172, by + bh - 1); x.fillStyle = '#fff'; x.fill();
+      x.fillStyle = '#25205a'; lines.forEach((l, i) => x.fillText(l, 160, by + 18 + 14 + i * 27 - 8));
+      bub.update(); bub.mesh.visible = true; left = secs;
+    },
+    tick(dt) { if (left > 0) { left -= dt; if (left <= 0) bub.mesh.visible = false; } },
+  };
+}
+
+const REASSURE = ['That... actually helped. Thank you.', "You're right. I'm only 68 percent doomed.", "Okay. Okay. I'll try. Don't watch. Watch. Don't watch.", 'No one has ever said that to me before. I have written it down.'];
+/** Talk to an anxious robot: AI chat with a written fallback. o: {tag, menu: extra choices, reassure: lines, onReassure} */
+export function robotTalk(sp, o = {}) {
+  const hist = [];
+  const menu = () => [
+    ...(o.menu || []),
+    { label: '🤗 Reassure', keep: true, fn: ctl => { o.onReassure?.(); ctl.set(pick(o.reassure || REASSURE), menu()); } },
+    { label: 'Chat', keep: true, fn: ctl => ctl.set(pick(sp.lines), menu()) },
+    { label: 'Bye' },
+  ];
+  say(sp.name, sp.greet, {
+    portrait: '🤖', tag: o.tag || 'Prototype robot', choices: menu(),
+    free: async (text, ctl) => {
+      let out = null, viaAi = false;
+      if (ai.available) {
+        ctl.set('…', [{ label: '…', keep: true, fn: () => {} }]);
+        hist.push({ role: 'user', content: text });
+        const r = await ai.chat({ system: `You are ${sp.name}. ${sp.persona} Reply in character in at most 2 short sentences (35 words), no emojis, no stage directions.`, messages: hist.slice(-6), max_tokens: 70 });
+        if (r && r.text) { out = r.text.replace(/^["']|["']$/g, ''); viaAi = true; hist.push({ role: 'assistant', content: out }); }
+      }
+      ctl.set(out || pick(sp.lines), menu(), { ai: viaAi });
+    },
+  });
 }
 
 function buildRobots(S, room, rec) {
@@ -178,17 +224,7 @@ function buildRobots(S, room, rec) {
   const robots = specs.map(spec => {
     const m = makeRobot(spec), R = { spec, ...m, x: spec.x, z: spec.z, heading: 0, state: 'idle', t: 0, wait: 1 + rng.next() * 4, ph: rng.next() * 6, calm: 0, say: null, tool: null, kind: null, chat: 8 + rng.next() * 8, force: false };
     m.g.position.set(R.x, 0, R.z); room.group.add(m.g);
-    const bub = canvasPlane(320, 128, 1.7, 0.68, { sprite: true }); bub.mesh.position.set(0, 1.95, 0); bub.mesh.visible = false; m.g.add(bub.mesh);
-    R.bub = bub; R.bubT = 0;
-    R.speak = (text, secs = 3) => {
-      const x = bub.ctx; x.clearRect(0, 0, 320, 128);
-      x.font = '700 22px "Trebuchet MS",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      const lines = wrap(x, text, 270), bh = lines.length * 27 + 22, by = 6;
-      roundRect(x, 10, by, 300, bh, 16); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#25205a'; x.stroke();
-      x.beginPath(); x.moveTo(150, by + bh - 1); x.lineTo(160, by + bh + 14); x.lineTo(172, by + bh - 1); x.fillStyle = '#fff'; x.fill();
-      x.fillStyle = '#25205a'; lines.forEach((l, i) => x.fillText(l, 160, by + 18 + 14 + i * 27 - 8));
-      bub.update(); bub.mesh.visible = true; R.bubT = secs;
-    };
+    R.bub = speechBubble(m.g); R.speak = R.bub.speak;
     return R;
   });
 
@@ -224,13 +260,13 @@ function buildRobots(S, room, rec) {
     R.head.rotation.y += (lookY - R.head.rotation.y) * Math.min(1, 4 * dt);
     const blink = (Math.sin(T * 1.3 + R.ph) > 0.985) ? 0.15 : 1;
     for (const e of R.eyes) e.scale.y = 0.04 * (R.calm > 0 ? 1 : 1 + Math.sin(T * 25 + R.ph) * 0.08) * blink;
-    if (R.bubT > 0) { R.bubT -= dt; if (R.bubT <= 0) R.bub.mesh.visible = false; }
+    R.bub.tick(dt);
 
     switch (R.state) {
       case 'idle': {
         pose(R, T, true);
         R.heading += (0 - R.heading) * Math.min(1, 2 * dt);
-        R.chat -= dt; if (R.chat <= 0 && R.bubT <= 0) { R.chat = 9 + rng.next() * 8; R.speak(pick(D().robotQuips || ['...']), 2); }
+        R.chat -= dt; if (R.chat <= 0 && !R.bub.showing) { R.chat = 9 + rng.next() * 8; R.speak(pick(D().robotQuips || ['...']), 2); }
         if (R.force || R.t > R.wait) startTask(R);
         break;
       }
@@ -304,31 +340,9 @@ function buildRobots(S, room, rec) {
     }
   };
 
-  // talking to a robot (anxious AI chat with written fallback) and handing it a tool
-  const reassure = ['That... actually helped. Thank you.', "You're right. I'm only 68 percent doomed.", "Okay. Okay. I'll try. Don't watch. Watch. Don't watch.", 'No one has ever said that to me before. I have written it down.'];
+  // talking to a robot and handing it a tool
   const handTool = R => { if (R.state !== 'idle') { R.speak(pick(['one thing at a time!', 'I am BUSY panicking']), 2); return; } R.force = true; R.speak("you want me to... okay.", 2); };
-  const talk = R => {
-    const sp = R.spec, hist = [];
-    const menu = () => [
-      { label: '🛠 Hand over a tool', fn: () => handTool(R) },
-      { label: '🤗 Reassure', keep: true, fn: ctl => { R.calm = 25; ctl.set(pick(reassure), menu()); } },
-      { label: 'Chat', keep: true, fn: ctl => ctl.set(pick(sp.lines), menu()) },
-      { label: 'Bye' },
-    ];
-    say(sp.name, sp.greet, {
-      portrait: '🤖', tag: 'Prototype robot', choices: menu(),
-      free: async (text, ctl) => {
-        let out = null, viaAi = false;
-        if (ai.available) {
-          ctl.set('…', [{ label: '…', keep: true, fn: () => {} }]);
-          hist.push({ role: 'user', content: text });
-          const r = await ai.chat({ system: `You are ${sp.name}. ${sp.persona} Reply in character in at most 2 short sentences (35 words), no emojis, no stage directions.`, messages: hist.slice(-6), max_tokens: 70 });
-          if (r && r.text) { out = r.text.replace(/^["']|["']$/g, ''); viaAi = true; hist.push({ role: 'assistant', content: out }); }
-        }
-        ctl.set(out || pick(sp.lines), menu(), { ai: viaAi });
-      },
-    });
-  };
+  const talk = R => robotTalk(R.spec, { menu: [{ label: '🛠 Hand over a tool', fn: () => handTool(R) }], onReassure: () => { R.calm = 25; } });
   for (const R of robots) {
     R.i = hotspot(S, 'startup_robot_' + R.spec.name, R.x, R.z, 2.6, R.spec.name + ' · Prototype', 'Hand a tool', () => handTool(R), () => talk(R), 'Talk');
     R.i.priority = 0.5;

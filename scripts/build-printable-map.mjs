@@ -49,11 +49,13 @@ const featuredKeys = [
   'seattle_gallery', 'haight_kites', 'redwood_hotel', 'foundation_club',
   'golden_sun_library', 'giggles_comedy_club', 'electronics_wa',
   'music_shop', 'bloopy_labs', 'pinner_club', 'penny_arcade', 'museum_gg',
+  'southspan_center',
 ];
 const specials = [
   ...world.specials,
   ...world.wharf.buildings,
   ...world.southEdge.buildings,
+  { ...world.conferenceCenter, at: [(world.conferenceCenter.roof[0] + world.conferenceCenter.roof[2]) / 2, (world.conferenceCenter.roof[1] + world.conferenceCenter.roof[3]) / 2] },
 ];
 const featured = featuredKeys.map(key => {
   const item = specials.find(s => s.key === key);

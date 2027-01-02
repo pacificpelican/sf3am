@@ -15,7 +15,7 @@ test('southern edge seals every step, preserves the city and provides a walkable
     const cfg = await (await fetch('/data/world.json')).json(), oldCfg = structuredClone(cfg);
     const L = buildLayout(cfg, createTerrain(cfg));
     const firstNewRoad = oldCfg.specialRoads.findIndex(r => r.name === 'Funston Dead End');
-    oldCfg.specialRoads.splice(firstNewRoad); delete oldCfg.southEdge; delete oldCfg.derelictMarket;
+    oldCfg.specialRoads.splice(firstNewRoad); delete oldCfg.southEdge; delete oldCfg.derelictMarket; delete oldCfg.conferenceCenter;
     const old = buildLayout(oldCfg, createTerrain(oldCfg));
     const changed = old.buildings.filter(b => {
       const next = L.buildings.find(n => n.id === b.id);

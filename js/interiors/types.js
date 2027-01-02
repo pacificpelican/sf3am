@@ -10,6 +10,7 @@ import { buildBar, buildCardroom, buildLibrary } from './bars.js';
 import { buildComedy } from './comedy.js';
 import { buildStartup } from './startup.js';
 import { buildGallery } from './gallery.js';
+import { buildConference } from './conference.js';
 import { buildOregonCoffee } from './oregon.js';
 import { buildNoodleHouse } from './noodle.js';
 import { buildIceCream } from './icecream.js';
@@ -308,6 +309,6 @@ export function registerBuiltins(reg) {
   R('gallery', buildGallery); R('oregon_coffee', buildOregonCoffee); R('noodle_house', buildNoodleHouse); R('icecream', buildIceCream);
   for (const k of ['shop', 'cafe', 'bakery', 'bookstore']) R(k, buildShop);
   R('pawn', buildPawn); R('electronics', buildElectronics);
-  R('bar', buildBar); R('cardroom', buildCardroom); R('library', buildLibrary); R('comedy', buildComedy); R('startup', buildStartup);
+  R('bar', buildBar); R('cardroom', buildCardroom); R('library', buildLibrary); R('comedy', buildComedy); R('startup', buildStartup); R('conference', buildConference);
   R('uni_library', buildUniLibrary); R('music_school', buildMusicSchool); R('uni_hall', buildUniHall); R('smoothie', buildSmoothie);
 }

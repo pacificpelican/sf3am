@@ -4,7 +4,7 @@
 // Builder contract (registerType(name, builder)): builder(b, api) -> {
 //   name, size:{w,d}, floorY?, group (THREE.Group, LOCAL coords: origin = room centre, +Z = door wall, player faces -Z on entry),
 //   spawn:{x,z,heading} (local), exits:[{x,z,r}] (local), colliders:[{x,z,w,d,rot}] (local OBBs), interactables:[G.interact entries with WORLD-space pos],
-//   update?(dt), dispose?(), groundAt?(lx,lz), lights?:[{x,z,y,color,intensity,distance}], mood?:{bg,fogNear,fogFar,hemiSky,hemiGround,hemiI,dirColor,dirI} }
+//   update?(dt), dispose?(), groundAt?(lx,lz), camDist? (camera distance on entry, default 8.5), lights?:[{x,z,y,color,intensity,distance}], mood?:{bg,fogNear,fogFar,hemiSky,hemiGround,hemiI,dirColor,dirI} }
 // The framework positions `group` at api.origin (world offset), so world = origin + local. api.world(lx,lz) gives a world {x,z}.
 import * as THREE from 'three';
 import { G, bus, clamp } from './core.js';
@@ -27,7 +27,7 @@ export function registerType(name, builder, opts = {}) { types.set(name, builder
 export const hasType = (name) => types.has(name);
 
 // ---------------------------------------------------------------- opening hours
-const HOURS = { bar: [15, 3], comedy: [10, 2], startup: [8, 23], pinner: [20, 4], cardroom: [16, 5], shop: [8, 22], pawn: [9, 21], library: [9, 21], electronics: [10, 21], cafe: [7, 20], oregon_coffee: [7, 17], noodle_house: [11, 2], icecream: [11, 23], bakery: [6, 18], bookstore: [9, 21], gym: [5, 23], museum: [10, 17], uni_library: [8, 22], music_school: [8, 23], uni_hall: [7, 21], smoothie: [7, 19] };
+const HOURS = { bar: [15, 3], comedy: [10, 2], startup: [8, 23], conference: [8, 23], pinner: [20, 4], cardroom: [16, 5], shop: [8, 22], pawn: [9, 21], library: [9, 21], electronics: [10, 21], cafe: [7, 20], oregon_coffee: [7, 17], noodle_house: [11, 2], icecream: [11, 23], bakery: [6, 18], bookstore: [9, 21], gym: [5, 23], museum: [10, 17], uni_library: [8, 22], music_school: [8, 23], uni_hall: [7, 21], smoothie: [7, 19] };
 const fmtH = (h) => { const ap = h >= 12 && h < 24 ? 'PM' : 'AM'; return `${((h + 11) % 12) + 1} ${ap}`; };
 export function hoursOf(b) {
   if (!b || b.key === 'player_apartment') return null;
@@ -194,7 +194,7 @@ function doEnter(b) {
   P.state = 'inside';
   const sp = rec.spawn;
   P.teleport(OX + sp.x, OZ + sp.z, sp.heading ?? Math.PI, rec.floorY);
-  input.cam.yaw = sp.heading ?? Math.PI; input.cam.pitch = 0.72; input.cam.dist = Math.min(input.cam.max || 14, 8.5);
+  input.cam.yaw = sp.heading ?? Math.PI; input.cam.pitch = 0.72; input.cam.dist = Math.min(input.cam.max || 14, rec.camDist ?? 8.5);
   P.unlock && P.unlock();
   // exit door interactable
   const ex = rec.exits[0];
@@ -237,8 +237,8 @@ function doExit() {
   if (rig) { rig.group.visible = false; }
   G.worldGroup.add(P.obj);
   P.state = 'walk';
-  const heading = b.rot;
-  P.teleport(b.door.x + Math.sin(heading) * 0.6, b.door.z + Math.cos(heading) * 0.6, heading);
+  const heading = b.exitHeading ?? b.rot; // e.g. down the stairs when the follow camera would sit inside the facade
+  P.teleport(b.door.x + Math.sin(b.rot) * 0.6, b.door.z + Math.cos(b.rot) * 0.6, heading);
   if (saved) { input.cam.dist = Math.max(input.cam.min || 2.5, saved.dist); input.cam.pitch = saved.pitch; input.cam.yaw = heading; }
   P.unlock && P.unlock();
   P.setPose && P.setPose('stand');

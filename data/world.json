@@ -305,7 +305,7 @@
       { "from": 120, "to": 410, "z": 1340, "kind": "woods", "height": 3 },
       { "from": 410, "to": 640, "z": 1260, "kind": "rock", "height": 24 },
       { "from": 640, "to": 980, "z": 1380, "kind": "wall", "height": 15 },
-      { "from": 980, "to": 1710, "z": 1410, "kind": "tower", "height": 90 }
+      { "from": 980, "to": 1710, "z": 1410, "kind": "tower", "height": 90, "setbacks": [{ "from": 1241, "to": 1490, "front": 1337 }] }
     ],
     "ends": [
       { "at": [-1347.62, 1346], "width": 12, "kind": "rock" },
@@ -331,6 +331,15 @@
     ]
   },
 
+  "conferenceCenter": {
+    "_notes": "Southspan Conference Center, drawn by js/world/conference.js: a raised black hall over the Gough-Franklin and Franklin-Van Ness blocks with Franklin St running underneath. roof = [x0,z0,x1,z1] outline of the space-frame roof, split into bays [nx,nz]; the glass hall is inset one bay on every side. clear = metres between the highest ground and the soffit; hallH / trussH = wall and roof-truss heights. street = [x0,x1] kept free of columns. paved = [x0,z0,x1,z1] undercroft paving either side of the street. stairs: z = [z0,z1] span, terrace = [x0,x1] at hall level, foot = x where the steps reach the ground; keep those edges on the 3 m raster (x = -1660 + 3n, z = -1360 + 3n). doorX = entrance on the terrace, pylon = [x,z] street sign. The skyline towers behind it are pushed south by setbacks on the southEdge tower section.",
+    "key": "southspan_center", "name": "Southspan Conference Center", "sign": "SOUTHSPAN CONFERENCE CENTER", "show": ["TOMORROW,", "PROBABLY", "EXPO"], "interior": "conference", "type": "conference",
+    "roof": [1242, 1232, 1488, 1334], "bays": [20, 8], "clear": 5.6, "hallH": 9, "trussH": 5,
+    "street": [1357, 1376],
+    "paved": [[1243, 1229, 1358, 1336], [1376, 1229, 1487, 1336]],
+    "stairs": { "z": [1238, 1244], "terrace": [1322, 1334], "foot": 1352, "doorX": 1328 },
+    "pylon": [1355.5, 1235]
+  },
   "derelictMarket": {
     "_notes": "Run-down 2000s stretch of Market along the Baker Hillside dead end (road centre x=-260.2, z 1180-1358). Built by js/world/derelict.js after the south edge; buildings are appended exact placements (rot: 0 faces +z, PI/2 east, -PI/2 west) and non-enterable. lots = ground rects [x0,z0,x1,z1,color]; rocks = rubble piles [x,z,radius]; stalls = curbside fruit/tees stands {kind, at, rot facing the road}; cars = used-car-lot parked cars [x,z,heading] (drawn/collided by js/traffic.js); bunting = pennant strings [[x,z],...]; signs = {text, at, rot, w, h, y, bg, fg}; fence = jagged tall back fence polyline [x,z] (heights 'height' [min,max] m).",
     "name": "Lower Market Strip",

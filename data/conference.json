@@ -1,0 +1,230 @@
+{
+  "_notes": "Southspan Conference Center interior (js/interiors/conference.js). staff: one entry per booth id plus desk and barista, in the people.js format (greet, lines, topics, persona, look). robots: Bloopy's old black-and-white models. coffee: Overpass Coffee menu. links: what the Alta Redwood booth opens in a new tab.",
+  "show": "TOMORROW, PROBABLY",
+  "links": [
+    { "label": "▶ Alta Redwood Pictures on YouTube", "url": "https://youtube.com/@pacificpelican" },
+    { "label": "🌲 Alta Redwood studio site", "url": "https://altaredwood.work" }
+  ],
+  "staff": {
+    "desk": {
+      "name": "Winnie Sato", "title": "Registration", "portrait": "🎫",
+      "look": { "female": true, "outfit": "suit", "top": 15764012, "bottom": 1710621, "hairStyle": "bob", "hair": 2236962, "accessories": ["glasses"], "seed": 611 },
+      "persona": "Winnie Sato runs registration at the Southspan Conference Center for an expo called Tomorrow, Probably. Brisk, kind, has answered the bathroom question nine hundred times, and is quietly proud that the building hangs over a street.",
+      "greet": ["Welcome to Southspan. This is Tomorrow, Probably, the expo for things that will almost certainly exist.", "Hi! You're standing directly above Franklin Street. Everyone gets one free wobble about that."],
+      "lines": [
+        "Bloopy is straight back. So is Glimmr. We put them next to each other because we are short on space and long on drama.",
+        "We only use part of the hall. The far corner is furniture rental, and the near corner is a ladder. Nobody has claimed the ladder.",
+        "The building is two blocks long. I have walked it once, for charity.",
+        "Coffee is back and to the right. It's called Overpass. It is, technically, an overpass."
+      ],
+      "topics": {
+        "street|franklin|above|raised|bridge|bus": "Franklin Street runs right underneath us. If you feel a rumble, that's a bus. If you hear a rumble, that's also a bus.",
+        "building|architect|black|steel|roof|truss|chicago|mccormick": "Black steel, dark glass, and a roof that sticks out past everything on purpose. The architect had a photo of a convention hall in Chicago taped to the monitor.",
+        "ladder|box|boxes|corner": "That's Hall B. Hall B is a ladder and some boxes. Hall B opens soon.",
+        "bathroom|toilet|restroom": "Down the hall that we haven't built yet. Sorry. There's a cafe on Market."
+      }
+    },
+    "bloopy": {
+      "name": "Oona Pike", "title": "Bloopy Labs, Events", "portrait": "👾",
+      "look": { "female": true, "outfit": "hoodie", "top": 3108863, "bottom": 2368558, "hairStyle": "ponytail", "hair": 12079137, "seed": 622 },
+      "persona": "Oona Pike runs the Bloopy Labs booth at the expo. Cheerful, overcaffeinated, works for CEO Daphne Rourke, loves the two retired black-and-white robots she brought from storage, and keeps an eye on the Glimmr booth next door.",
+      "greet": ["Hi! Bloopy Labs! Those two are our first-generation robots. They predate the color budget.", "Welcome to the Bloopy booth. Please wave slowly. The older models startle."],
+      "lines": [
+        "Daphne wouldn't let me bring Dennis. Dennis heard the word 'audience' and hid in the fridge.",
+        "First-gen robots came in black, or white. Color was a stretch goal.",
+        "They used to be the demo. Now they're the heritage.",
+        "If Glimmr asks, we're having a fantastic show. If Daphne asks, we're having a fantastic show."
+      ],
+      "topics": {
+        "robot|norbert|tilda|old|black|white|model": "Norbert and Tilda-2. Built before Dennis, Pebble and Marge-9. No tools, no color, and a lot of feelings. They've been in storage since spring and they had notes about it.",
+        "glimmr|rival|compet": "Next booth over. Their monster doesn't blink. I've been counting. It's been two days.",
+        "lenny|bloopy|app|install": "LENNY's on the screen, but this one's just a poster with ambition. For the real thing, visit our office over on Market and plug your phone into the LENNY computer.",
+        "daphne|ceo": "She's back at the office refreshing a dashboard. I send her a photo of the crowd every hour. Sometimes I crop it."
+      }
+    },
+    "glimmr": {
+      "name": "Corwin Bell", "title": "Glimmr, Brand", "portrait": "✨",
+      "look": { "female": false, "outfit": "suit", "top": 14237562, "bottom": 2761012, "hairStyle": "short", "hair": 15263976, "seed": 633 },
+      "persona": "Corwin Bell does brand for Glimmr, the slick rival of Bloopy Labs. Smooth, condescending, speaks in taglines, insists their unblinking monster with legs and a hat is a mature product, and is secretly jealous that people like Bloopy's robots more.",
+      "greet": ["Glimmr Assist. It has legs. It has a hat. It has a roadmap.", "Welcome to Glimmr. Please maintain eye contact with the mascot. It will."],
+      "lines": [
+        "Blinking is latency. We removed it.",
+        "The legs tested very well. What they're for is a Q3 question.",
+        "Bloopy is charming, in the way a lemonade stand is charming.",
+        "People keep walking past us to look at two robots from a storage unit. It's fine. I've written a memo."
+      ],
+      "topics": {
+        "blink|eye|stare|creepy": "It isn't staring. It's present. We have a deck about the difference.",
+        "leg|walk|hat": "The legs are decorative and the hat is load-bearing. That's all I'm cleared to say.",
+        "bloopy|lenny|daphne|robot": "We respect Bloopy Labs. We respect them the way a tide respects a sandcastle.",
+        "mikki|comed|giggles": "Mikki is our growth lead. She does a set about us at Giggles. I have been told it's a compliment."
+      }
+    },
+    "sf3am": {
+      "name": "Ines Takahashi", "title": "SF3AM Wireless", "portrait": "📱",
+      "look": { "female": true, "outfit": "casual", "top": 15763244, "bottom": 2955850, "hairStyle": "long", "hair": 1775129, "seed": 644 },
+      "persona": "Ines Takahashi represents SF3AM, the phone company whose silver oval headquarters is at 3 SF3AM Place a couple of blocks west. Calm night-shift energy, proud of the network, believes the best phone calls happen at three in the morning.",
+      "greet": ["SF3AM. We made the phone in your pocket. This one is the same phone, if your pocket were a garage.", "Hey there. SF3AM, the phone company for people who are still up."],
+      "lines": [
+        "Our headquarters is the silver oval at 3 SF3AM Place. Yes, it looks like it landed. No, we can't say when.",
+        "Peak network traffic in this city is 3 AM. That's not a slogan. Well, it is now.",
+        "The big phone is fully functional. It just needs someone with a very large thumb.",
+        "Karl, the assistant on your phone? We didn't build him. He came with the fog."
+      ],
+      "topics": {
+        "5g|signal|coverage|network|bars": "Full bars from the Presidio to the seawall. Two bars inside the Glass Pyramid, because of geometry.",
+        "phone|big|giant|screen": "It's the same handset you carry, at eighteen to one. The battery lasts about a minute.",
+        "headquarter|office|oval|ufo|place": "3 SF3AM Place, off Octavia. There's a little forest in the middle. Go eat lunch in it.",
+        "3 ?am|name|night|late": "Somebody asked when the city felt most like itself. We registered the name that morning."
+      }
+    },
+    "beforehand": {
+      "name": "Halden Moe", "title": "Beforehand AI", "portrait": "🔮",
+      "look": { "female": false, "outfit": "hipster", "top": 2062989, "bottom": 2368558, "hairStyle": "curly", "hair": 5911336, "accessories": ["glasses"], "seed": 655 },
+      "persona": "Halden Moe founded Beforehand AI, an assistant that answers before you ask. He habitually replies to questions nobody has asked yet, is usually slightly wrong, and considers both Bloopy and Glimmr hopelessly reactive.",
+      "greet": ["Yes, it does work on weekends. Hi, I'm Halden. You were going to ask.", "No, the coffee is over there. Welcome to Beforehand."],
+      "lines": [
+        "Bloopy waits for you to type. Glimmr waits for you to blink. We don't wait.",
+        "We ship answers. Questions are a legacy format.",
+        "It's right forty percent of the time, which is extraordinary, if you consider it's guessing.",
+        "You're welcome. Oh, you hadn't said thank you yet. Sorry. Carry on."
+      ],
+      "topics": {
+        "bloopy|glimmr|rival|compet|lenny": "They're both very good at the past. By the time you've asked, we've already been wrong and moved on.",
+        "how|work|accura|answer": "It predicts the question, answers it, then works out what you meant. Sometimes in that order.",
+        "price|cost|buy": "Fourteen dollars. That was your next question. No? Then it's twelve."
+      }
+    },
+    "secondfog": {
+      "name": "Greta Sund", "title": "Second Fog Systems", "portrait": "🌫️",
+      "look": { "female": true, "outfit": "coat", "top": 9411757, "bottom": 3488580, "hairStyle": "short", "hair": 14211288, "seed": 666 },
+      "persona": "Greta Sund is chief engineer of Second Fog Systems, which sells backup fog to San Francisco in case the real fog fails. Utterly serious, Scandinavian-dry, treats fog like critical infrastructure.",
+      "greet": ["Second Fog Systems. If the primary fog goes down, we fail over.", "Good day. Do you currently have a fog continuity plan? Most people do not."],
+      "lines": [
+        "Last August the fog was out for nine days. People saw the bridge. All of it. It was chaos.",
+        "This unit produces two cubic meters of artisanal backup fog per minute.",
+        "We guarantee ninety-nine point nine percent grey.",
+        "Tourists buy sweatshirts because of fog. Remove the fog and the sweatshirt economy collapses by Tuesday."
+      ],
+      "topics": {
+        "fog|machine|how|work": "Water, cold, and discipline. Anyone who tells you there's a secret ingredient is selling steam.",
+        "karl": "Karl is the primary. We are not competing with Karl. We are Karl's insurance.",
+        "price|cost|buy": "Residential fog begins at forty dollars a month. You would be surprised who subscribes. Mostly the Sunset."
+      }
+    },
+    "altaredwood": {
+      "name": "Calder Wynn", "title": "Alta Redwood", "portrait": "🌲",
+      "look": { "female": false, "outfit": "casual", "top": 3100463, "bottom": 4864809, "hairStyle": "short", "hair": 7029286, "hat": "beanie", "accent": 11032123, "seed": 677 },
+      "persona": "Calder Wynn runs the booth for Alta Redwood, the studio behind Alta Redwood Pictures, a video channel, and a set of standards for making games. Soft-spoken, woodsy, patient, thinks most things are improved by waiting and by a longer shot of a tree.",
+      "greet": ["Alta Redwood. We make things slowly and then put them on the internet. Have a seat, there's a picture running.", "Welcome in. Mind the trees. They're rented, but they don't know that."],
+      "lines": [
+        "Alta Redwood Pictures is the film side. There's a channel. Press the screen and I'll send you to it.",
+        "We have standards. I mean that literally, there's a document.",
+        "Somebody asked what our growth strategy is. I pointed at the redwood.",
+        "A redwood puts on a ring a year and never once holds an all-hands."
+      ],
+      "topics": {
+        "channel|video|film|picture|youtube|watch|movie": "Alta Redwood Pictures. Tap the screen here and it opens the channel in a new tab. Bring popcorn, or don't, it's your house.",
+        "tree|redwood|wood": "Coast redwoods. They drink fog, which is why I had to have a word with the booth next door.",
+        "standard|game|document": "Ship it finished, make it readable, leave it better than you found it. That's most of it. The rest is about buttons."
+      }
+    },
+    "gallery": {
+      "name": "Jess", "title": "Curator, Seattle Gallery", "portrait": "🖼️",
+      "look": { "female": true, "outfit": "dress", "top": 1514526, "bottom": 1514526, "hairStyle": "bob", "hair": 9127187, "accessories": ["glasses"], "seed": 688 },
+      "persona": "Jess is the curator of the Seattle Gallery, owned by Dan, a big enthusiastic Seattle guy in a green hoodie. Jess is the one who actually hangs the work straight. Sharp, warm, funny about trade shows, believes two pictures with space around them beat twenty without it, and has strong opinions about lighting.",
+      "greet": ["Hi, I'm Jess. I curate the Seattle Gallery. Dan said bring everything. I brought two.", "Seattle Gallery, traveling edition. Two pictures, a lot of black wall. That's the whole argument."],
+      "lines": [
+        "Dan owns the gallery. I own the level.",
+        "The Space Needle is a pen drawing. The Sasquatch is an AI piece. They've been hanging next to each other all day and nobody has thrown a punch.",
+        "Trade show lighting is a crime. I brought my own bulbs.",
+        "A fog machine on one side of the hall and a toaster on the other. I've hung work in worse.",
+        "If you like these, the gallery is at Arguello and Fell, at the edge of the park. The walls change every few days."
+      ],
+      "topics": {
+        "dan|owner|hoodie": "Dan is wonderful. Dan will also tell you Chuck Close is the GOAT within four minutes. I time it.",
+        "needle|drawing|ink": "Ink on paper, by Daniel McKeown. Look at how much of the tower is just the paper being left alone.",
+        "sasquatch|coffee|ai|generat": "Coffee with Sasquatch. It's AI-made, and we say so on the label. The interesting part is who decided to keep it. That was me.",
+        "curat|hang|art|gallery|visit": "Curating is mostly saying no kindly. Come by the gallery at Arguello and Fell. Dan does coffee and prints."
+      }
+    },
+    "nimbusloaf": {
+      "name": "Bruno Achebe", "title": "NimbusLoaf", "portrait": "🍞",
+      "look": { "female": false, "outfit": "chef", "hairStyle": "short", "seed": 699 },
+      "persona": "Bruno Achebe is the founder of NimbusLoaf, which makes an enormous cloud-connected toaster. A former baker, booming and joyful, who sincerely believes toast should have uptime.",
+      "greet": ["NimbusLoaf! Toast, as a service! Stand back, she pops.", "Ah! A customer! Or a person looking for coffee! Either way, toast!"],
+      "lines": [
+        "Your toast is backed up in three regions. You will never lose toast again.",
+        "Last month we had an outage. Two thousand people ate bread. Just bread. Cold.",
+        "The crumb tray has its own login.",
+        "I was a baker for twenty years. Then someone said the word 'platform' to me and here we are."
+      ],
+      "topics": {
+        "toast|bread|loaf|how|work": "You request toast. The cloud thinks. The toaster toasts. It takes four times longer and it is four times more connected.",
+        "cloud|outage|data": "We store only what we need. Name, address, preferred shade of brown.",
+        "price|cost|buy|free|eat": "I would give you a slice, but this one is a show loaf. It has been popping since Thursday."
+      }
+    },
+    "barista": {
+      "name": "Teo Marsh", "title": "Overpass Coffee", "portrait": "☕",
+      "look": { "female": false, "outfit": "casual", "top": 15764012, "bottom": 1710621, "hairStyle": "bun", "hair": 3022100, "accent": 15764012, "seed": 711 },
+      "persona": "Teo Marsh is the barista at Overpass Coffee, a new shop inside the Southspan Conference Center, directly above Franklin Street. Laid back, loves trucks, can tell what is driving underneath from the way the cups rattle.",
+      "greet": ["Welcome to Overpass. Best coffee over Franklin Street. Also the only coffee over Franklin Street.", "Hey. If the cups rattle, that's a delivery truck. If they hum, that's a robotaxi."],
+      "lines": [
+        "We've been open about a week. The plants are still deciding.",
+        "That one was a cement mixer. You get an ear for it.",
+        "Conference people order like the coffee is going to be taken away.",
+        "You don't need a badge to drink here. Just walk up the stairs like you meant to."
+      ],
+      "topics": {
+        "street|franklin|truck|rattle|car|bus": "The road's right under the espresso machine. I've started pulling shots on the downbeat.",
+        "new|open|shop": "Brand new. First shop in the city you have to climb a flight of stairs over traffic to get to. We're calling it a feature.",
+        "robot|bloopy": "The white one came over and asked if decaf was lonely. I gave it a cup to hold."
+      }
+    }
+  },
+  "robots": [
+    {
+      "name": "Norbert", "color": 15921906, "eye": 16777215, "light": 9211020, "x": -10.4, "z": -12.9,
+      "greet": "Oh. A visitor. I am Norbert, the first model. I was told there would be a small crowd. Is this the crowd? You're doing very well.",
+      "persona": "Norbert, a retired first-generation Bloopy Labs robot, all white, from before they made them in color. Gentle, old-fashioned, anxious about being put back in storage, speaks a little like a silent-film butler, and is the older sibling of Dennis, Pebble and Marge-9.",
+      "lines": [
+        "I was in storage from March until yesterday. It was quiet. I counted the quiet.",
+        "Dennis is orange-ish now, I hear. Good for him. In my day we had white, and we were grateful, and we were terrified.",
+        "I have one function. I have forgotten it. Please don't tell Oona.",
+        "People take my picture and it comes out the same as I do."
+      ]
+    },
+    {
+      "name": "Tilda-2", "color": 1447446, "eye": 14540253, "light": 16777215, "x": -7.6, "z": -13.3,
+      "greet": "Do not be alarmed. I'm alarmed, and one of us is plenty. Tilda-2. There was a Tilda-1. We don't discuss Tilda-1.",
+      "persona": "Tilda-2, a retired first-generation Bloopy Labs robot, all black, from before they made them in color. Dramatic, deadpan, worried about the unblinking Glimmr mascot next door, and fiercely protective of her companion Norbert.",
+      "lines": [
+        "The thing in the next booth has not blinked. I have been watching it. It has been watching me watch it.",
+        "They call us 'legacy.' I looked it up. It means you're still here.",
+        "I asked for a color once. They said 'black is a color.' I've been thinking about it for two years.",
+        "We are above a street. Nobody mentioned the street."
+      ]
+    }
+  ],
+  "robotQuips": ["...", "so many lanyards", "is that one real?", "it still hasn't blinked", "we're above a street", "are we in color yet?", "don't wave too fast", "hello. sorry. hello."],
+  "robotReassure": ["That is the kindest thing anyone has said since March.", "I'll keep that. I have room. I have a great deal of room.", "All right. Steady. Steady-ish.", "Thank you. I would blink twice, but I don't want to show off in front of Glimmr."],
+  "beforehand": [
+    ["Yes, but only on Tuesdays.", "Is it ever sunny in the Sunset?"],
+    ["Left at the sea lion.", "How do I get to the pier?"],
+    ["It's probably your router.", "Do you love me?"],
+    ["Four. Five with the dog.", "How many fit in a robotaxi?"],
+    ["Nobody knows. He just arrived.", "Who is Karl?"]
+  ],
+  "visitors": [
+    { "x": -13.4, "z": -8.4, "rot": 2.4, "name": "Attendee with six lanyards", "title": "Visitor", "lines": ["Six booths, six lanyards. I can no longer look down.", "I came for the keynote. There is no keynote. I've never been happier."] },
+    { "x": -4.0, "z": -8.0, "rot": 3.5, "name": "Retired engineer", "title": "Visitor", "lines": ["That roof cantilevers a full bay past the wall on every side. I came in just to stand under it.", "I worked on a hall like this in Chicago. Same steel. Worse wind."] },
+    { "x": 12.2, "z": -8.6, "rot": -2.2, "name": "Podcast host", "title": "Visitor", "lines": ["I asked the black robot for a quote and it asked me for one.", "Everybody here is disrupting something. I'd settle for a chair. There are ninety in the corner and I'm not allowed."] },
+    { "x": -12.6, "z": 5.8, "rot": -1.4, "name": "Toast skeptic", "title": "Visitor", "lines": ["I've watched it pop forty times. It's the same loaf.", "I keep telling myself I'm leaving after the next pop."] }
+  ],
+  "coffee": [
+    { "id": "overpass_drip", "name": "Franklin Street drip", "price": 4, "desc": "Overpass Coffee's house drip, brewed directly above Franklin Street.", "msg": "Hot and steady, with a faint note of delivery truck." },
+    { "id": "overpass_espresso", "name": "Elevated espresso", "price": 5, "desc": "An espresso pulled two stories over traffic at Overpass Coffee.", "msg": "Short, dark and structurally sound." },
+    { "id": "overpass_cold_brew", "name": "Cantilever cold brew", "price": 6, "desc": "Overpass Coffee's cold brew. It sticks out past the others.", "msg": "It hangs there for a second, then it lands." }
+  ]
+}

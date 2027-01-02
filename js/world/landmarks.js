@@ -9,6 +9,7 @@ import { drawSouthEdge } from './south.js';
 import { drawDerelict } from './derelict.js';
 import { drawParkGate } from './parkgate.js';
 import { drawRoseGarden } from './rosegarden.js';
+import { drawConference } from './conference.js';
 
 const ORANGE = 0xe8602c;
 const dq = (mb, a, b, c, d) => { mb.quad(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]); mb.quad(d[0], d[1], d[2], c[0], c[1], c[2], b[0], b[1], b[2], a[0], a[1], a[2]); };
@@ -32,6 +33,8 @@ export function buildLandmarks(ctx) {
   };
   drawSouthEdge(L.southEdge, terrain, sm, signMesh);
   drawDerelict(L.derelict, terrain, sm, signMesh);
+  const conference = drawConference(L.conference, terrain, makeMat.solid, signMesh);
+  if (conference) group.add(conference);
   drawParkGate(L.parkGate, terrain, sm, dm, signMesh);
   if (L.parkGate) lm.park_gate = { x: L.parkGate.hub.at[0], z: L.parkGate.hub.at[1], name: L.parkGate.name || 'Golden Gate Park Entrance' };
   drawRoseGarden(L.roseGarden, terrain, sm, dm, signMesh);
@@ -385,7 +388,7 @@ export function buildLandmarks(ctx) {
   // ================================================================ piers + marina boats
   const deckY = (p, x, z) => (p.y1 == null ? p.y : p.y + (p.y1 - p.y) * (p.axis === 'x' ? (x - p.x0) / (p.x1 - p.x0) : (z - p.z0) / (p.z1 - p.z0)));
   for (const p of L.pierRects) {
-    if (p.fwy) continue; // drawn as the freeway viaduct below
+    if (p.fwy || p.venue) continue; // drawn as the freeway viaduct below / the conference center stair
     const w = p.x1 - p.x0, d = p.z1 - p.z0, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, y = p.y, long = w > d;
     const Y = (x, z) => deckY(p, x, z);
     sm.c = p.deck ?? 0x93724f;

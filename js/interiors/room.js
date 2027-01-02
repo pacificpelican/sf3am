@@ -51,6 +51,58 @@ export const cone = (x, y, z, r, h, color, o) => mesh(CONE(), stdMat(color, o), 
 export const glowBox = (x, y, z, w, h, d, color) => { const m = mesh(BOX(), glowMat(color), x, y, z, w, h, d, false); m.receiveShadow = false; return m; };
 export const glowSphere = (x, y, z, r, color) => { const m = mesh(SPH(), glowMat(color), x, y, z, r, r, r, false); m.receiveShadow = false; return m; };
 
+/**
+ * Merge the static box/sphere/cylinder/cone props under `group` into a few vertex-coloured meshes, so a big room costs a handful of
+ * draw calls instead of one per prop. Call it last. Anything that moves, hides or changes later must sit under an object with
+ * `userData.dynamic = true`; textured, transparent and emissive props are left alone.
+ */
+export function bakeStatic(group) {
+  const shared = new Set(gcache.values()), plain = new Set(), glow = new Set(basicCache.values());
+  for (const m of mcache.values()) if (!m.transparent && m.emissive.getHex() === 0 && m.side === THREE.FrontSide) plain.add(m);
+  const buckets = new Map(), inv = new THREE.Matrix4(), mat = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  group.updateMatrixWorld(true); inv.copy(group.matrixWorld).invert();
+  const visit = o => {
+    if (o.userData.dynamic || !o.visible) return;
+    if (o.isMesh && shared.has(o.geometry) && (plain.has(o.material) || glow.has(o.material))) {
+      const m = o.material, key = glow.has(m) ? 'glow' : m.metalness > 0.25 ? 'metal' : m.roughness < 0.5 ? 'gloss' : 'matte';
+      (buckets.get(key) || buckets.set(key, []).get(key)).push(o);
+    }
+    for (const c of o.children) visit(c);
+  };
+  visit(group);
+  for (const [key, list] of buckets) {
+    let nv = 0, ni = 0; for (const o of list) { nv += o.geometry.attributes.position.count; ni += o.geometry.index.count; }
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = new Uint32Array(ni);
+    let b = 0, k = 0;
+    for (const o of list) {
+      const P = o.geometry.attributes.position, N = o.geometry.attributes.normal, I = o.geometry.index, c = o.material.color;
+      mat.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(mat);
+      for (let i = 0; i < P.count; i++) {
+        const q = (b + i) * 3;
+        v.fromBufferAttribute(P, i).applyMatrix4(mat).toArray(pos, q);
+        v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize().toArray(nrm, q);
+        col[q] = c.r; col[q + 1] = c.g; col[q + 2] = c.b;
+      }
+      for (let i = 0; i < I.count; i++) idx[k++] = I.getX(i) + b;
+      b += P.count; o.removeFromParent();
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.userData.own = true;
+    const m = mesh(g, bakedMat(key)); m.name = 'baked_' + key; m.castShadow = m.receiveShadow = key !== 'glow'; group.add(m);
+  }
+}
+const bakedCache = new Map();
+function bakedMat(key) {
+  let m = bakedCache.get(key);
+  if (!m) {
+    m = key === 'glow' ? new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: key === 'matte' ? 0.85 : 0.35, metalness: key === 'metal' ? 0.5 : 0 });
+    bakedCache.set(key, m);
+  }
+  return m;
+}
+
 // ---------------------------------------------------------------- sky for windows (module cache)
 let skyTex = null;
 function skies() {
@@ -182,6 +234,7 @@ export function textSign(text, o = {}) {
 /**
  * makeRoom(w, d, o) -> room
  * o: {h, floor:'wood'|'tile'|'checker'|'carpet'|'concrete', floor1, floor2, wall, wall2, wainscot, trim, style, wainscotH, seed, door:{x}, ceiling:true, ceilColor}
+ * o.walls.{back,front,left,right} override the look per wall; cap:false drops its top strip (tall front walls put it in the camera's way)
  * room: {group, colliders, w, d, h, place(), wallPlace(), addWindow(), addPendant(), addStringLights(), addNeon(), addSign(), addProducts(), shelfUnit(), lights[], update(dt), dispose()}
  */
 export function makeRoom(w, d, o = {}) {
@@ -204,6 +257,7 @@ export function makeRoom(w, d, o = {}) {
     const t = track(toTex(wallCanvas(len, H, { ...o, ...wo, seed: seed + which.length }), false));
     const m = track(new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 }));
     const p = new THREE.Mesh(PLANE(), m); p.scale.set(len, H, 1); p.position.set(px, H / 2, pz); p.rotation.y = rotY; p.receiveShadow = true; group.add(p);
+    if (wo.cap === false) return p;
     // cap strip so the wall reads as a thin slab from outside
     const cap = box(0, 0, 0, which === 'back' || which === 'front' ? len + 0.3 : 0.3, 0.12, which === 'back' || which === 'front' ? 0.3 : len + 0.3, 0x2a1840, { rough: 0.9 });
     cap.position.set(px, H + 0.02, pz); cap.castShadow = false; group.add(cap);

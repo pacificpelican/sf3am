@@ -8,6 +8,7 @@ import { buildSouthEdge } from './south.js';
 import { buildDerelict } from './derelict.js';
 import { buildParkGate } from './parkgate.js';
 import { buildRoseGarden } from './rosegarden.js';
+import { buildConference } from './conference.js';
 
 export const CELL = 200, CELL_X0 = -2000, CELL_Z0 = -1500, NCX = 20, NCZ = 15;
 export const cellIndex = (x, z) => {
@@ -431,6 +432,7 @@ export function buildLayout(cfg, terrain) {
   const derelict = buildDerelict(cfg, { colliders, raster, plazas, placeFree });
   const parkGate = buildParkGate(cfg, { colliders, raster, plazas });
   const roseGarden = buildRoseGarden(cfg, { colliders });
+  const conference = buildConference(cfg, terrain, { colliders, raster, plazas, pierRects, newB, districtAt });
 
   const pyramid = cfg.landmarks.glass_pyramid;
   if (pyramid) {
@@ -666,7 +668,7 @@ export function buildLayout(cfg, terrain) {
   // -------- cell lists
   const cells = Array.from({ length: NCX * NCZ }, () => ({ buildings: [], blocks: [], edges: [], trees: [], lamps: [], crosswalks: [], signals: [], pierRects: [], props: [] }));
   const put = (arr, x, z, key, item) => { const c = cellIndex(x, z); if (c >= 0) cells[c][key].push(item); };
-  for (const b of buildings) put(null, b.x, b.z, 'buildings', b);
+  for (const b of buildings) if (!b.raised) put(null, b.x, b.z, 'buildings', b); // raised halls draw themselves
   for (const b of blocks) put(null, b.cx, b.cz, 'blocks', b);
   for (const e of roads.edges) { const A = roads.nodes[e.a], Bn = roads.nodes[e.b]; put(null, (A.x + Bn.x) / 2, (A.z + Bn.z) / 2, 'edges', e); }
   for (const t of trees) put(null, t.x, t.z, 'trees', t);
@@ -674,5 +676,5 @@ export function buildLayout(cfg, terrain) {
   for (const c of crosswalks) put(null, c.x, c.z, 'crosswalks', c);
   for (const n of signalNodes) put(null, n.x, n.z, 'signals', n);
 
-  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge, southEdge, derelict, parkGate, roseGarden, campus };
+  return { roads, blocks, grid, buildings, parks, trees, lamps, props, plazas, pierRects, bridge, crosswalks, signalNodes, sidewalkPoints: pts, colliders, raster, cells, districtAt, jBlock, plBlock, specialsOut, placeFree, hg, eastEdge, southEdge, derelict, parkGate, roseGarden, conference, campus };
 }

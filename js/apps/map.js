@@ -5,10 +5,10 @@ import { setWaypoint, clearWaypoint } from './waypoint.js';
 let off = null, offScale = 0.64, labels = null;
 const ICON = {
   landmark: '⭐', park: '🌳', cafe: '☕', bakery: '🥐', bar: '🍸', shop: '🛍', bookstore: '📚', pawn: '💎', electronics: '🔌', hotel: '🛏',
-  library: '📖', club: '🎧', startup: '🚀', comedy: '🎤', cardroom: '🃏', gym: '🏋', museum: '🏛', gallery: '🖼', police: '🚓', apartment: '🏢', home: '🏠', shelter: '🐕', race: '🏁', garage: '🚗',
+  library: '📖', club: '🎧', startup: '🚀', comedy: '🎤', cardroom: '🃏', gym: '🏋', museum: '🏛', gallery: '🖼', police: '🚓', apartment: '🏢', home: '🏠', shelter: '🐕', race: '🏁',   garage: '🚗', conference: '🎪',
 };
 const CATS = [
-  ['all', 'All', null], ['landmark', '⭐ Sights', ['landmark']], ['race', '🏁 Races', ['race']], ['park', '🌳 Parks', ['park']],
+  ['all', 'All', null], ['landmark', '⭐ Sights', ['landmark', 'conference']], ['race', '🏁 Races', ['race']], ['park', '🌳 Parks', ['park']],
   ['eat', '☕ Eats', ['cafe', 'bakery', 'gallery']], ['shop', '🛍 Shops', ['shop', 'bookstore', 'pawn', 'electronics', 'museum', 'gallery', 'startup']],
   ['fun', '🍸 Nightlife', ['bar', 'club', 'comedy', 'cardroom']], ['stay', '🛏 Stay', ['hotel', 'apartment', 'home', 'police', 'gym', 'library', 'shelter']],
 ];
@@ -47,8 +47,9 @@ function buildMap() {
     x.fillRect(X(p.x - p.w / 2), Z(p.z - p.d / 2), p.w * S, p.d * S);
   }
   // buildings
+  const footprint = bd => x.fillRect(X(bd.x) - Math.max(0.7, bd.w * S * 0.5), Z(bd.z) - Math.max(0.7, bd.d * S * 0.5), Math.max(1.4, bd.w * S), Math.max(1.4, bd.d * S));
   x.fillStyle = 'rgba(32,18,56,.55)';
-  for (const bd of W.buildings || []) x.fillRect(X(bd.x) - Math.max(0.7, bd.w * S * 0.5), Z(bd.z) - Math.max(0.7, bd.d * S * 0.5), Math.max(1.4, bd.w * S), Math.max(1.4, bd.d * S));
+  for (const bd of W.buildings || []) if (!bd.raised) footprint(bd);
   // roads
   const R = W.roads; x.lineCap = 'round';
   for (const pass of [0, 1]) {
@@ -60,6 +61,9 @@ function buildMap() {
       x.beginPath(); x.moveTo(X(A.x), Z(A.z)); x.lineTo(X(B.x), Z(B.z)); x.stroke();
     }
   }
+  // halls that span a street sit on top of it, translucent so the road still reads
+  x.fillStyle = 'rgba(14,10,24,.72)';
+  for (const bd of W.buildings || []) if (bd.raised) footprint(bd);
   // streetcar track
   const tr = W.landmarks.streetcar_track;
   if (tr && tr.length) { x.strokeStyle = '#ff8a2b'; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); tr.forEach((p, i) => (i ? x.lineTo(X(p.x), Z(p.z)) : x.moveTo(X(p.x), Z(p.z)))); x.stroke(); x.setLineDash([]); }
@@ -121,7 +125,7 @@ export function renderMap(root, api) {
     // landmark / race markers
     ctx.font = '13px system-ui,sans-serif';
     for (const p of pois) {
-      if (p.kind !== 'landmark' && p.kind !== 'race' && !(view.k > 0.45 && p.kind !== 'park')) continue;
+      if (p.kind !== 'landmark' && p.kind !== 'race' && p.kind !== 'conference' && !(view.k > 0.45 && p.kind !== 'park')) continue;
       const [x, y] = toScreen(p.x, p.z); if (x < -10 || x > cw + 10 || y < -10 || y > chh + 10) continue;
       ctx.fillText(poiIcon(p.kind), x, y);
       if (view.k > 0.5) { ctx.font = '600 10px system-ui,sans-serif'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(20,8,40,.8)'; ctx.lineWidth = 3; ctx.strokeText(p.name, x, y + 12); ctx.fillText(p.name, x, y + 12); ctx.font = '13px system-ui,sans-serif'; }
