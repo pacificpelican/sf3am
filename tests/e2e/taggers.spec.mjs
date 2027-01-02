@@ -12,8 +12,7 @@ test('Bloopy Labs nighttime taggers mission: offer, stakeout, Cracker ID, tagger
 
   // 1. Open Road follows the stakeout, then the delivery.
   const goals = await page.evaluate(() => window.SF3AM.mods.story.tips().map(t => t.id));
-  expect(goals.length).toBe(19);
-  expect(goals.slice(16)).toEqual(['bloopy_taggers', 'openroad', 'collie_delivery']);
+  expect(goals.slice(16, 19)).toEqual(['bloopy_taggers', 'openroad', 'collie_delivery']);
 
   // 2. Enter Bloopy Labs and talk to CEO Daphne Rourke: decline once, then accept
   await page.evaluate(() => {

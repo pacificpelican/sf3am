@@ -63,7 +63,7 @@ test('Daphne’s collie can follow, wait by a scooter, ride a taxi and go home f
   });
   expect(trip).toEqual({ breed: 'bordercollie', following: true, waited: true, rode: true, jumpedOut: true,
     job: 'done', walkEnded: true, paid: 200 });
-  await expect.poll(() => page.evaluate(() => window.SF3AM.mods.story.tips().at(-1).state)).toBe('done');
+  await expect.poll(() => page.evaluate(() => window.SF3AM.mods.story.tips().find(t => t.id === 'collie_delivery').state)).toBe('done');
   expect(errors).toEqual([]);
 });
 
